@@ -7,6 +7,7 @@ var current_tuning: VehicleTuningSetup = VehicleTuningSetup.new()
 
 var turntable: Node3D
 var preview_rig: RallyVehicleRig
+var preview_glb_adapter: GlbVehicleAdapter = null
 var camera: Camera3D
 
 var credits_label: Label
@@ -626,6 +627,10 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 	if preview_rig != null:
 		turntable.remove_child(preview_rig)
 		preview_rig.free()
+	if preview_glb_adapter != null:
+		turntable.remove_child(preview_glb_adapter)
+		preview_glb_adapter.free()
+		preview_glb_adapter = null
 	var tuned_cfg: VehicleConfig = current_tuning.apply_to_config(cfg)
 	preview_rig = RallyVehicleRig.new(tuned_cfg)
 	# Realistic showroom stance (tight wheel-arch fitment instead of fully drooped suspension)
@@ -637,6 +642,20 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 	var static_drop: float = tuned_cfg.suspension_rest_length_m - preview_comp * tuned_cfg.suspension_travel_m
 	preview_rig.position = Vector3(0.0, tuned_cfg.wheel_radius_m + static_drop, 0.0)
 	turntable.add_child(preview_rig)
+	if entry.has("external_glb_path"):
+		preview_glb_adapter = GlbVehicleAdapter.new()
+		preview_glb_adapter.position = Vector3(0.0, 0.06, 0.0)
+		var g_ok: bool = preview_glb_adapter.load_glb_vehicle(
+			str(entry["external_glb_path"]),
+			float(entry.get("glb_scale", 1.0)),
+			float(entry.get("glb_yaw_offset_deg", 180.0))
+		)
+		if g_ok:
+			turntable.add_child(preview_glb_adapter)
+			preview_rig.visible = false
+		else:
+			preview_glb_adapter.free()
+			preview_glb_adapter = null
 
 	status_label.text = ""
 	_sync_ui_from_state(entry, cfg)

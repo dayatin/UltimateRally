@@ -31,6 +31,16 @@ static func get_all_vehicles() -> Array[Dictionary]:
 		_make_entry(&"rally_valhalla_s1", "Valhalla S1 Quattro", "Group B AWD", 98000, &"group_b_box", VehicleConfig.DrivetrainType.AWD, 1150.0, 640.0, 2.20, 4.35, 11, Color(0.86, 0.84, 0.80), Color(0.76, 0.38, 0.10), "Brutalist widebody Group B turbo monster."),
 		_make_entry(&"rally_outback_v8", "Outback V8 Raid", "Baja Trophy", 110000, &"raid_pickup", VehicleConfig.DrivetrainType.AWD, 1680.0, 675.0, 1.40, 3.72, 12, Color(0.74, 0.38, 0.10), Color(0.12, 0.13, 0.15), "Long-travel V8 trophy truck for brutal off-road."),
 		_make_entry(&"rally_dune_raider", "Dune Raider T1+", "Dakar Hyper", 125000, &"hyper_rally", VehicleConfig.DrivetrainType.AWD, 1450.0, 720.0, 2.35, 4.05, 13, Color(0.10, 0.11, 0.13), Color(0.92, 0.34, 0.06), "Experimental hyper-rally prototype with extreme aero."),
+		# --- 9 Verified CC0 External GLB Rally Vehicles (Kenney Car Kit 3.1 + Quaternius Cars Pack) ---
+		_make_glb_entry(&"car_ext_kenney_hatchback_sports", "K-Hatch Sport (CC0)", "CC0 Hatch", 0, &"wrc_hatch", VehicleConfig.DrivetrainType.AWD, 1180.0, 440.0, 1.45, 4.18, Color(0.84, 0.22, 0.16), Color(0.12, 0.14, 0.16), "Kenney Car Kit 3.1 CC0 rally sport hatchback.", "res://assets/models/vehicles/car_ext_kenney_hatchback_sports/car_ext_kenney_hatchback_sports.glb", 1.38, 180.0),
+		_make_glb_entry(&"car_ext_kenney_sedan_sports", "K-Sedan GT (CC0)", "CC0 Sedan", 0, &"sedan_evo", VehicleConfig.DrivetrainType.AWD, 1240.0, 470.0, 1.55, 4.12, Color(0.14, 0.38, 0.78), Color(0.90, 0.92, 0.94), "Kenney Car Kit 3.1 CC0 sport rally sedan.", "res://assets/models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb", 1.38, 180.0),
+		_make_glb_entry(&"car_ext_kenney_race", "K-Apex Cup (CC0)", "CC0 Cup", 0, &"fastback_coupe", VehicleConfig.DrivetrainType.RWD, 1090.0, 500.0, 1.60, 4.05, Color(0.90, 0.72, 0.12), Color(0.12, 0.13, 0.15), "Kenney Car Kit 3.1 CC0 lightweight cup racer.", "res://assets/models/vehicles/car_ext_kenney_race/car_ext_kenney_race.glb", 1.38, 180.0),
+		_make_glb_entry(&"car_ext_kenney_race_future", "K-Proto EV (CC0)", "CC0 Proto", 0, &"hyper_rally", VehicleConfig.DrivetrainType.AWD, 1340.0, 620.0, 2.00, 4.00, Color(0.08, 0.62, 0.78), Color(0.10, 0.12, 0.15), "Kenney Car Kit 3.1 CC0 futuristic rally prototype.", "res://assets/models/vehicles/car_ext_kenney_race_future/car_ext_kenney_race_future.glb", 1.38, 180.0),
+		_make_glb_entry(&"car_ext_kenney_suv", "K-Raid SUV (CC0)", "CC0 Raid", 0, &"raid_pickup", VehicleConfig.DrivetrainType.AWD, 1580.0, 560.0, 1.45, 3.85, Color(0.20, 0.48, 0.28), Color(0.14, 0.15, 0.16), "Kenney Car Kit 3.1 CC0 cross-country rally SUV.", "res://assets/models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb", 1.36, 180.0),
+		_make_glb_entry(&"car_ext_kenney_truck", "K-Baja Truck (CC0)", "CC0 Truck", 0, &"raid_pickup", VehicleConfig.DrivetrainType.AWD, 1650.0, 610.0, 1.50, 3.78, Color(0.76, 0.40, 0.12), Color(0.12, 0.13, 0.15), "Kenney Car Kit 3.1 CC0 Baja raid truck.", "res://assets/models/vehicles/car_ext_kenney_truck/car_ext_kenney_truck.glb", 1.36, 180.0),
+		_make_glb_entry(&"car_ext_quaternius_sportscar", "Q-Rally GT (CC0)", "CC0 GT", 0, &"fastback_coupe", VehicleConfig.DrivetrainType.AWD, 1210.0, 540.0, 1.70, 4.10, Color(0.78, 0.14, 0.12), Color(0.12, 0.13, 0.15), "Quaternius CC0 sports coupe adapted for rally stages.", "res://assets/models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb", 1.04, 180.0),
+		_make_glb_entry(&"car_ext_quaternius_sportscar2", "Q-Strada V6 (CC0)", "CC0 Strada", 0, &"wedge_coupe", VehicleConfig.DrivetrainType.RWD, 1140.0, 560.0, 1.65, 4.02, Color(0.12, 0.28, 0.72), Color(0.90, 0.92, 0.94), "Quaternius CC0 wide-stance V6 rally coupe.", "res://assets/models/vehicles/car_ext_quaternius_sportscar2/car_ext_quaternius_sportscar2.glb", 1.04, 180.0),
+		_make_glb_entry(&"car_ext_quaternius_suv", "Q-Dakar 4x4 (CC0)", "CC0 4x4", 0, &"raid_pickup", VehicleConfig.DrivetrainType.AWD, 1620.0, 595.0, 1.55, 3.82, Color(0.72, 0.64, 0.44), Color(0.14, 0.15, 0.16), "Quaternius CC0 Dakar-spec 4x4 raid SUV.", "res://assets/models/vehicles/car_ext_quaternius_suv/car_ext_quaternius_suv.glb", 1.02, 180.0),
 	]
 
 
@@ -68,6 +78,31 @@ static func _make_entry(
 		"description": desc,
 		"config": cfg,
 	}
+
+
+static func _make_glb_entry(
+	id: StringName,
+	display: String,
+	cls_name: String,
+	cost: int,
+	body_style: StringName,
+	drivetrain: VehicleConfig.DrivetrainType,
+	mass_kg: float,
+	torque_nm: float,
+	boost_bar: float,
+	final_drive: float,
+	primary: Color,
+	secondary: Color,
+	desc: String,
+	glb_path: String,
+	glb_scale: float = 1.0,
+	glb_yaw_offset_deg: float = 180.0
+) -> Dictionary:
+	var entry: Dictionary = _make_entry(id, display, cls_name, cost, body_style, drivetrain, mass_kg, torque_nm, boost_bar, final_drive, 0, primary, secondary, desc)
+	entry["external_glb_path"] = glb_path
+	entry["glb_scale"] = glb_scale
+	entry["glb_yaw_offset_deg"] = glb_yaw_offset_deg
+	return entry
 
 
 static func _make_config(

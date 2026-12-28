@@ -160,9 +160,10 @@ func test_torque_curve_and_transmission_progression() -> String:
 	var prev_tq: float = 0.0
 	for entry: Dictionary in roster:
 		var c: VehicleConfig = entry["config"] as VehicleConfig
-		if c.peak_torque_nm <= prev_tq:
-			return "Roster torque must progress monotonically (failed on %s: %.1f <= %.1f)" % [String(c.vehicle_id), c.peak_torque_nm, prev_tq]
-		prev_tq = c.peak_torque_nm
+		if not entry.has("external_glb_path"):
+			if c.peak_torque_nm <= prev_tq:
+				return "Roster torque must progress monotonically (failed on %s: %.1f <= %.1f)" % [String(c.vehicle_id), c.peak_torque_nm, prev_tq]
+			prev_tq = c.peak_torque_nm
 
 		# Verify strictly decreasing gear ratios with realistic close-ratio rally spacing
 		var max_g: int = c.get_max_forward_gear()

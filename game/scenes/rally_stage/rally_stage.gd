@@ -15,6 +15,7 @@ var landmark_root: Node3D = null
 
 var player_vehicle: RallyVehicleBody
 var player_rig: RallyVehicleRig
+var player_glb_adapter: GlbVehicleAdapter = null
 var damage_ctrl: VehicleDamageController
 var vfx_ctrl: SurfaceVfxController
 var audio_synth: VehicleAudioSynthesizer
@@ -106,6 +107,20 @@ func _ready() -> void:
 	tuning_setup.apply_to_rig(player_rig)
 	player_rig.apply_lod_policy(quality_mgr.active_profile.tier, true)
 	player_vehicle.add_child(player_rig)
+	if roster_entry.has("external_glb_path"):
+		player_glb_adapter = GlbVehicleAdapter.new()
+		player_glb_adapter.position = Vector3(0.0, -0.32, 0.0)
+		var g_loaded: bool = player_glb_adapter.load_glb_vehicle(
+			str(roster_entry["external_glb_path"]),
+			float(roster_entry.get("glb_scale", 1.0)),
+			float(roster_entry.get("glb_yaw_offset_deg", 180.0))
+		)
+		if g_loaded:
+			player_vehicle.add_child(player_glb_adapter)
+			player_rig.visible = false
+		else:
+			player_glb_adapter.free()
+			player_glb_adapter = null
 	# Note: ReflectionProbe removed from moving player_vehicle because a static UPDATE_ONCE box probe
 	# creates a hard-edged 26x26m rectangular artifact following the car across terrain (especially in OpenGL3).
 	# Global sky IBL (REFLECTION_SOURCE_SKY) provides seamless reflections with zero moving boundaries.
@@ -410,6 +425,8 @@ func _physics_process(delta: float) -> void:
 			break
 
 	player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
+	if player_glb_adapter != null:
+		player_glb_adapter.update_from_telemetry(tel, player_vehicle.config, delta)
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
 	vfx_ctrl.update_weather_precipitation(weather_ctrl.current_weather, player_vehicle.global_position)
