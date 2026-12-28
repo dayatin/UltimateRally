@@ -37,10 +37,10 @@
     {
       "id": "ISS-005",
       "severity": "P2-MEDIUM",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "target_subphase": "R00.2.3",
       "title": "3 ObjectDB instances leaked on rally_stage.tscn exit",
-      "detail": "Observed during headless diagnostic probe (WARNING: 3 ObjectDB instances were leaked at exit)."
+      "detail": "Resolved: verbose exit probe identified the 3 leaked instances as AudioStreamGeneratorPlayback objects held by VehicleAudioSynthesizer's Engine, Surface, and Ambience AudioStreamPlayer3D nodes. Added _exit_tree() calling stop() and clearing stream = null; verified 0 leaks, 0 orphan StringNames, 0 warnings on exit."
     },
     {
       "id": "ISS-006",

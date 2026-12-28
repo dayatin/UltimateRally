@@ -13,6 +13,7 @@ var bollard_transforms: Array[Transform3D] = []
 var pebble_transforms: Array[Transform3D] = []
 var debris_transforms: Array[Transform3D] = []
 var fern_transforms: Array[Transform3D] = []
+var arch_transforms: Array[Transform3D] = []
 
 
 func total_instance_count() -> int:
@@ -27,6 +28,7 @@ func total_instance_count() -> int:
 		+ pebble_transforms.size()
 		+ debris_transforms.size()
 		+ fern_transforms.size()
+		+ arch_transforms.size()
 	)
 
 
@@ -89,6 +91,13 @@ func build_multimesh_instances(profile: BiomeVisualProfile) -> Array[MultiMeshIn
 			var fern_mmi: MultiMeshInstance3D = _make_mmi("FernsMMI", fern_mesh, fern_transforms, 100.0, 14.0)
 			fern_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			nodes.append(fern_mmi)
+
+	if not arch_transforms.is_empty():
+		var arch_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_arch_mesh(profile)
+		if arch_mesh != null:
+			var arch_mmi: MultiMeshInstance3D = _make_mmi("ArchesMMI", arch_mesh, arch_transforms, 320.0, 24.0)
+			arch_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			nodes.append(arch_mmi)
 
 	return nodes
 

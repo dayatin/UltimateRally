@@ -28,6 +28,13 @@ func _ready() -> void:
 	start_playback()
 
 
+func _exit_tree() -> void:
+	for p: AudioStreamPlayer3D in [engine_player, surface_player, ambience_player]:
+		if p != null:
+			p.stop()
+			p.stream = null
+
+
 func start_playback() -> void:
 	if engine_player != null and not engine_player.playing:
 		engine_player.play()

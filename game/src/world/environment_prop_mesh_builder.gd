@@ -222,6 +222,138 @@ static func get_cliff_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
 	return mesh
 
 
+static func get_arch_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
+	var key: String = "arch_%d" % int(profile.biome_type)
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as ArrayMesh
+	var mesh: ArrayMesh = _build_stone_portal_arch_mesh(profile)
+	_mesh_cache[key] = mesh
+	return mesh
+
+
+static func _build_stone_portal_arch_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	var base_tint: Color = Color(0.56, 0.54, 0.51)
+	match profile.biome_type:
+		RallyEnums.BiomeType.DESERT_CANYON:
+			base_tint = Color(0.74, 0.50, 0.36)
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			base_tint = Color(0.68, 0.72, 0.76)
+		RallyEnums.BiomeType.ALPINE_PASS:
+			base_tint = Color(0.60, 0.62, 0.65)
+		RallyEnums.BiomeType.VOLCANIC_ASH:
+			base_tint = Color(0.40, 0.38, 0.37)
+		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+			base_tint = Color(0.44, 0.48, 0.42)
+		RallyEnums.BiomeType.SAVANNAH_DIRT:
+			base_tint = Color(0.68, 0.54, 0.40)
+		_:
+			base_tint = Color(0.54, 0.52, 0.49)
+	mat.albedo_color = base_tint
+	mat.roughness = 0.88
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.28, 0.28, 0.28)
+	if ResourceLoader.exists(ROCK_ALBEDO):
+		mat.albedo_texture = load(ROCK_ALBEDO) as Texture2D
+	if ResourceLoader.exists(ROCK_NORMAL):
+		mat.normal_enabled = true
+		mat.normal_texture = load(ROCK_NORMAL) as Texture2D
+		mat.normal_scale = 0.85
+	if ResourceLoader.exists(ROCK_ORM):
+		mat.orm_texture = load(ROCK_ORM) as Texture2D
+
+	var trim_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trim_mat.albedo_color = base_tint.darkened(0.22)
+	trim_mat.roughness = 0.82
+	trim_mat.uv1_triplanar = true
+	trim_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# Clear inner roadbed span: 13.6 m (x in [-6.8, +6.8]), abutment centers at +-7.9 m
+	var inner_half_w: float = 6.8
+	var pillar_w: float = 2.2
+	var pillar_depth: float = 3.4
+	var pillar_x: float = inner_half_w + pillar_w * 0.5
+	var pillar_bottom_y: float = -2.5
+	var pillar_top_y: float = 5.4
+	var pillar_h: float = pillar_top_y - pillar_bottom_y
+	var pillar_cy: float = (pillar_bottom_y + pillar_top_y) * 0.5
+
+	# Grounded left/right stone abutment pillars
+	_append_box(st, Vector3(-pillar_x, pillar_cy, 0.0), Vector3(pillar_w, pillar_h, pillar_depth))
+	_append_box(st, Vector3( pillar_x, pillar_cy, 0.0), Vector3(pillar_w, pillar_h, pillar_depth))
+
+	# Segmented semicircular-flattened stone arch voussoirs (inner clearance at crown >= 6.0 m)
+	var arch_segs: int = 9
+	var arch_rx: float = inner_half_w + 0.55
+	var arch_ry: float = 1.95
+	var spring_y: float = 4.95
+	var ring_thick: float = 1.15
+	for i: int in range(arch_segs):
+		var t0: float = float(i) / float(arch_segs)
+		var t1: float = float(i + 1) / float(arch_segs)
+		var a0: float = lerpf(PI, 0.0, t0)
+		var a1: float = lerpf(PI, 0.0, t1)
+		var p_in0: Vector3 = Vector3(cos(a0) * arch_rx, spring_y + sin(a0) * arch_ry, 0.0)
+		var p_in1: Vector3 = Vector3(cos(a1) * arch_rx, spring_y + sin(a1) * arch_ry, 0.0)
+		var mid_a: float = (a0 + a1) * 0.5
+		var seg_center: Vector3 = (p_in0 + p_in1) * 0.5 + Vector3(cos(mid_a) * ring_thick * 0.5, sin(mid_a) * ring_thick * 0.5, 0.0)
+		var seg_len: float = p_in0.distance_to(p_in1) + 0.45
+		var is_keystone: bool = (i == arch_segs / 2)
+		var seg_h: float = ring_thick + (0.28 if is_keystone else 0.0)
+		var seg_d: float = pillar_depth + (0.35 if is_keystone else -0.25)
+		var tilt: float = mid_a - PI * 0.5
+		_append_rotated_box(st, seg_center, Vector3(seg_len, seg_h, seg_d), tilt)
+
+	# Solid overhead parapet / lintel spanning full width
+	var lintel_span: float = (inner_half_w + pillar_w + 0.35) * 2.0
+	_append_box(st, Vector3(0.0, 7.65, 0.0), Vector3(lintel_span, 1.05, pillar_depth * 0.86))
+
+	st.generate_normals()
+	st.commit(mesh)
+	mesh.surface_set_material(0, mat)
+
+	# Trim surface: pillar plinth caps & top coping ledge
+	var st_trim: SurfaceTool = SurfaceTool.new()
+	st_trim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_box(st_trim, Vector3(-pillar_x, 0.25, 0.0), Vector3(pillar_w + 0.45, 0.55, pillar_depth + 0.45))
+	_append_box(st_trim, Vector3( pillar_x, 0.25, 0.0), Vector3(pillar_w + 0.45, 0.55, pillar_depth + 0.45))
+	_append_box(st_trim, Vector3(-pillar_x, pillar_top_y + 0.12, 0.0), Vector3(pillar_w + 0.42, 0.36, pillar_depth + 0.42))
+	_append_box(st_trim, Vector3( pillar_x, pillar_top_y + 0.12, 0.0), Vector3(pillar_w + 0.42, 0.36, pillar_depth + 0.42))
+	_append_box(st_trim, Vector3(0.0, 8.28, 0.0), Vector3(lintel_span + 0.55, 0.32, pillar_depth + 0.18))
+	st_trim.generate_normals()
+	st_trim.commit(mesh)
+	mesh.surface_set_material(1, trim_mat)
+	return mesh
+
+
+static func _append_rotated_box(st: SurfaceTool, center: Vector3, size: Vector3, z_rot_rad: float) -> void:
+	var h: Vector3 = size * 0.5
+	var b: Basis = Basis(Vector3.BACK, z_rot_rad)
+	var v000: Vector3 = center + b * Vector3(-h.x, -h.y, -h.z)
+	var v001: Vector3 = center + b * Vector3(-h.x, -h.y,  h.z)
+	var v010: Vector3 = center + b * Vector3(-h.x,  h.y, -h.z)
+	var v011: Vector3 = center + b * Vector3(-h.x,  h.y,  h.z)
+	var v100: Vector3 = center + b * Vector3( h.x, -h.y, -h.z)
+	var v101: Vector3 = center + b * Vector3( h.x, -h.y,  h.z)
+	var v110: Vector3 = center + b * Vector3( h.x,  h.y, -h.z)
+	var v111: Vector3 = center + b * Vector3( h.x,  h.y,  h.z)
+	var faces: Array[Array] = [
+		[v001, v101, v111, v011],
+		[v100, v000, v010, v110],
+		[v101, v100, v110, v111],
+		[v000, v001, v011, v010],
+		[v011, v111, v110, v010],
+		[v000, v100, v101, v001],
+	]
+	for f: Array in faces:
+		_add_tri_uv(st, f[0] as Vector3, f[2] as Vector3, f[1] as Vector3, Vector2(0, 0), Vector2(1, 1), Vector2(1, 0))
+		_add_tri_uv(st, f[0] as Vector3, f[3] as Vector3, f[2] as Vector3, Vector2(0, 0), Vector2(0, 1), Vector2(1, 1))
+
+
 static func build_horizon_mountain_ring(world_seed: int = 2026) -> ArrayMesh:
 	var key: String = "horizon_ring_%d" % world_seed
 	if _mesh_cache.has(key):

@@ -227,6 +227,19 @@ static func generate_for_chunk(
 		var f_yaw: float = rng.randf_range(0.0, TAU)
 		out.fern_transforms.append(Transform3D(Basis.from_euler(Vector3(0.0, f_yaw, 0.0)).scaled(Vector3(f_sc, f_sc, f_sc)), f_pos))
 
+	# 9. Deterministically place overhead stone portal arches spanning the road every ~5 chunks
+	if chunk_data.chunk_index > 0 and chunk_data.chunk_index % 5 == 0:
+		var arch_dist: float = chunk_data.start_dist_m + 50.0
+		var sa: SplineSample = spline.sample_at_distance(arch_dist)
+		var flat_fwd: Vector3 = Vector3(sa.forward.x, 0.0, sa.forward.z)
+		if flat_fwd.length_squared() < 0.001:
+			flat_fwd = Vector3.FORWARD
+		else:
+			flat_fwd = flat_fwd.normalized()
+		# Yaw-only upright basis so abutment pillars stay plumb regardless of road grade/banking
+		var arch_basis: Basis = Basis.looking_at(flat_fwd, Vector3.UP)
+		out.arch_transforms.append(Transform3D(arch_basis, sa.position))
+
 	return out
 
 
