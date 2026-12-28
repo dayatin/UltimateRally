@@ -91,9 +91,9 @@ func solve_wheel_forces(
 		float(params["c_shape"]),
 		float(params["e_curv"])
 	)
-	# Prevent excessive post-peak thrust collapse during wheelspin on loose surfaces (snow/gravel/mud/sand)
-	if absf(slip_ratio) > 0.25 and drive_torque * signf(slip_ratio) > 0.0 and w.surface.surface_type != RallyEnums.SurfaceType.TARMAC:
-		var floor_fx: float = peak_fx * 0.78 * signf(slip_ratio)
+	# Prevent excessive post-peak thrust collapse during wheelspin on loose/icy surfaces (studded rally tyres)
+	if absf(slip_ratio) > 0.22 and drive_torque * signf(slip_ratio) > 0.0 and w.surface.surface_type != RallyEnums.SurfaceType.TARMAC:
+		var floor_fx: float = peak_fx * 0.90 * signf(slip_ratio)
 		if absf(fx_raw) < absf(floor_fx):
 			fx_raw = floor_fx
 	var fy_raw: float = -peak_fy * pacejka_normalized(
