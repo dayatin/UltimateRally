@@ -29,6 +29,7 @@ var touch_overlay: TouchControlsOverlay
 var ai_coordinator: AiRaceCoordinator
 var ai_vehicles: Array[RallyVehicleBody] = []
 var ai_rigs: Array[RallyVehicleRig] = []
+var ai_glb_adapters: Array[GlbVehicleAdapter] = []
 var ghost_rig: RallyVehicleRig
 var _reference_ghost: GhostRecorder
 
@@ -251,11 +252,23 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		[Color(0.10, 0.56, 0.28), Color(0.92, 0.92, 0.90)], # Emerald Green WRC
 	]
 	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
+	# Distinct visual archetypes per opponent (truck, Group B box, GT coupe, or CC0 external GLB)
+	var ai_indices: Array[int] = [12, 11, 10]
+	if roster.size() >= 23:
+		var pick_set: int = abs(world_seed) % 3
+		if pick_set == 0:
+			ai_indices = [12, 11, 20] # Outback V8 Raid, Valhalla S1 Quattro, Q-Rally GT (CC0)
+		elif pick_set == 1:
+			ai_indices = [19, 10, 14] # K-Baja Truck (CC0), Stuttgart 911 Dakar, K-Hatch Sport (CC0)
+		else:
+			ai_indices = [22, 13, 16] # Q-Dakar 4x4 (CC0), Dune Raider T1+, K-Apex Cup (CC0)
+	ai_glb_adapters.clear()
 	for i: int in range(clampi(count, 0, 3)):
 		var start_d: float = 28.0 + float(i) * 18.0
 		var lat_off: float = -2.2 if (i % 2) == 0 else 2.2
 		var s: SplineSample = streamer.spline.sample_at_distance(start_d)
-		var cfg: VehicleConfig = roster[i % roster.size()]["config"] as VehicleConfig
+		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
+		var cfg: VehicleConfig = entry["config"] as VehicleConfig
 		var spawn_pos: Vector3 = s.position + s.right * lat_off + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
 		ai_car.name = "AiRallyCar_%d" % i
@@ -264,9 +277,24 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		rig.apply_livery_colors(pal[0] as Color, pal[1] as Color)
 		rig.apply_lod_policy(quality_mgr.active_profile.tier, false)
 		ai_car.add_child(rig)
+		var glb_ad: GlbVehicleAdapter = null
+		if entry.has("external_glb_path"):
+			glb_ad = GlbVehicleAdapter.new()
+			glb_ad.position = Vector3(0.0, -0.32, 0.0)
+			if glb_ad.load_glb_vehicle(
+				str(entry["external_glb_path"]),
+				float(entry.get("glb_scale", 1.0)),
+				float(entry.get("glb_yaw_offset_deg", 180.0))
+			):
+				ai_car.add_child(glb_ad)
+				rig.visible = false
+			else:
+				glb_ad.free()
+				glb_ad = null
 		add_child(ai_car)
 		ai_vehicles.append(ai_car)
 		ai_rigs.append(rig)
+		ai_glb_adapters.append(glb_ad)
 		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d)
 
 
@@ -399,6 +427,8 @@ func _physics_process(delta: float) -> void:
 		ai_v.set_input_state(ai_in)
 		_enforce_terrain_containment(ai_v, streamer.current_distance_m)
 		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
+		if i < ai_glb_adapters.size() and ai_glb_adapters[i] != null:
+			ai_glb_adapters[i].update_from_telemetry(ai_v.telemetry, ai_v.config, delta)
 		opp_positions.append(ai_v.global_position + origin_off)
 
 	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)

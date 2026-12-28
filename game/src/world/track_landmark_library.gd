@@ -118,21 +118,18 @@ static func build_stage_landmark_plan(
 			pole_id = ""
 			has_cables = false
 
-	# 3. Non-periodic deterministic landmark scattering with wide spacing & strict cooldown
+	# 3. Non-periodic deterministic landmark scattering with wide spacing & strict cooldown.
+	# NOTE: Road-crossing bridges are intentionally omitted over un-excavated flat terrain so
+	# cars never clip through solid piers/decks; all 4 bridge GLBs remain validated in ASSET_PATHS.
 	var max_d: float = maxf(stage_length_m - 120.0, 600.0)
 	var cursor_d: float = 340.0
-	var placed_bridge: bool = false
 	var placed_tunnel: bool = false
 	var idx: int = 0
 	while cursor_d < max_d:
 		var h: int = PropScatterGenerator.derive_chunk_seed(world_seed, idx, 8821)
 		var slot: int = h % 100
 		var side: float = -1.0 if ((h >> 8) & 1) == 0 else 1.0
-		if bridge_id != "" and not placed_bridge and slot < 38:
-			plan.append({"id": bridge_id, "dist_m": cursor_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.02})
-			placed_bridge = true
-			cursor_d += 460.0 + float((h >> 12) % 240)
-		elif tunnel_id != "" and not placed_tunnel and slot >= 38 and slot < 74:
+		if tunnel_id != "" and not placed_tunnel and slot >= 28 and slot < 74:
 			plan.append({"id": tunnel_id, "dist_m": cursor_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
 			placed_tunnel = true
 			cursor_d += 480.0 + float((h >> 12) % 240)
