@@ -2,6 +2,7 @@ extends Control
 
 var profile: SaveProfileData
 var header_label: Label
+var vehicle_picker: OptionButton
 var event_buttons: Array[Button] = []
 
 
@@ -36,6 +37,42 @@ func _build_career_ui() -> void:
 	title.add_theme_font_size_override("font_size", 36)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(title)
+
+	var car_lbl: Label = Label.new()
+	car_lbl.text = "CAR:"
+	car_lbl.add_theme_font_size_override("font_size", 15)
+	car_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
+	car_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top_bar.add_child(car_lbl)
+
+	vehicle_picker = OptionButton.new()
+	vehicle_picker.name = "CareerVehiclePicker"
+	vehicle_picker.custom_minimum_size = Vector2(260.0, 40.0)
+	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
+	var active_idx: int = 0
+	for i: int in range(roster.size()):
+		var entry: Dictionary = roster[i]
+		var vid: StringName = entry["id"] as StringName
+		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var owned: bool = vid in profile.unlocked_vehicles
+		var tag: String = "OWNED" if owned else "LOCKED"
+		vehicle_picker.add_item("%s (%s)" % [cfg.display_name, tag], i)
+		vehicle_picker.set_item_metadata(i, vid)
+		vehicle_picker.set_item_disabled(i, not owned)
+		if vid == profile.active_vehicle_id:
+			active_idx = i
+	vehicle_picker.select(active_idx)
+	vehicle_picker.item_selected.connect(func(idx: int) -> void:
+		var chosen_id: StringName = vehicle_picker.get_item_metadata(idx) as StringName
+		if chosen_id in profile.unlocked_vehicles:
+			profile.active_vehicle_id = chosen_id
+			SaveManager.save_profile(profile)
+	)
+	top_bar.add_child(vehicle_picker)
+
+	var spacer_top: Control = Control.new()
+	spacer_top.custom_minimum_size = Vector2(14.0, 0.0)
+	top_bar.add_child(spacer_top)
 
 	var back_btn: Button = Button.new()
 	back_btn.text = "BACK TO MENU"

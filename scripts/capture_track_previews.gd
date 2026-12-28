@@ -15,13 +15,34 @@ func _capture_all() -> void:
 		StageLaunchConfig.configure_track(tc)
 		var stage: Node3D = scene.instantiate() as Node3D
 		root.add_child(stage)
+		# Hide HUD, touch overlay, player car, and ALL AI opponents for pure scenic track/environment previews
 		if stage.hud != null:
 			stage.hud.visible = false
 		if stage.touch_overlay != null:
 			stage.touch_overlay.visible = false
-		for _w: int in range(36):
+		if stage.player_rig != null:
+			stage.player_rig.visible = false
+		if stage.ai_rigs != null:
+			for ar: Node3D in stage.ai_rigs:
+				if ar != null:
+					ar.visible = false
+		if stage.ghost_rig != null:
+			stage.ghost_rig.visible = false
+		for _w: int in range(30):
 			await physics_frame
-		for _p: int in range(18):
+		# Position a clean scenic camera looking straight down the rally stage
+		var cam_rig: Node3D = stage.camera_rig as Node3D
+		if cam_rig != null:
+			cam_rig.set_physics_process(false)
+			cam_rig.set_process(false)
+		var active_cam: Camera3D = root.get_camera_3d()
+		var s0: SplineSample = stage.streamer.spline.sample_at_distance(24.0)
+		var s_look: SplineSample = stage.streamer.spline.sample_at_distance(78.0)
+		if active_cam != null and s0 != null and s_look != null:
+			active_cam.fov = 58.0
+			active_cam.global_position = s0.position + Vector3(0.0, 2.85, 0.0)
+			active_cam.look_at(s_look.position + Vector3(0.0, 1.35, 0.0), Vector3.UP)
+		for _p: int in range(12):
 			await process_frame
 		var img: Image = root.get_texture().get_image()
 		var out_path: String = ProjectSettings.globalize_path(str(t["file"]))

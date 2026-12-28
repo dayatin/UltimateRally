@@ -82,6 +82,9 @@ void fragment() {
 	float w_road = COLOR.r;
 	float w_verge = COLOR.g;
 	float w_terrain = COLOR.b;
+	// Organic edge break-up eliminates razor-straight road-to-verge vertex-splat transitions
+	float edge_noise = (value_noise(v_world_pos.xz * 0.42 + vec2(7.3, -4.1)) - 0.5) * 0.28;
+	w_road = smoothstep(0.18, 0.88, clamp(w_road + edge_noise * (1.0 - step(0.95, w_road)), 0.0, 1.0));
 	float w_sum = max(w_road + w_verge + w_terrain, 0.001);
 	w_road /= w_sum;
 	w_verge /= w_sum;

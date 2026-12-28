@@ -92,9 +92,9 @@ func _ready() -> void:
 	tuning_setup.apply_to_rig(player_rig)
 	player_rig.apply_lod_policy(quality_mgr.active_profile.tier, true)
 	player_vehicle.add_child(player_rig)
-	if quality_mgr.active_profile.tier != RallyEnums.QualityTier.LOW:
-		var refl_probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(26.0, 12.0, 26.0), ReflectionProbe.UPDATE_ONCE)
-		player_vehicle.add_child(refl_probe)
+	# Note: ReflectionProbe removed from moving player_vehicle because a static UPDATE_ONCE box probe
+	# creates a hard-edged 26x26m rectangular artifact following the car across terrain (especially in OpenGL3).
+	# Global sky IBL (REFLECTION_SOURCE_SKY) provides seamless reflections with zero moving boundaries.
 	add_child(player_vehicle)
 
 	# Spawn live multi-car AI opponents or Time Trial Ghost Car

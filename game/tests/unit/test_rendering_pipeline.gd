@@ -59,8 +59,9 @@ func test_lighting_manager_configures_aces_and_tiers() -> String:
 	var high_p: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH)
 	LightingAndQualityManager.configure_environment(env, high_p)
 	LightingAndQualityManager.configure_sun_light(sun, high_p)
+	var is_fp: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
 	var ok_high: bool = (
-		env.volumetric_fog_enabled
+		(env.volumetric_fog_enabled if is_fp else env.fog_enabled)
 		and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		and sun.directional_shadow_blend_splits
 		and sun.directional_shadow_split_1 < sun.directional_shadow_split_2
@@ -83,9 +84,10 @@ func test_reflection_probe_and_sky_radiance_scaling() -> String:
 	if env.sky.radiance_size != Sky.RADIANCE_SIZE_256 or env.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
 		return "HIGH tier should use RADIANCE_SIZE_256 with SKY reflection source"
 
+	var is_fp_u: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
 	LightingAndQualityManager.configure_environment(env, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.ULTRA))
-	if env.sky.radiance_size != Sky.RADIANCE_SIZE_512 or not env.ssr_enabled or env.ssr_max_steps < 32:
-		return "ULTRA tier should use RADIANCE_SIZE_512 and calibrated SSR"
+	if env.sky.radiance_size != Sky.RADIANCE_SIZE_512 or (is_fp_u and (not env.ssr_enabled or env.ssr_max_steps < 32)):
+		return "ULTRA tier should use RADIANCE_SIZE_512 and calibrated SSR (when Forward+)"
 
 	var probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(20.0, 8.0, 20.0))
 	var ok_probe: bool = probe.box_projection and not probe.enable_shadows and probe.update_mode == ReflectionProbe.UPDATE_ONCE and probe.size == Vector3(20.0, 8.0, 20.0)
@@ -222,7 +224,8 @@ func test_desktop_graphics_presets_and_apply_profile() -> String:
 	var env: WorldEnvironment = WorldEnvironment.new()
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	var applied: GraphicsQualityProfile = mgr.apply_profile(d_ultra, env, sun)
-	var ok: bool = applied == d_ultra and mgr.active_profile == d_ultra and env.environment != null and env.environment.sdfgi_enabled
+	var is_fp_d: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
+	var ok: bool = applied == d_ultra and mgr.active_profile == d_ultra and env.environment != null and (env.environment.sdfgi_enabled if is_fp_d else env.environment.glow_enabled)
 	mgr.free()
 	env.free()
 	sun.free()

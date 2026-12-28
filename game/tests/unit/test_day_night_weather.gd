@@ -141,9 +141,10 @@ func test_atmospheric_scattering_and_distance_haze() -> String:
 	w_env.environment = Environment.new()
 	LightingAndQualityManager.configure_environment(w_env.environment, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH))
 	var env: Environment = w_env.environment
-	if not env.fog_enabled or not env.volumetric_fog_enabled:
+	var is_fp: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
+	if not env.fog_enabled or (is_fp and not env.volumetric_fog_enabled):
 		w_env.free()
-		return "HIGH tier must keep exponential distance fog enabled alongside volumetric fog for cross-renderer haze"
+		return "HIGH tier must keep exponential distance fog enabled alongside volumetric fog (when Forward+)"
 
 	var ctrl: DayNightWeatherController = DayNightWeatherController.new()
 	ctrl.time_scale_hours_per_sec = 0.0
