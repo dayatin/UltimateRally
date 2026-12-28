@@ -394,13 +394,16 @@ static func create_tyre_rubber_material() -> StandardMaterial3D:
 
 static func create_automotive_glass_material() -> StandardMaterial3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.025, 0.045, 0.075, 0.86)
-	mat.metallic = 0.42
-	mat.metallic_specular = 0.92
-	mat.roughness = 0.02
+	mat.albedo_color = Color(0.05, 0.085, 0.14, 0.88)
+	mat.metallic = 0.62
+	mat.metallic_specular = 0.96
+	mat.roughness = 0.04
 	mat.clearcoat_enabled = true
 	mat.clearcoat = 1.0
 	mat.clearcoat_roughness = 0.015
+	mat.rim_enabled = true
+	mat.rim = 0.55
+	mat.rim_tint = 0.35
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return mat
 

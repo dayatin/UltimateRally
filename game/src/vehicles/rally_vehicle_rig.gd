@@ -51,6 +51,10 @@ var _flicker_phase: float = 0.0
 var _damage_tilt: Vector2 = Vector2.ZERO
 var _dirt_wear: float = 0.0
 var _edge_wear: float = 0.0
+var _brake_heat: float = 0.0
+var _mudflap_nodes: Array[Node3D] = []
+var _brake_disc_materials: Array[StandardMaterial3D] = []
+var _roof_antenna: Node3D
 var _base_paint_color: Color = Color(0.84, 0.08, 0.06)
 var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
 var _headlights_enabled: bool = false
@@ -153,7 +157,8 @@ func _build_rig() -> void:
 	RallyCarMeshBuilder.build_underbody_and_arch_liners(body_root, carbon_material, chrome_mat, mounts)
 	for i: int in range(4):
 		var side_sign: float = -1.0 if (i % 2) == 0 else 1.0
-		_add_box(body_root, "Mudflap_%d" % i, Vector3(0.28, 0.24, 0.025), Vector3(side_sign * 0.86, -0.14, mounts[i].z + 0.38), mudflap_mat)
+		var mf: MeshInstance3D = _add_box(body_root, "Mudflap_%d" % i, Vector3(0.28, 0.24, 0.025), Vector3(side_sign * 0.86, -0.14, mounts[i].z + 0.38), mudflap_mat)
+		_mudflap_nodes.append(mf)
 		RallyCarMeshBuilder.build_coilover_strut(body_root, side_sign, mounts[i].z, chrome_mat)
 
 	# Twin titanium exhaust tips + anti-lag backfire flame cones
@@ -225,21 +230,25 @@ func _build_rig() -> void:
 			body_root, paint_material, carbon_material, chrome_mat,
 			brake_light_material, reverse_light_material, headlight_lens_material
 		)
-	RallyCarMeshBuilder.build_panel_seams_and_decals(body_root, chrome_mat)
+	RallyCarMeshBuilder.build_panel_seams_and_decals(body_root, chrome_mat, b_style)
+	RallyCarMeshBuilder.build_archetype_fascia(
+		body_root, b_style, carbon_material, chrome_mat, brake_light_material, headlight_lens_material
+	)
 	_build_rear_aero_and_fasteners(body_root, rear_wing, carbon_material, chrome_mat, mudflap_mat)
+	_roof_antenna = body_root.find_child("RoofAntenna", true, false) as Node3D
 	if b_style == &"wrc_hatch":
 		_add_box(body_root, "ThirdBrakeLight", Vector3(0.36, 0.036, 0.04), Vector3(0.0, 0.99, 0.97), brake_light_material)
-	_add_box(body_root, "ReverseLight", Vector3(0.24, 0.045, 0.04), Vector3(0.0, 0.43, 2.065), reverse_light_material)
-	# FIA central rear rain/fog light & front/rear amber turn indicators
-	_add_box(body_root, "RainFogLight", Vector3(0.08, 0.075, 0.035), Vector3(0.0, 0.09, 2.09), rain_fog_light_material)
-	_add_box(body_root, "IndicatorRearL", Vector3(0.14, 0.042, 0.035), Vector3(-0.76, 0.43, 2.06), indicator_left_material)
-	_add_box(body_root, "IndicatorRearR", Vector3(0.14, 0.042, 0.035), Vector3(0.76, 0.43, 2.06), indicator_right_material)
-	_add_box(body_root, "IndicatorFrontL", Vector3(0.12, 0.035, 0.035), Vector3(-0.70, 0.24, -2.165), indicator_left_material)
-	_add_box(body_root, "IndicatorFrontR", Vector3(0.12, 0.035, 0.035), Vector3(0.70, 0.24, -2.165), indicator_right_material)
+		_add_box(body_root, "ReverseLight", Vector3(0.24, 0.045, 0.04), Vector3(0.0, 0.43, 2.065), reverse_light_material)
+		_add_box(body_root, "RainFogLight", Vector3(0.08, 0.075, 0.035), Vector3(0.0, 0.09, 2.09), rain_fog_light_material)
+		_add_box(body_root, "IndicatorRearL", Vector3(0.14, 0.042, 0.035), Vector3(-0.76, 0.43, 2.06), indicator_left_material)
+		_add_box(body_root, "IndicatorRearR", Vector3(0.14, 0.042, 0.035), Vector3(0.76, 0.43, 2.06), indicator_right_material)
+		_add_box(body_root, "IndicatorFrontL", Vector3(0.12, 0.035, 0.035), Vector3(-0.70, 0.24, -2.165), indicator_left_material)
+		_add_box(body_root, "IndicatorFrontR", Vector3(0.12, 0.035, 0.035), Vector3(0.70, 0.24, -2.165), indicator_right_material)
 
 	# 5. Headlights + SpotLight3D beams (seated flush on front bumper curve)
 	for side: float in [-1.0, 1.0]:
-		_add_box(body_root, "HeadlightLens_%s" % ("L" if side < 0.0 else "R"), Vector3(0.28, 0.08, 0.045), Vector3(side * 0.52, 0.24, -2.16), headlight_lens_material)
+		if b_style == &"wrc_hatch":
+			_add_box(body_root, "HeadlightLens_%s" % ("L" if side < 0.0 else "R"), Vector3(0.28, 0.08, 0.045), Vector3(side * 0.52, 0.24, -2.16), headlight_lens_material)
 		var spot: SpotLight3D = SpotLight3D.new()
 		spot.name = "HeadlightSpot_%s" % ("L" if side < 0.0 else "R")
 		spot.position = Vector3(side * 0.64, 0.42, -2.14)
@@ -364,6 +373,14 @@ func _build_rig() -> void:
 		RallyCarMeshBuilder.build_rally_wheel_visuals(
 			spindle, pivot, config.wheel_radius_m, tyre_mat, alloy_mat, chrome_mat, caliper_mat, is_left
 		)
+		var disc_node: MeshInstance3D = spindle.find_child("BrakeDisc", false, false) as MeshInstance3D
+		if disc_node != null:
+			var disc_mat_dyn: StandardMaterial3D = chrome_mat.duplicate() as StandardMaterial3D
+			disc_mat_dyn.emission_enabled = true
+			disc_mat_dyn.emission = Color(1.0, 0.30, 0.05)
+			disc_mat_dyn.emission_energy_multiplier = 0.0
+			disc_node.material_override = disc_mat_dyn
+			_brake_disc_materials.append(disc_mat_dyn)
 		# 5 chrome wheel lug nuts rotating with the spindle
 		var lug_side_x: float = -0.118 if is_left else 0.118
 		for ln: int in range(5):
@@ -589,9 +606,30 @@ func update_from_telemetry(
 		_flicker_phase = fposmod(_flicker_phase + dt * 19.0 * TAU, TAU)
 		if sin(_flicker_phase) * cos(_flicker_phase * 2.3) > 0.45:
 			hl_energy *= 0.25
-	headlight_lens_material.emission_energy_multiplier = 4.0 if hl_energy > 0.1 else 0.5
+	headlight_lens_material.emission_energy_multiplier = 2.6 if hl_energy > 0.1 else 0.45
 	for spot: SpotLight3D in headlights:
 		spot.light_energy = hl_energy
+
+	# Dynamic brake-disc thermal glow under hard braking at speed
+	if input.brake > 0.30 and telemetry.speed_mps > 7.5:
+		_brake_heat = clampf(_brake_heat + dt * input.brake * clampf(telemetry.speed_mps / 28.0, 0.25, 1.5) * 0.95, 0.0, 1.0)
+	else:
+		_brake_heat = clampf(_brake_heat - dt * (0.28 + clampf(telemetry.speed_mps / 60.0, 0.0, 0.45)), 0.0, 1.0)
+	for dm: StandardMaterial3D in _brake_disc_materials:
+		dm.emission_energy_multiplier = _brake_heat * _brake_heat * 3.8
+
+	# Dynamic aero mudflap flex & high-speed flutter
+	var spd_norm: float = clampf(telemetry.speed_mps / 42.0, 0.0, 1.0)
+	var flap_bend: float = spd_norm * 0.42 + sin(_engine_vib_phase * 0.45) * spd_norm * 0.06
+	for mf: Node3D in _mudflap_nodes:
+		mf.rotation.x = lerpf(mf.rotation.x, flap_bend, clampf(dt * 12.0, 0.0, 1.0))
+
+	# Dynamic whip-antenna flex under acceleration/braking & airflow
+	if _roof_antenna != null:
+		var ant_target_x: float = clampf(spd_norm * 0.36 + input.throttle * 0.14 - input.brake * 0.24, -0.22, 0.55)
+		var ant_target_z: float = clampf(-telemetry.slip_angle_rad * 0.45, -0.28, 0.28)
+		_roof_antenna.rotation.x = lerpf(_roof_antenna.rotation.x, ant_target_x, clampf(dt * 10.0, 0.0, 1.0))
+		_roof_antenna.rotation.z = lerpf(_roof_antenna.rotation.z, ant_target_z, clampf(dt * 10.0, 0.0, 1.0))
 
 
 func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.58, roughness: float = 0.20) -> void:

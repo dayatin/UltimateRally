@@ -691,11 +691,15 @@ static func _build_wheel_arch_liner_mesh(
 
 static func build_panel_seams_and_decals(
 	body_root: Node3D,
-	metal_mat: Material
+	metal_mat: Material,
+	body_style: StringName = &"wrc_hatch"
 ) -> void:
 	var seam_root: Node3D = Node3D.new()
 	seam_root.name = "PanelSeamsAndDecals"
 	body_root.add_child(seam_root)
+
+	if body_style != &"wrc_hatch":
+		return
 
 	var seam_mat: StandardMaterial3D = StandardMaterial3D.new()
 	seam_mat.albedo_color = Color(0.03, 0.015, 0.015)
@@ -718,16 +722,12 @@ static func build_panel_seams_and_decals(
 	# 1. Door shutline panel seams & quick-release bumper fasteners (both sides)
 	for side: float in [-1.0, 1.0]:
 		var tag: String = "L" if side < 0.0 else "R"
-		# Front & rear vertical door seams
 		_add_trim_box(seam_root, "DoorSeamFront_%s" % tag, Vector3(0.012, 0.44, 0.012), Vector3(side * 0.925, 0.36, -0.60), seam_mat)
 		_add_trim_box(seam_root, "DoorSeamRear_%s" % tag, Vector3(0.012, 0.44, 0.012), Vector3(side * 0.935, 0.36, 0.62), seam_mat)
-		# Crisp racing door number panel (uncropped QuadMesh below door handle) + accent stripe
 		_add_decal_quad(seam_root, "DoorNumber_%s" % tag, Vector2(0.40, 0.26), Vector3(side * 0.935, 0.30, 0.02), Vector3(0.0, -90.0 if side < 0.0 else 90.0, 0.0), door_num_mat)
 		_add_trim_box(seam_root, "DoorStripe_%s" % tag, Vector3(0.012, 0.055, 0.96), Vector3(side * 0.926, 0.13, 0.02), stripe_mat)
-		# Bumper quick-release fasteners (front & rear fenders)
 		for fz: float in [-1.72, 1.72]:
 			_add_trim_box(seam_root, "Fastener_%s_%.1f" % [tag, fz], Vector3(0.016, 0.024, 0.024), Vector3(side * 0.96, 0.38, fz), metal_mat)
-		# Wing endplate fastener dots
 		_add_trim_box(seam_root, "WingRivet_%s" % tag, Vector3(0.05, 0.024, 0.024), Vector3(side * 0.91, 1.00, 1.88), metal_mat)
 
 	# 2. Rear hatch panel shutline, emblem badge & yellow rally stripe on rear deck
@@ -738,6 +738,89 @@ static func build_panel_seams_and_decals(
 	# 3. Roof competition number plate (uncropped QuadMesh) + windshield top sun-strip visor
 	_add_decal_quad(seam_root, "RoofNumberPlate", Vector2(0.42, 0.32), Vector3(0.0, 1.072, 0.46), Vector3(-90.0, 0.0, 0.0), door_num_mat)
 	_add_trim_box(seam_root, "WindshieldSunStrip", Vector3(1.22, 0.085, 0.025), Vector3(0.0, 0.955, -0.29), visor_mat)
+
+
+static func build_archetype_fascia(
+	body_root: Node3D,
+	body_style: StringName,
+	carbon_mat: Material,
+	metal_mat: Material,
+	brake_mat: Material,
+	headlight_mat: Material
+) -> void:
+	if body_style == &"wrc_hatch":
+		return
+	var root: Node3D = Node3D.new()
+	root.name = "ArchetypeFascia"
+	body_root.add_child(root)
+
+	var front_z: float = -2.10
+	var rear_z: float = 2.02
+	var nose_y: float = 0.08
+	var tail_y: float = 0.38
+	var half_w: float = 0.84
+	var splitter_y: float = -0.11
+
+	match body_style:
+		&"wedge_coupe":
+			front_z = -2.06; rear_z = 1.98; nose_y = 0.05; tail_y = 0.34; half_w = 0.84; splitter_y = -0.12
+		&"sedan_evo":
+			front_z = -2.18; rear_z = 2.16; nose_y = 0.14; tail_y = 0.40; half_w = 0.86; splitter_y = -0.11
+		&"fastback_coupe":
+			front_z = -2.10; rear_z = 2.08; nose_y = 0.12; tail_y = 0.34; half_w = 0.82; splitter_y = -0.11
+		&"group_b_box":
+			front_z = -2.04; rear_z = 2.02; nose_y = 0.17; tail_y = 0.40; half_w = 0.92; splitter_y = -0.11
+		&"raid_pickup":
+			front_z = -2.28; rear_z = 2.26; nose_y = 0.30; tail_y = 0.50; half_w = 0.94; splitter_y = 0.03
+		&"hyper_rally":
+			front_z = -2.24; rear_z = 2.20; nose_y = 0.09; tail_y = 0.34; half_w = 0.90; splitter_y = -0.11
+
+	# Front radiator grille + carbon splitter / bash plate
+	_add_trim_box(root, "ArchFrontSplitter", Vector3(half_w * 2.12, 0.05, 0.24), Vector3(0.0, splitter_y, front_z + 0.04), carbon_mat)
+	_add_trim_box(root, "ArchFrontGrille", Vector3(half_w * 1.18, 0.17, 0.06), Vector3(0.0, nose_y, front_z + 0.02), carbon_mat)
+	# Recessed dark headlight bezels + crisp LED headlamp strips
+	for side: float in [-1.0, 1.0]:
+		var sx: float = side * (half_w * 0.62)
+		_add_trim_box(root, "ArchHLBezel_%d" % int(side), Vector3(0.32, 0.10, 0.055), Vector3(sx, nose_y + 0.14, front_z + 0.05), carbon_mat)
+		_add_trim_box(root, "ArchHLLens_%d" % int(side), Vector3(0.26, 0.055, 0.04), Vector3(sx, nose_y + 0.14, front_z + 0.025), headlight_mat)
+		# Flush side door handle
+		_add_trim_box(root, "ArchHandle_%d" % int(side), Vector3(0.03, 0.03, 0.16), Vector3(side * (half_w + 0.08), tail_y + 0.04, 0.06), carbon_mat)
+
+	# Rear tail-light bar + diffuser + fins + UR-07 license plate
+	_add_trim_box(root, "ArchTailLightBar", Vector3(half_w * 1.72, 0.065, 0.05), Vector3(0.0, tail_y, rear_z - 0.01), carbon_mat)
+	for side: float in [-1.0, 1.0]:
+		_add_trim_box(root, "ArchBrakeLamp_%d" % int(side), Vector3(half_w * 0.56, 0.042, 0.04), Vector3(side * half_w * 0.54, tail_y, rear_z + 0.01), brake_mat)
+	_add_trim_box(root, "ArchRearDiffuser", Vector3(half_w * 1.76, 0.16, 0.16), Vector3(0.0, splitter_y + 0.08, rear_z - 0.02), carbon_mat)
+	for fx: float in [-0.48, -0.16, 0.16, 0.48]:
+		_add_trim_box(root, "ArchDiffFin_%.2f" % fx, Vector3(0.022, 0.14, 0.18), Vector3(fx, splitter_y + 0.06, rear_z), carbon_mat)
+
+	var plate_mat: StandardMaterial3D = StandardMaterial3D.new()
+	plate_mat.albedo_color = Color(0.95, 0.95, 0.92)
+	plate_mat.albedo_texture = _create_rally_plate_texture()
+	plate_mat.roughness = 0.55
+	_add_decal_quad(root, "ArchRearPlate", Vector2(0.42, 0.11), Vector3(0.0, tail_y - 0.11, rear_z + 0.025), Vector3(0.0, 0.0, 0.0), plate_mat)
+
+	# Crisp racing door number panel matched to flank width
+	var door_num_mat: StandardMaterial3D = StandardMaterial3D.new()
+	door_num_mat.albedo_color = Color(0.96, 0.96, 0.94)
+	door_num_mat.albedo_texture = _create_race_number_texture()
+	door_num_mat.roughness = 0.65
+	var door_x: float = half_w + 0.105
+	var door_y: float = 0.46 if body_style == &"raid_pickup" else 0.30
+	for side: float in [-1.0, 1.0]:
+		_add_decal_quad(root, "ArchDoorNum_%d" % int(side), Vector2(0.38, 0.25), Vector3(side * door_x, door_y, 0.02), Vector3(0.0, -90.0 if side < 0.0 else 90.0, 0.0), door_num_mat)
+
+	# Dakar trophy truck rear bed tubular rollbar + roof LED lightbar
+	if body_style == &"raid_pickup":
+		for side: float in [-0.66, 0.66]:
+			_add_trim_box(root, "BedRollBar_%d" % int(side * 10), Vector3(0.06, 0.56, 0.06), Vector3(side, 0.98, 0.92), metal_mat)
+		_add_trim_box(root, "BedRollTop", Vector3(1.38, 0.06, 0.06), Vector3(0.0, 1.24, 0.92), metal_mat)
+		_add_trim_box(root, "RoofLightBarHousing", Vector3(1.16, 0.07, 0.09), Vector3(0.0, 1.30, -0.26), carbon_mat)
+		_add_trim_box(root, "RoofLightBarLED", Vector3(1.06, 0.04, 0.04), Vector3(0.0, 1.30, -0.31), headlight_mat)
+	# Iconic mid-engine side intakes on wedge & hyper-rally prototypes
+	if body_style == &"wedge_coupe" or body_style == &"hyper_rally":
+		for side: float in [-1.0, 1.0]:
+			_add_trim_box(root, "SideIntake_%d" % int(side), Vector3(0.06, 0.19, 0.38), Vector3(side * (half_w + 0.10), 0.32, 0.68), carbon_mat)
 
 
 static func _add_decal_quad(
@@ -820,15 +903,16 @@ static func _add_trim_box(parent: Node3D, node_name: String, size: Vector3, pos:
 
 static func create_treaded_tyre_material() -> StandardMaterial3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.95, 0.95)
-	mat.roughness = 0.86
+	mat.albedo_color = Color(0.18, 0.185, 0.195)
+	mat.roughness = 0.88
 	mat.metallic = 0.0
 	if ResourceLoader.exists(TYRE_ALBEDO_PATH):
 		mat.albedo_texture = load(TYRE_ALBEDO_PATH) as Texture2D
+		mat.albedo_color = Color(0.58, 0.59, 0.61)
 	if ResourceLoader.exists(TYRE_NORMAL_PATH):
 		mat.normal_enabled = true
 		mat.normal_texture = load(TYRE_NORMAL_PATH) as Texture2D
-		mat.normal_scale = 1.3
+		mat.normal_scale = 1.45
 	mat.uv1_scale = Vector3(3.0, 2.0, 1.0)
 	return mat
 
@@ -979,8 +1063,8 @@ static func _build_hollow_rim_mesh(
 			var p01: Vector3 = Vector3(x0, cos(a1) * r0, sin(a1) * r0)
 			var p10: Vector3 = Vector3(x1, cos(a0) * r1, sin(a0) * r1)
 			var p11: Vector3 = Vector3(x1, cos(a1) * r1, sin(a1) * r1)
-			_add_tri_uv(st, p00, p01, p10, Vector2(0, 0), Vector2(1, 0), Vector2(0, 1))
-			_add_tri_uv(st, p01, p11, p10, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+			_add_tri_uv(st, p00, p10, p01, Vector2(0, 0), Vector2(0, 1), Vector2(1, 0))
+			_add_tri_uv(st, p01, p10, p11, Vector2(1, 0), Vector2(0, 1), Vector2(1, 1))
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
 	mesh.surface_set_material(0, rim_mat_ds if rim_mat_ds != null else mat)
@@ -1026,8 +1110,9 @@ static func _build_profiled_tyre_mesh(
 			var p01: Vector3 = Vector3(x0, cos(a1) * r0, sin(a1) * r0)
 			var p10: Vector3 = Vector3(x1, cos(a0) * r1, sin(a0) * r1)
 			var p11: Vector3 = Vector3(x1, cos(a1) * r1, sin(a1) * r1)
-			_add_tri_uv(st, p00, p01, p10, Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1))
-			_add_tri_uv(st, p01, p11, p10, Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1))
+			# Outward clockwise winding in Godot (+X axle) so tread & sidewalls face outward
+			_add_tri_uv(st, p00, p10, p01, Vector2(u0, v0), Vector2(u0, v1), Vector2(u1, v0))
+			_add_tri_uv(st, p01, p10, p11, Vector2(u1, v0), Vector2(u0, v1), Vector2(u1, v1))
 
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
