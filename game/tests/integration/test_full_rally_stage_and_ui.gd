@@ -444,3 +444,66 @@ func test_event_specific_surface_grip_and_stage_lengths() -> String:
 	if not (float(lengths["club_forest_rally"]) < float(lengths["alpine_tarmac_cup"]) and float(lengths["alpine_tarmac_cup"]) < float(lengths["desert_canyon_raid"]) and float(lengths["desert_canyon_raid"]) < float(lengths["nordic_ice_masters"])):
 		return "Expected monotonically increasing stage lengths across Championship events"
 	return ""
+
+
+func test_floating_origin_rebase_keeps_vehicle_on_road_and_async_streaming() -> String:
+	var events: Array[Dictionary] = CareerManager.get_championship_events()
+	var nordic_ev: Dictionary = {}
+	for ev: Dictionary in events:
+		if str(ev.get("id", "")) == "nordic_ice_masters":
+			nordic_ev = ev
+			break
+	if nordic_ev.is_empty():
+		return "Missing nordic_ice_masters championship event"
+
+	WorldOrigin.reset_origin()
+	StageLaunchConfig.configure_career_event(nordic_ev)
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	var stage: Node3D = scene.instantiate() as Node3D
+	_tree.root.add_child(stage)
+	await _tree.physics_frame
+
+	if not stage.streamer.use_background_threads:
+		stage.queue_free()
+		await _tree.physics_frame
+		WorldOrigin.reset_origin()
+		StageLaunchConfig.configure_endless()
+		return "Expected streamer.use_background_threads == true after _ready()"
+
+	var distances: Array[float] = [600.0, 1100.0, 1600.0]
+	for d: float in distances:
+		var sp: SplineSample = stage.streamer.spline.sample_at_distance(d)
+		var origin_off: Vector3 = stage.streamer._accumulated_origin_offset
+		stage.player_vehicle.global_position = (sp.position - origin_off) + Vector3(0.0, 0.5, 0.0)
+		var shift: Vector3 = WorldOrigin.check_and_rebase(stage.player_vehicle.global_position)
+		if shift != Vector3.ZERO:
+			stage.player_vehicle.global_position += shift
+		stage.streamer.update_for_focus(stage.player_vehicle.global_position)
+		stage._enforce_terrain_containment(stage.player_vehicle, stage.streamer.current_distance_m)
+
+		var new_off: Vector3 = stage.streamer._accumulated_origin_offset
+		var world_pos: Vector3 = stage.player_vehicle.global_position + new_off
+		if stage.player_vehicle.global_position.length() >= 550.0:
+			stage.queue_free()
+			await _tree.physics_frame
+			WorldOrigin.reset_origin()
+			StageLaunchConfig.configure_endless()
+			return "Vehicle local pos did not stay near origin at d=%.0f (len=%.1f)" % [d, stage.player_vehicle.global_position.length()]
+		if world_pos.distance_to(sp.position) >= 5.0:
+			stage.queue_free()
+			await _tree.physics_frame
+			WorldOrigin.reset_origin()
+			StageLaunchConfig.configure_endless()
+			return "Vehicle teleported off road at d=%.0f (world=%s, road=%s, dist=%.2f)" % [
+				d, str(world_pos), str(sp.position), world_pos.distance_to(sp.position)
+			]
+
+	var rebases: int = WorldOrigin.rebase_count
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+	StageLaunchConfig.configure_endless()
+
+	if rebases < 2:
+		return "Expected at least 2 floating-origin rebases across 1600m (got %d)" % rebases
+	return ""

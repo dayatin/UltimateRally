@@ -65,6 +65,9 @@ func _ready() -> void:
 		streamer.custom_biomes = [BiomeDefinition.create_default(StageLaunchConfig.biome)]
 	add_child(streamer)
 	streamer.update_for_focus(Vector3.ZERO)
+	# Switch to async background WorkerThreadPool streaming after initial spawn chunks are solid,
+	# eliminating main-thread terrain/prop generation stutter during driving.
+	streamer.use_background_threads = true
 	weather_ctrl.step_simulation(0.016)
 	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
 
@@ -340,7 +343,8 @@ func _physics_process(delta: float) -> void:
 		damage_ctrl.apply_visual_damage(player_rig)
 		player_vehicle.set_damage_modifiers(damage_ctrl.compute_mechanical_modifiers())
 
-	# Step live AI opponents & collect positions for minimap and race standings
+	# Step live AI opponents & collect world-space positions for minimap and race standings
+	var origin_off: Vector3 = streamer._accumulated_origin_offset
 	var opp_positions: Array[Vector3] = []
 	var can_drive: bool = race_ctrl.state == RallyEnums.RaceState.RACING
 	for i: int in range(ai_vehicles.size()):
@@ -349,7 +353,7 @@ func _physics_process(delta: float) -> void:
 		if can_drive:
 			ai_in = ai_coordinator.step_agent_input(
 				i,
-				ai_v.global_position,
+				ai_v.global_position + origin_off,
 				-ai_v.global_transform.basis.z,
 				ai_v.global_transform.basis.x,
 				ai_v.telemetry.speed_mps,
@@ -363,14 +367,14 @@ func _physics_process(delta: float) -> void:
 		ai_v.set_input_state(ai_in)
 		_enforce_terrain_containment(ai_v, streamer.current_distance_m)
 		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
-		opp_positions.append(ai_v.global_position)
+		opp_positions.append(ai_v.global_position + origin_off)
 
 	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)
 	if ghost_rig != null and _reference_ghost != null and not _reference_ghost.samples.is_empty():
 		var g_sample: Dictionary = _reference_ghost.sample_at_time(race_ctrl.elapsed_time_s)
 		if bool(g_sample.get("valid", false)):
 			ghost_rig.visible = true
-			ghost_rig.global_position = g_sample["pos"] as Vector3
+			ghost_rig.global_position = (g_sample["pos"] as Vector3) - origin_off
 			ghost_rig.rotation = Vector3(0.0, float(g_sample["yaw"]), 0.0)
 	elif ghost_rig != null:
 		ghost_rig.visible = false
@@ -397,9 +401,9 @@ func _physics_process(delta: float) -> void:
 
 	codriver_gen.update_for_vehicle(streamer.current_distance_m, tel.speed_mps, streamer.spline)
 	codriver_speech.step_queue(delta)
-	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
+	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position + origin_off, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
 	hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
-	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position, -player_vehicle.global_transform.basis.z, opp_positions)
+	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, opp_positions)
 
 	if race_ctrl.state == RallyEnums.RaceState.FINISHED and not _finish_handled:
 		_handle_stage_finished()
@@ -408,12 +412,14 @@ func _physics_process(delta: float) -> void:
 func _enforce_terrain_containment(v: RallyVehicleBody, hint_dist_m: float) -> void:
 	if v == null or streamer == null or streamer.spline == null:
 		return
-	var proj_d: float = streamer.spline.project_position_to_distance(v.global_position, hint_dist_m, 140.0)
+	var origin_off: Vector3 = streamer._accumulated_origin_offset
+	var world_pos: Vector3 = v.global_position + origin_off
+	var proj_d: float = streamer.spline.project_position_to_distance(world_pos, hint_dist_m, 160.0)
 	var sp: SplineSample = streamer.spline.sample_at_distance(proj_d)
-	var lat_dist: float = absf((v.global_position - sp.position).dot(sp.right))
-	# Recover immediately if vehicle ever drops below terrain or exits outer 72m boundary
-	if v.global_position.y < sp.position.y - 4.5 or lat_dist > 72.0:
-		v.global_position = sp.position + Vector3(0.0, 1.0, 0.0)
+	var lat_dist: float = absf((world_pos - sp.position).dot(sp.right))
+	# Recover to exact LOCAL coordinates on shifted terrain chunks if vehicle drops below or exits outer 72m boundary
+	if world_pos.y < sp.position.y - 4.5 or lat_dist > 72.0:
+		v.global_position = (sp.position - origin_off) + Vector3(0.0, 1.0, 0.0)
 		if sp.forward.length_squared() > 1e-4:
 			v.basis = Basis.looking_at(sp.forward.normalized(), Vector3.UP)
 		v.linear_velocity = Vector3.ZERO
