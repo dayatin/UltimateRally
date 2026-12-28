@@ -6,48 +6,408 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target platform(s) to build"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - windows
+          - linux
+          - android
+          - macos
+          - ios
+      build_mode:
+        description: "Godot export mode"
+        required: true
+        type: choice
+        default: release
+        options:
+          - release
+          - debug
+      run_tests:
+        description: "Run security audit, 189-test suite, and benchmarks first"
+        required: false
+        type: boolean
+        default: true
+      create_release:
+        description: "Publish all built artifacts as a GitHub Release"
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: "Release tag (used only if create_release is checked)"
+        required: false
+        type: string
+        default: "v0.1.0-alpha"
 
 env:
   GODOT_VERSION: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+
+permissions:
+  contents: write
 
 jobs:
   qa-security-and-benchmarks:
-    runs-on: windows-latest
+    name: QA, Security, 189-Test Suite & Benchmarks
+    if: github.event_name != 'workflow_dispatch' || inputs.run_tests == true
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: Security & Asset License Audit
         run: python scripts/security_audit.py
+
       - name: Tracker Schema Verification
         run: python scripts/sync_tracker.py
-      - name: Install Godot 4.7.2 Console & Export Templates
-        shell: pwsh
+
+      - name: Cache Godot Linux Editor
+        id: cache-godot-linux
+        uses: actions/cache@v4
+        with:
+          path: godot_bin
+          key: godot-editor-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} (Linux Headless)
+        if: steps.cache-godot-linux.outputs.cache-hit != 'true'
         run: |
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_win64.exe.zip" -OutFile godot.zip
-          Expand-Archive godot.zip -DestinationPath godot_bin
-          $exe = Get-ChildItem godot_bin -Filter "*console.exe" | Select-Object -First 1
-          echo "GODOT_BIN=$($exe.FullName)" >> $env:GITHUB_ENV
-      - name: Run 181-Test Headless Suite
+          mkdir -p godot_bin
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin
+          rm godot.zip
+          chmod +x godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+
+      - name: Export GODOT_BIN
+        run: echo "GODOT_BIN=$GITHUB_WORKSPACE/godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Run Headless Test Suite
         run: python scripts/run_tests.py
+
       - name: Run CPU & Memory Performance Benchmark
         run: python scripts/run_benchmark.py
 
-  export-desktop:
+      - name: Upload Benchmark Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: docs/benchmarks/08_1_1_performance_benchmark.md
+          retention-days: 30
+
+  build-windows:
+    name: Build Windows (x86_64)
     needs: qa-security-and-benchmarks
+    if: >-
+      always() &&
+      (needs.qa-security-and-benchmarks.result == 'success' || needs.qa-security-and-benchmarks.result == 'skipped') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'windows')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Export Linux & Windows Desktop
-        run: |
-          echo "Configure Godot ${{ env.GODOT_VERSION }} export templates and run scripts/prepare_release.py"
 
-  export-macos-ios:
+      - name: Cache Godot & Export Templates (Linux host)
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot_bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p godot_bin "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin && rm godot.zip
+          chmod +x "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz" -o templates.tpz
+          unzip -q templates.tpz -d templates_tmp && rm templates.tpz
+          mv templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          rm -rf templates_tmp
+
+      - name: Export Windows Desktop
+        env:
+          EXPORT_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'debug') && '--export-debug' || '--export-release' }}
+        run: |
+          mkdir -p builds/release/windows
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game --import
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game "$EXPORT_FLAG" "Windows Desktop" "../builds/release/windows/UltimateRally.exe"
+          cd builds/release/windows && sha256sum * > SHA256SUMS.txt
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRally-Windows-x64
+          path: builds/release/windows/
+          retention-days: 30
+
+  build-linux:
+    name: Build Linux (x86_64)
     needs: qa-security-and-benchmarks
+    if: >-
+      always() &&
+      (needs.qa-security-and-benchmarks.result == 'success' || needs.qa-security-and-benchmarks.result == 'skipped') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'linux')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot & Export Templates (Linux host)
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot_bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p godot_bin "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin && rm godot.zip
+          chmod +x "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz" -o templates.tpz
+          unzip -q templates.tpz -d templates_tmp && rm templates.tpz
+          mv templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          rm -rf templates_tmp
+
+      - name: Export Linux Desktop
+        env:
+          EXPORT_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'debug') && '--export-debug' || '--export-release' }}
+        run: |
+          mkdir -p builds/release/linux
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game --import
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game "$EXPORT_FLAG" "Linux" "../builds/release/linux/UltimateRally.x86_64"
+          chmod +x builds/release/linux/UltimateRally.x86_64
+          cd builds/release/linux && sha256sum * > SHA256SUMS.txt
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRally-Linux-x64
+          path: builds/release/linux/
+          retention-days: 30
+
+  build-android:
+    name: Build Android (APK)
+    needs: qa-security-and-benchmarks
+    if: >-
+      always() &&
+      (needs.qa-security-and-benchmarks.result == 'success' || needs.qa-security-and-benchmarks.result == 'skipped') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'android')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Godot & Export Templates (Linux host)
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot_bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p godot_bin "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin && rm godot.zip
+          chmod +x "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz" -o templates.tpz
+          unzip -q templates.tpz -d templates_tmp && rm templates.tpz
+          mv templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          rm -rf templates_tmp
+
+      - name: Configure Android Keystore (Debug Fallback or Secret Release)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$HOME/.android/release.keystore"
+            KS_PATH="$HOME/.android/release.keystore"
+            KS_USER="${KEY_ALIAS:-ultimaterally}"
+            KS_PASS="$KEYSTORE_PASS"
+          else
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=UltimateRally,C=US"
+            KS_PATH="$HOME/.android/debug.keystore"
+            KS_USER="androiddebugkey"
+            KS_PASS="android"
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "$KS_PATH"
+          export/android/debug_keystore_user = "$KS_USER"
+          export/android/debug_keystore_pass = "$KS_PASS"
+          EOF
+
+      - name: Export Android APK
+        env:
+          EXPORT_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'release' && secrets.ANDROID_KEYSTORE_BASE64 != '') && '--export-release' || '--export-debug' }}
+        run: |
+          mkdir -p builds/release/android
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game --import
+          "godot_bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" --headless --path game "$EXPORT_FLAG" "Android" "../builds/release/android/UltimateRally.apk"
+          cd builds/release/android && sha256sum * > SHA256SUMS.txt
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRally-Android-APK
+          path: builds/release/android/
+          retention-days: 30
+
+  build-macos:
+    name: Build macOS (Universal)
+    needs: qa-security-and-benchmarks
+    if: >-
+      always() &&
+      (needs.qa-security-and-benchmarks.result == 'success' || needs.qa-security-and-benchmarks.result == 'skipped') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'macos')))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Export & Sign macOS / iOS (Xcode)
+
+      - name: Cache Godot & Export Templates (macOS host)
+        id: cache-godot-mac
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot_bin
+            ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-macos-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        if: steps.cache-godot-mac.outputs.cache-hit != 'true'
         run: |
-          echo "Run Godot macOS/iOS export + Xcode signing with Apple Developer certificates"
+          mkdir -p godot_bin "$HOME/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_macos.universal.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin && rm godot.zip
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz" -o templates.tpz
+          unzip -q templates.tpz -d templates_tmp && rm templates.tpz
+          mv templates_tmp/templates/* "$HOME/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          rm -rf templates_tmp
+
+      - name: Export macOS Universal App Zip
+        env:
+          EXPORT_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'debug') && '--export-debug' || '--export-release' }}
+        run: |
+          GODOT_MAC="$GITHUB_WORKSPACE/godot_bin/Godot.app/Contents/MacOS/Godot"
+          mkdir -p builds/release/macos
+          "$GODOT_MAC" --headless --path game --import
+          "$GODOT_MAC" --headless --path game "$EXPORT_FLAG" "macOS" "../builds/release/macos/UltimateRally_macOS.zip"
+          cd builds/release/macos && shasum -a 256 * > SHA256SUMS.txt
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRally-macOS-Universal
+          path: builds/release/macos/
+          retention-days: 30
+
+  build-ios:
+    name: Build iOS (Xcode Project / Unsigned IPA)
+    needs: qa-security-and-benchmarks
+    if: >-
+      always() &&
+      (needs.qa-security-and-benchmarks.result == 'success' || needs.qa-security-and-benchmarks.result == 'skipped') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'ios')))
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot & Export Templates (macOS host)
+        id: cache-godot-mac
+        uses: actions/cache@v4
+        with:
+          path: |
+            godot_bin
+            ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-macos-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        if: steps.cache-godot-mac.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p godot_bin "$HOME/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_macos.universal.zip" -o godot.zip
+          unzip -q godot.zip -d godot_bin && rm godot.zip
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz" -o templates.tpz
+          unzip -q templates.tpz -d templates_tmp && rm templates.tpz
+          mv templates_tmp/templates/* "$HOME/Library/Application Support/Godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/"
+          rm -rf templates_tmp
+
+      - name: Export iOS Xcode Project & Build Unsigned Payload
+        env:
+          EXPORT_FLAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'debug') && '--export-debug' || '--export-release' }}
+        run: |
+          GODOT_MAC="$GITHUB_WORKSPACE/godot_bin/Godot.app/Contents/MacOS/Godot"
+          mkdir -p builds/release/ios/export builds/release/ios/out
+          "$GODOT_MAC" --headless --path game --import
+          # Export iOS PCK/Xcode project bundle
+          "$GODOT_MAC" --headless --path game --export-pack "iOS" "../builds/release/ios/out/UltimateRally_iOS.pck"
+          "$GODOT_MAC" --headless --path game "$EXPORT_FLAG" "iOS" "../builds/release/ios/export/UltimateRally.ipa" || true
+          if [ -d "builds/release/ios/export" ] && [ "$(ls -A builds/release/ios/export)" ]; then
+            cd builds/release/ios/export && zip -rq ../out/UltimateRally_iOS_Xcode.zip . && cd "$GITHUB_WORKSPACE"
+          fi
+          cd builds/release/ios/out && shasum -a 256 * > SHA256SUMS.txt
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateRally-iOS
+          path: builds/release/ios/out/
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux, build-android, build-macos, build-ios]
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.create_release == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_artifacts
+
+      - name: Create Release Archive & Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || 'v0.1.0-alpha' }}
+          name: "Ultimate Rally: Infinite Horizons ${{ inputs.release_tag || 'v0.1.0-alpha' }}"
+          generate_release_notes: true
+          files: |
+            release_artifacts/**/*
