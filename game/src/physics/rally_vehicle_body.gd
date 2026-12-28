@@ -232,7 +232,10 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 		var downforce_mag: float = 0.5 * air_density * config.downforce_coefficient * config.frontal_area_m2 * speed_sq
 		apply_central_force(-linear_velocity.normalized() * drag_mag - up_dir * downforce_mag)
 
-	# 5b. High-angle drift yaw recovery damping + optional ESC stability intervention
+	# 5b. Airborne attitude damping + high-angle drift yaw recovery + optional ESC stability intervention
+	if grounded_count == 0 and linear_velocity.length() > 6.0:
+		# Subtle aerodynamic/chassis pitch-roll stabilization prevents chaotic tumbling off rally crests
+		apply_torque(-right_dir * angular_velocity.dot(right_dir) * config.mass_kg * 0.65 - forward_dir * angular_velocity.dot(forward_dir) * config.mass_kg * 0.45)
 	var yaw_slip: float = absf(atan2(lateral_speed, maxf(absf(forward_speed), 1.0)))
 	if grounded_count >= 2 and forward_speed > 6.0 and yaw_slip > 0.72:
 		var spin_excess: float = clampf((yaw_slip - 0.72) / 0.55, 0.0, 1.0)
@@ -297,9 +300,9 @@ func compute_assisted_torques(
 	# ABS: modulate service brake torque when wheel slip indicates imminent lock-up
 	if cfg.abs_enabled and input.brake > 0.15 and absf(v_long) > 3.5 and prev_slip_ratio < -0.22:
 		eff_brake *= 0.35
-	# Traction Control: cut excess drive torque when driven wheel breaks traction on loose/icy surfaces
-	if cfg.traction_control_enabled and input.throttle > 0.2 and input.handbrake < 0.1 and v_long > 2.0 and prev_slip_ratio > 0.28:
-		eff_drive *= 0.45
+	# Traction Control: gently modulate wheelspin on loose/icy surfaces without strangling acceleration
+	if cfg.traction_control_enabled and input.throttle > 0.2 and input.handbrake < 0.1 and v_long > 2.0 and prev_slip_ratio > 0.42:
+		eff_drive *= 0.72
 	return Vector2(eff_drive, eff_brake)
 
 

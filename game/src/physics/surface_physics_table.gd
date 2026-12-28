@@ -29,27 +29,27 @@ const SURFACE_PARAMS: Dictionary = {
 		"hydroplane_sens": 0.04,
 	},
 	RallyEnums.SurfaceType.MUD: {
-		"mu_long": 0.62,
-		"mu_lat": 0.56,
-		"b_long": 4.8,
-		"b_lat": 4.0,
-		"c_shape": 1.25,
-		"e_curv": -0.55,
-		"rolling_res": 0.068,
-		"wet_penalty": 0.22,
-		"viscous_drag": 0.0055,
-		"hydroplane_sens": 0.08,
-	},
-	RallyEnums.SurfaceType.SNOW: {
-		"mu_long": 0.54,
-		"mu_lat": 0.50,
-		"b_long": 5.2,
-		"b_lat": 4.2,
+		"mu_long": 0.70,
+		"mu_lat": 0.64,
+		"b_long": 5.4,
+		"b_lat": 4.6,
 		"c_shape": 1.28,
 		"e_curv": -0.45,
-		"rolling_res": 0.048,
-		"wet_penalty": 0.12,
-		"viscous_drag": 0.0034,
+		"rolling_res": 0.044,
+		"wet_penalty": 0.18,
+		"viscous_drag": 0.0032,
+		"hydroplane_sens": 0.06,
+	},
+	RallyEnums.SurfaceType.SNOW: {
+		"mu_long": 0.64,
+		"mu_lat": 0.58,
+		"b_long": 6.0,
+		"b_lat": 5.0,
+		"c_shape": 1.30,
+		"e_curv": -0.38,
+		"rolling_res": 0.030,
+		"wet_penalty": 0.10,
+		"viscous_drag": 0.0018,
 		"hydroplane_sens": 0.02,
 	},
 	RallyEnums.SurfaceType.ICE: {
@@ -77,15 +77,15 @@ const SURFACE_PARAMS: Dictionary = {
 		"hydroplane_sens": 0.05,
 	},
 	RallyEnums.SurfaceType.SAND: {
-		"mu_long": 0.66,
-		"mu_lat": 0.60,
-		"b_long": 5.0,
-		"b_lat": 4.1,
-		"c_shape": 1.24,
-		"e_curv": -0.48,
-		"rolling_res": 0.058,
+		"mu_long": 0.74,
+		"mu_lat": 0.68,
+		"b_long": 5.8,
+		"b_lat": 4.8,
+		"c_shape": 1.28,
+		"e_curv": -0.40,
+		"rolling_res": 0.038,
 		"wet_penalty": 0.08,
-		"viscous_drag": 0.0042,
+		"viscous_drag": 0.0024,
 		"hydroplane_sens": 0.02,
 	},
 	RallyEnums.SurfaceType.VOLCANIC_ASH: {
@@ -132,8 +132,8 @@ static func apply_weather_effects(sample: SurfaceSample, weather: WeatherState) 
 	# Active snowfall adds slush/powder slip and drag on exposed tarmac/gravel/grass
 	if weather.snow_intensity > 0.15 and sample.surface_type != RallyEnums.SurfaceType.ICE:
 		var snow_t: float = clampf((weather.snow_intensity - 0.15) / 0.85, 0.0, 1.0)
-		grip_m *= lerpf(1.0, 0.80, snow_t)
-		sample.rolling_resistance += 0.012 * snow_t
+		grip_m *= lerpf(1.0, 0.88, snow_t)
+		sample.rolling_resistance += 0.005 * snow_t
 	# Heavy dust storm coats roadbed with fine loose grit
 	if weather.dust_intensity > 0.25 and sample.surface_type == RallyEnums.SurfaceType.TARMAC:
 		var dust_t: float = clampf((weather.dust_intensity - 0.25) / 0.75, 0.0, 1.0)

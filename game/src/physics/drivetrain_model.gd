@@ -77,12 +77,12 @@ func step(
 		var launch_blend: float = 1.0 - clampf(absf(forward_speed_mps) / 10.0, 0.0, 1.0)
 		launch_floor_rpm = lerpf(config.idle_rpm, 4400.0 * input.throttle, launch_blend)
 	var target_rpm: float = lerpf(free_target_rpm, maxf(wheel_rpm, launch_floor_rpm), clutch_engaged)
-	rpm = clampf(lerpf(rpm, target_rpm, clampf(dt * 14.0, 0.0, 1.0)), config.idle_rpm, config.redline_rpm)
+	rpm = clampf(lerpf(rpm, target_rpm, clampf(dt * 20.0, 0.0, 1.0)), config.idle_rpm, config.redline_rpm)
 
-	# Turbo boost spool model
-	var rpm_norm: float = clampf((rpm - 2200.0) / maxf(config.redline_rpm - 2200.0, 1.0), 0.0, 1.0)
-	var target_boost: float = config.max_boost_bar * input.throttle * rpm_norm * (1.0 if shift_timer_s <= 0.0 else 0.2)
-	var spool_rate: float = 4.5 if target_boost > boost_bar else 8.0
+	# Responsive rally turbo anti-lag spool model
+	var rpm_norm: float = clampf((rpm - 1700.0) / maxf(config.redline_rpm - 1700.0, 1.0), 0.0, 1.0)
+	var target_boost: float = config.max_boost_bar * input.throttle * rpm_norm * (1.0 if shift_timer_s <= 0.0 else 0.25)
+	var spool_rate: float = 9.5 if target_boost > boost_bar else 8.0
 	boost_bar = move_toward(boost_bar, target_boost, spool_rate * dt)
 
 	var wheel_torques: Array[float] = [0.0, 0.0, 0.0, 0.0]
