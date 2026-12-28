@@ -25,7 +25,9 @@
         "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_arm_1k.jpg"
       ],
-      "target_tracks": ["all"],
+      "target_tracks": [
+        "all"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
     },
@@ -42,7 +44,11 @@
         "game/assets/models/photogrammetry/fern_02/textures/fern_02_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/fern_02/textures/fern_02_arm_1k.jpg"
       ],
-      "target_tracks": ["forest_gravel", "tropical_rainforest", "alpine_pass"],
+      "target_tracks": [
+        "forest_gravel",
+        "tropical_rainforest",
+        "alpine_pass"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
     },
@@ -59,9 +65,80 @@
         "game/assets/models/photogrammetry/rock_07/textures/rock_07_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/rock_07/textures/rock_07_arm_1k.jpg"
       ],
-      "target_tracks": ["all"],
+      "target_tracks": [
+        "all"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
+    },
+    {
+      "asset_id": "bridge_alpine_truss_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_alpine_truss_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_alpine_truss_01/bridge_alpine_truss_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_alpine_truss_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "night_mountain"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "bridge_forest_timber_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_forest_timber_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_forest_timber_01/bridge_forest_timber_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_forest_timber_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "autumn_highland",
+        "tropical_rainforest"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "bridge_coastal_viaduct_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_coastal_viaduct_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_coastal_viaduct_01/bridge_coastal_viaduct_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_coastal_viaduct_01.blend"
+      ],
+      "target_tracks": [
+        "coastal_cliff",
+        "savannah_dirt"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "bridge_nordic_concrete_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_nordic_concrete_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_nordic_concrete_01/bridge_nordic_concrete_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_nordic_concrete_01.blend"
+      ],
+      "target_tracks": [
+        "nordic_snow",
+        "volcanic_ash"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
     }
   ]
 }

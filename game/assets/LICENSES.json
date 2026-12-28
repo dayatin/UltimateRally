@@ -435,6 +435,42 @@
       "author": "Ultimate Rally Project",
       "license": "CC0-1.0",
       "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "path": "models/bridges/bridge_alpine_truss_01/bridge_alpine_truss_01.glb",
+      "title": "bridge_alpine_truss_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_forest_timber_01/bridge_forest_timber_01.glb",
+      "title": "bridge_forest_timber_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_coastal_viaduct_01/bridge_coastal_viaduct_01.glb",
+      "title": "bridge_coastal_viaduct_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_nordic_concrete_01/bridge_nordic_concrete_01.glb",
+      "title": "bridge_nordic_concrete_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }
