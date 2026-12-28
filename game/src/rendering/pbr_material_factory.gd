@@ -96,10 +96,10 @@ static func create_terrain_material(profile: BiomeVisualProfile, wetness: float 
 			road_folder = "volcanic"
 			verge_folder = "volcanic"
 			terrain_folder = "volcanic"
-			road_tint = Color(0.46, 0.44, 0.46)
-			verge_tint = Color(0.36, 0.34, 0.35)
-			terrain_tint = Color(0.30, 0.28, 0.30)
-			rock_tint = Color(0.28, 0.26, 0.28)
+			road_tint = Color(0.72, 0.68, 0.70)
+			verge_tint = Color(0.60, 0.56, 0.58)
+			terrain_tint = Color(0.54, 0.50, 0.52)
+			rock_tint = Color(0.56, 0.52, 0.54)
 		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
 			road_folder = "mud"
 			verge_folder = "mud"

@@ -51,6 +51,10 @@ func _build_landscape_menu() -> void:
 
 	_add_menu_btn(btn_grid, "Endless Horizon", func() -> void: _launch_stage())
 	_add_menu_btn(btn_grid, "Career Championship", func() -> void: get_tree().change_scene_to_file("res://scenes/career/career_menu.tscn"))
+	_add_menu_btn(btn_grid, "Time Trial", func() -> void: _launch_mode(RaceModeController.RaceMode.TIME_TRIAL))
+	_add_menu_btn(btn_grid, "Drift Attack", func() -> void: _launch_mode(RaceModeController.RaceMode.DRIFT_ATTACK))
+	_add_menu_btn(btn_grid, "Hill Climb", func() -> void: _launch_mode(RaceModeController.RaceMode.HILL_CLIMB))
+	_add_menu_btn(btn_grid, "Free Roam", func() -> void: _launch_mode(RaceModeController.RaceMode.FREE_ROAM))
 	_add_menu_btn(btn_grid, "Garage & Tuning", func() -> void: get_tree().change_scene_to_file("res://scenes/garage/garage_menu.tscn"))
 	_add_menu_btn(btn_grid, "Proving Ground", func() -> void: get_tree().change_scene_to_file("res://scenes/proving_ground/proving_ground.tscn"))
 	_add_menu_btn(btn_grid, "Credits / Licenses", func() -> void: _show_credits())
@@ -73,6 +77,12 @@ func _add_menu_btn(parent: Container, caption: String, action: Callable) -> Butt
 
 
 func _launch_stage() -> void:
+	StageLaunchConfig.configure_endless()
+	get_tree().change_scene_to_file("res://scenes/rally_stage/rally_stage.tscn")
+
+
+func _launch_mode(mode: RaceModeController.RaceMode) -> void:
+	StageLaunchConfig.configure_mode(mode)
 	get_tree().change_scene_to_file("res://scenes/rally_stage/rally_stage.tscn")
 
 

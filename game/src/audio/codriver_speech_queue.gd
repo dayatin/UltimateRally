@@ -128,12 +128,24 @@ func _start_next() -> void:
 	elif "right" in lower_txt:
 		dir_bias = 0.18
 	last_effective_pan = clampf(seat_pan_right + dir_bias, -1.0, 1.0)
+	_apply_codriver_pan(last_effective_pan)
 	callout_started.emit(txt, ev)
 
 	if use_system_tts and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("en")
 		if not voices.is_empty():
 			DisplayServer.tts_speak(txt, voices[0], 85, 1.0, last_tts_rate)
+
+
+func _apply_codriver_pan(pan_value: float) -> void:
+	var cd_idx: int = AudioServer.get_bus_index(&"CoDriver")
+	if cd_idx < 0:
+		return
+	for e_idx: int in range(AudioServer.get_bus_effect_count(cd_idx)):
+		var fx: AudioEffect = AudioServer.get_bus_effect(cd_idx, e_idx)
+		if fx is AudioEffectPanner:
+			(fx as AudioEffectPanner).pan = clampf(pan_value, -1.0, 1.0)
+			return
 
 
 func _apply_bus_ducking() -> void:

@@ -15,6 +15,10 @@ func _capture_all() -> void:
 		StageLaunchConfig.configure_track(tc)
 		var stage: Node3D = scene.instantiate() as Node3D
 		root.add_child(stage)
+		if stage.hud != null:
+			stage.hud.visible = false
+		if stage.touch_overlay != null:
+			stage.touch_overlay.visible = false
 		for _w: int in range(36):
 			await physics_frame
 		for _p: int in range(18):

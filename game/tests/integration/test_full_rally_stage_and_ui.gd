@@ -16,7 +16,7 @@ func test_main_menu_and_touch_overlay_and_hud() -> String:
 	await _tree.physics_frame
 	var has_title_credits: bool = menu.credits_label != null and not menu.credits_label.text.is_empty()
 	var grid: GridContainer = menu.find_child("MenuButtonGrid", true, false) as GridContainer
-	var has_grid: bool = grid != null and grid.columns == 3 and grid.get_child_count() == 6
+	var has_grid: bool = grid != null and grid.columns == 3 and grid.get_child_count() == 10
 	menu.queue_free()
 	await _tree.physics_frame
 

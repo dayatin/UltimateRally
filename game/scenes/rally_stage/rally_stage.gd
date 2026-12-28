@@ -7,6 +7,7 @@ extends Node3D
 var streamer: WorldStreamer
 var weather_ctrl: DayNightWeatherController
 var quality_mgr: LightingAndQualityManager
+var adaptive_res: AdaptiveResolutionController
 var sun_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var horizon_mountains: MeshInstance3D
@@ -27,6 +28,7 @@ var ai_coordinator: AiRaceCoordinator
 var ai_vehicles: Array[RallyVehicleBody] = []
 var ai_rigs: Array[RallyVehicleRig] = []
 var ghost_rig: RallyVehicleRig
+var _reference_ghost: GhostRecorder
 
 var _finish_overlay: Control
 var _finish_handled: bool = false
@@ -103,6 +105,10 @@ func _ready() -> void:
 		_spawn_ai_opponents(StageLaunchConfig.ai_opponent_count, StageLaunchConfig.ai_skill)
 	else:
 		_spawn_ghost_car(base_cfg)
+		_reference_ghost = GhostRecorder.new()
+
+	adaptive_res = AdaptiveResolutionController.new()
+	adaptive_res.configure_from_profile(quality_mgr.active_profile)
 
 	damage_ctrl = VehicleDamageController.new()
 	vfx_ctrl = SurfaceVfxController.new()
@@ -256,6 +262,8 @@ func _wire_pause_menu() -> void:
 	)
 	hud.pause_overlay.quality_tier_selected.connect(func(tier: RallyEnums.QualityTier) -> void:
 		quality_mgr.apply_quality_tier(tier, world_env, sun_light, get_viewport())
+		if adaptive_res != null:
+			adaptive_res.configure_from_profile(quality_mgr.active_profile)
 		vfx_ctrl.apply_quality_profile(quality_mgr.active_profile)
 		if player_rig != null:
 			player_rig.apply_lod_policy(tier, true)
@@ -354,13 +362,19 @@ func _physics_process(delta: float) -> void:
 		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
 		opp_positions.append(ai_v.global_position)
 
-	# Update Time Trial Ghost Car playback if available
-	if ghost_rig != null and race_ctrl.ghost_recorder != null:
-		var g_sample: Dictionary = race_ctrl.ghost_recorder.sample_at_time(race_ctrl.elapsed_time_s)
-		if not g_sample.is_empty():
+	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)
+	if ghost_rig != null and _reference_ghost != null and not _reference_ghost.samples.is_empty():
+		var g_sample: Dictionary = _reference_ghost.sample_at_time(race_ctrl.elapsed_time_s)
+		if bool(g_sample.get("valid", false)):
 			ghost_rig.visible = true
 			ghost_rig.global_position = g_sample["pos"] as Vector3
 			ghost_rig.rotation = Vector3(0.0, float(g_sample["yaw"]), 0.0)
+	elif ghost_rig != null:
+		ghost_rig.visible = false
+
+	if adaptive_res != null:
+		adaptive_res.record_frame(delta)
+		adaptive_res.apply_to_viewport(get_viewport())
 
 	# Compute live standings rank
 	var total_racers: int = 1 + ai_vehicles.size()

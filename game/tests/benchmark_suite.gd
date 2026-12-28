@@ -60,7 +60,8 @@ func run_all(tree: SceneTree) -> void:
 	var chunk_mean_ms: float = chunk_sum / float(chunk_times_ms.size())
 	var chunk_p95_ms: float = _percentile(chunk_times_ms, 0.95)
 
-	# 3. 25 km streaming memory soak benchmark
+	# 3. 25 km steady-state streaming memory soak benchmark (prewarm biomes to exclude one-time cold cache)
+	PbrMaterialFactory.prewarm_all_biomes()
 	WorldOrigin.reset_origin()
 	var streamer: WorldStreamer = WorldStreamer.new()
 	streamer.world_seed = 202608

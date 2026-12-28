@@ -78,18 +78,18 @@
     {
       "id": "ISS-010",
       "severity": "P1-HIGH",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "target_subphase": "R12.1.1",
       "title": "Championship event cards contain ~75% empty space",
-      "detail": "career_menu.gd expands 2x2 cards vertically with only 3 short labels and 1 button; missing real track previews and event metadata."
+      "detail": "Resolved in R12.1.1-R12.1.3: redesigned career_menu.gd into 2-pane cards with real captured 1920x1080 preview PNGs, season progress bar, recommended car, best times, and medal badges."
     },
     {
       "id": "ISS-011",
       "severity": "P1-HIGH",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "target_subphase": "R10.1.1",
       "title": "Missing 6 additional rally tracks (Volcanic Ash, Rainforest, Coastal Cliff, Autumn Highland, Night Mountain, Savannah Dirt)",
-      "detail": "BiomeDefinition only defines 4 biomes; 10 distinct tracks are required."
+      "detail": "Resolved in R10.1.1-R10.3.3: all 6 additional biomes/tracks implemented in TrackConfig/BiomeDefinition/BiomeVisualProfile/PbrMaterialFactory, integrated into Championship (10 tracks), probed 10/10 PASS, and previews captured/licensed."
     },
     {
       "id": "ISS-012",

@@ -12,6 +12,7 @@ const ROCK_ORM: String = "res://assets/textures/pbr/rock/rock_orm.png"
 const FOLIAGE_ALBEDO: String = "res://assets/textures/props/pine_foliage_albedo.png"
 const FOLIAGE_WIND_SHADER: String = "res://src/rendering/shaders/foliage_wind.gdshader"
 const ROCK_GLTF_PATH: String = "res://assets/models/photogrammetry/rock_07/rock_07_1k.gltf"
+const BOULDER_GLTF_PATH: String = "res://assets/models/photogrammetry/boulder_01/boulder_01_1k.gltf"
 const FERN_GLTF_PATH: String = "res://assets/models/photogrammetry/fern_02/fern_02_1k.gltf"
 
 static var _mesh_cache: Dictionary = {}
@@ -72,19 +73,34 @@ static func get_tree_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
 	if _mesh_cache.has(key):
 		return _mesh_cache[key] as ArrayMesh
 	var mesh: ArrayMesh
-	if profile.biome_type == RallyEnums.BiomeType.DESERT_CANYON:
-		mesh = _build_desert_cactus_mesh(profile)
-	else:
-		mesh = _build_layered_conifer_tree_mesh(profile)
+	match profile.biome_type:
+		RallyEnums.BiomeType.DESERT_CANYON:
+			mesh = _build_desert_cactus_mesh(profile)
+		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+			mesh = _build_palm_tree_mesh(profile)
+		RallyEnums.BiomeType.AUTUMN_HIGHLAND:
+			mesh = _build_deciduous_tree_mesh(profile)
+		RallyEnums.BiomeType.SAVANNAH_DIRT:
+			mesh = _build_acacia_tree_mesh(profile)
+		_:
+			mesh = _build_layered_conifer_tree_mesh(profile)
 	_mesh_cache[key] = mesh
 	return mesh
 
 
 static func get_rock_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
-	var base_key: String = "rock_gltf_shared"
+	var use_boulder: bool = (
+		profile.biome_type == RallyEnums.BiomeType.ALPINE_PASS
+		or profile.biome_type == RallyEnums.BiomeType.VOLCANIC_ASH
+		or profile.biome_type == RallyEnums.BiomeType.COASTAL_CLIFF
+		or profile.biome_type == RallyEnums.BiomeType.NIGHT_MOUNTAIN
+	)
+	var base_key: String = "boulder_gltf_shared" if use_boulder else "rock_gltf_shared"
 	if _mesh_cache.has(base_key):
 		return _mesh_cache[base_key] as ArrayMesh
-	var gltf_rock: ArrayMesh = _load_normalized_gltf_mesh(ROCK_GLTF_PATH, "rock_07", 1.65, 0.22)
+	var gltf_path: String = BOULDER_GLTF_PATH if use_boulder else ROCK_GLTF_PATH
+	var gltf_name: String = "boulder_01" if use_boulder else "rock_07"
+	var gltf_rock: ArrayMesh = _load_normalized_gltf_mesh(gltf_path, gltf_name, 1.65, 0.22)
 	if gltf_rock != null:
 		_mesh_cache[base_key] = gltf_rock
 		return gltf_rock
@@ -946,6 +962,149 @@ static func _build_desert_cactus_mesh(_profile: BiomeVisualProfile) -> ArrayMesh
 	st.commit(mesh)
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func _build_palm_tree_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.42, 0.31, 0.20)
+	trunk_mat.roughness = 0.90
+	if ResourceLoader.exists(BARK_NORMAL):
+		trunk_mat.normal_enabled = true
+		trunk_mat.normal_texture = load(BARK_NORMAL) as Texture2D
+
+	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
+	leaf_mat.albedo_color = profile.tree_foliage_color.lightened(0.08)
+	leaf_mat.roughness = 0.72
+	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# Curved tall palm trunk
+	var st_trunk: SurfaceTool = SurfaceTool.new()
+	st_trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts: Array[Vector3] = [
+		Vector3(0.0, -0.6, 0.0),
+		Vector3(0.10, 1.4, 0.05),
+		Vector3(0.28, 3.6, 0.12),
+		Vector3(0.48, 5.8, 0.18),
+		Vector3(0.60, 7.6, 0.22),
+	]
+	var rads: Array[float] = [0.30, 0.24, 0.19, 0.15, 0.12]
+	for i: int in range(pts.size() - 1):
+		_append_tapered_limb(st_trunk, pts[i], pts[i + 1], rads[i], rads[i + 1], 7)
+	st_trunk.generate_normals()
+	st_trunk.commit(mesh)
+	mesh.surface_set_material(0, trunk_mat)
+
+	# 7 radiating arched palm fronds
+	var st_leaf: SurfaceTool = SurfaceTool.new()
+	st_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var crown: Vector3 = pts[pts.size() - 1]
+	var frond_count: int = 7
+	for fi: int in range(frond_count):
+		var ang: float = float(fi) / float(frond_count) * TAU
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var p0: Vector3 = crown
+		var p1: Vector3 = crown + dir * 1.45 + Vector3(0.0, 0.75, 0.0)
+		var p2: Vector3 = crown + dir * 2.95 + Vector3(0.0, 0.15, 0.0)
+		var p3: Vector3 = crown + dir * 3.85 + Vector3(0.0, -0.75, 0.0)
+		_add_tri_uv(st_leaf, p0 - side * 0.18, p0 + side * 0.18, p1 + side * 0.42, Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.4))
+		_add_tri_uv(st_leaf, p0 - side * 0.18, p1 + side * 0.42, p1 - side * 0.42, Vector2(0, 0), Vector2(1, 0.4), Vector2(0, 0.4))
+		_add_tri_uv(st_leaf, p1 - side * 0.42, p1 + side * 0.42, p2 + side * 0.28, Vector2(0, 0.4), Vector2(1, 0.4), Vector2(1, 0.8))
+		_add_tri_uv(st_leaf, p1 - side * 0.42, p2 + side * 0.28, p2 - side * 0.28, Vector2(0, 0.4), Vector2(1, 0.8), Vector2(0, 0.8))
+		_add_tri_uv(st_leaf, p2 - side * 0.28, p2 + side * 0.28, p3, Vector2(0, 0.8), Vector2(1, 0.8), Vector2(0.5, 1.0))
+	st_leaf.generate_normals()
+	st_leaf.commit(mesh)
+	mesh.surface_set_material(1, leaf_mat)
+	return mesh
+
+
+static func _build_deciduous_tree_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.28, 0.20, 0.14)
+	trunk_mat.roughness = 0.92
+	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
+	leaf_mat.albedo_color = profile.tree_foliage_color
+	leaf_mat.roughness = 0.84
+
+	var st_trunk: SurfaceTool = SurfaceTool.new()
+	st_trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_tapered_limb(st_trunk, Vector3(0.0, -0.6, 0.0), Vector3(0.0, 2.8, 0.0), 0.34, 0.20, 7)
+	_append_tapered_limb(st_trunk, Vector3(0.0, 2.3, 0.0), Vector3(1.1, 4.1, 0.4), 0.16, 0.08, 6)
+	_append_tapered_limb(st_trunk, Vector3(0.0, 2.4, 0.0), Vector3(-0.9, 4.2, 0.6), 0.15, 0.08, 6)
+	_append_tapered_limb(st_trunk, Vector3(0.0, 2.5, 0.0), Vector3(-0.2, 4.4, -1.0), 0.15, 0.08, 6)
+	st_trunk.generate_normals()
+	st_trunk.commit(mesh)
+	mesh.surface_set_material(0, trunk_mat)
+
+	var st_leaf: SurfaceTool = SurfaceTool.new()
+	st_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lobes: Array[Array] = [
+		[Vector3(0.0, 5.2, 0.0), 2.15, 1.55],
+		[Vector3(1.3, 4.4, 0.5), 1.45, 1.15],
+		[Vector3(-1.1, 4.5, 0.7), 1.40, 1.10],
+		[Vector3(-0.3, 4.6, -1.1), 1.50, 1.15],
+		[Vector3(0.2, 6.4, 0.1), 1.25, 0.95],
+	]
+	for lb: Array in lobes:
+		var c: Vector3 = lb[0] as Vector3
+		var rx: float = float(lb[1])
+		var ry: float = float(lb[2])
+		_append_faceted_ellipsoid(st_leaf, c, rx, ry, rx)
+	st_leaf.generate_normals()
+	st_leaf.commit(mesh)
+	mesh.surface_set_material(1, leaf_mat)
+	return mesh
+
+
+static func _build_acacia_tree_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.26, 0.19, 0.13)
+	trunk_mat.roughness = 0.94
+	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
+	leaf_mat.albedo_color = profile.tree_foliage_color
+	leaf_mat.roughness = 0.86
+
+	var st_trunk: SurfaceTool = SurfaceTool.new()
+	st_trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_tapered_limb(st_trunk, Vector3(0.0, -0.6, 0.0), Vector3(0.15, 2.7, 0.05), 0.30, 0.18, 7)
+	_append_tapered_limb(st_trunk, Vector3(0.12, 2.4, 0.04), Vector3(1.8, 4.2, 0.6), 0.14, 0.07, 6)
+	_append_tapered_limb(st_trunk, Vector3(0.12, 2.4, 0.04), Vector3(-1.7, 4.1, 0.4), 0.14, 0.07, 6)
+	_append_tapered_limb(st_trunk, Vector3(0.12, 2.4, 0.04), Vector3(0.1, 4.3, -1.6), 0.14, 0.07, 6)
+	st_trunk.generate_normals()
+	st_trunk.commit(mesh)
+	mesh.surface_set_material(0, trunk_mat)
+
+	# Characteristic wide flat-topped umbrella savannah acacia crown
+	var st_leaf: SurfaceTool = SurfaceTool.new()
+	st_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_faceted_ellipsoid(st_leaf, Vector3(0.0, 4.55, 0.0), 3.6, 0.72, 3.2)
+	_append_faceted_ellipsoid(st_leaf, Vector3(1.9, 4.35, 0.6), 2.1, 0.55, 1.8)
+	_append_faceted_ellipsoid(st_leaf, Vector3(-1.8, 4.25, 0.4), 2.0, 0.52, 1.8)
+	st_leaf.generate_normals()
+	st_leaf.commit(mesh)
+	mesh.surface_set_material(1, leaf_mat)
+	return mesh
+
+
+static func _append_faceted_ellipsoid(st: SurfaceTool, center: Vector3, rx: float, ry: float, rz: float) -> void:
+	var segs: int = 8
+	var top: Vector3 = center + Vector3(0.0, ry, 0.0)
+	var bot: Vector3 = center + Vector3(0.0, -ry * 0.75, 0.0)
+	var mid_h: float = ry * 0.18
+	for i: int in range(segs):
+		var a0: float = float(i) / float(segs) * TAU
+		var a1: float = float(i + 1) / float(segs) * TAU
+		var u0: Vector3 = center + Vector3(cos(a0) * rx * 0.82, mid_h + 0.18 * ry, sin(a0) * rz * 0.82)
+		var u1: Vector3 = center + Vector3(cos(a1) * rx * 0.82, mid_h + 0.18 * ry, sin(a1) * rz * 0.82)
+		var l0: Vector3 = center + Vector3(cos(a0) * rx, -mid_h, sin(a0) * rz)
+		var l1: Vector3 = center + Vector3(cos(a1) * rx, -mid_h, sin(a1) * rz)
+		_add_tri_uv(st, top, u1, u0, Vector2(0.5, 0), Vector2(1, 0.35), Vector2(0, 0.35))
+		_add_tri_uv(st, u0, u1, l1, Vector2(0, 0.35), Vector2(1, 0.35), Vector2(1, 0.75))
+		_add_tri_uv(st, u0, l1, l0, Vector2(0, 0.35), Vector2(1, 0.75), Vector2(0, 0.75))
+		_add_tri_uv(st, l0, l1, bot, Vector2(0, 0.75), Vector2(1, 0.75), Vector2(0.5, 1))
 
 
 static func _add_tri_uv(

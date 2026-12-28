@@ -60,13 +60,13 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_density_per_100m = 56
 			p.rock_density_per_100m = 22
 		RallyEnums.BiomeType.VOLCANIC_ASH:
-			p.road_color = Color(0.20, 0.19, 0.21)
-			p.verge_color = Color(0.16, 0.15, 0.16)
-			p.terrain_color = Color(0.14, 0.13, 0.15)
-			p.tree_foliage_color = Color(0.24, 0.22, 0.20)
-			p.rock_color = Color(0.18, 0.17, 0.19)
-			p.fog_color = Color(0.46, 0.42, 0.40)
-			p.fog_density = 0.0038
+			p.road_color = Color(0.32, 0.30, 0.32)
+			p.verge_color = Color(0.26, 0.24, 0.26)
+			p.terrain_color = Color(0.24, 0.22, 0.24)
+			p.tree_foliage_color = Color(0.28, 0.26, 0.24)
+			p.rock_color = Color(0.32, 0.30, 0.33)
+			p.fog_color = Color(0.54, 0.48, 0.45)
+			p.fog_density = 0.0034
 			p.tree_density_per_100m = 0
 			p.rock_density_per_100m = 52
 		RallyEnums.BiomeType.TROPICAL_RAINFOREST:

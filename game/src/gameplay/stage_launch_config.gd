@@ -50,3 +50,33 @@ static func configure_track(tc: TrackConfig) -> void:
 
 static func configure_career_event(ev: Dictionary) -> void:
 	configure_track(TrackConfig.from_event_dict(ev))
+
+
+static func configure_mode(mode: RaceModeController.RaceMode, length_m: float = 3500.0, seed_val: int = 2026) -> void:
+	configure_endless(seed_val)
+	race_mode = mode
+	stage_length_m = maxf(length_m, 1000.0)
+	match mode:
+		RaceModeController.RaceMode.TIME_TRIAL:
+			event_id = &"time_trial_default"
+			track_id = &"time_trial_alpine"
+			biome = RallyEnums.BiomeType.ALPINE_PASS
+			lock_single_biome = true
+			ai_opponent_count = 0
+		RaceModeController.RaceMode.DRIFT_ATTACK:
+			event_id = &"drift_attack_default"
+			track_id = &"drift_attack_forest"
+			biome = RallyEnums.BiomeType.FOREST_GRAVEL
+			lock_single_biome = true
+			ai_opponent_count = 0
+		RaceModeController.RaceMode.HILL_CLIMB:
+			event_id = &"hill_climb_default"
+			track_id = &"hill_climb_alpine"
+			biome = RallyEnums.BiomeType.ALPINE_PASS
+			lock_single_biome = true
+			ai_opponent_count = 0
+		RaceModeController.RaceMode.FREE_ROAM:
+			event_id = &"free_roam_default"
+			track_id = &"free_roam_endless"
+			lock_single_biome = false
+			ai_opponent_count = 0
