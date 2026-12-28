@@ -281,12 +281,19 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		else:
 			ai_indices = [22, 13, 16] # Q-Dakar 4x4 (CC0), Dune Raider T1+, K-Apex Cup (CC0)
 	ai_glb_adapters.clear()
+	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
+	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
+	var ai_tq_mults: Array[float] = [0.90, 0.94, 0.98]
 	for i: int in range(clampi(count, 0, 3)):
-		var start_d: float = 28.0 + float(i) * 18.0
+		var start_d: float = 16.0 + float(i) * 9.0
 		var lat_off: float = -2.2 if (i % 2) == 0 else 2.2
 		var s: SplineSample = streamer.spline.sample_at_distance(start_d)
 		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
-		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var base_ai_cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var cfg: VehicleConfig = base_ai_cfg.duplicate(true) as VehicleConfig
+		# Keep AI performance fairly matched to the player's car while preserving unique body designs
+		cfg.peak_torque_nm = player_base_tq * ai_tq_mults[i]
+		cfg.drivetrain = player_dt
 		var spawn_pos: Vector3 = s.position + s.right * lat_off + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
 		ai_car.name = "AiRallyCar_%d" % i

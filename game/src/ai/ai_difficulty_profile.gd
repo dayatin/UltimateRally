@@ -26,12 +26,12 @@ static func create_for_tier(skill: SkillTier) -> AiDifficultyProfile:
 	match skill:
 		SkillTier.NOVICE:
 			p.display_name = "Novice"
-			p.pace_factor = 0.68
+			p.pace_factor = 0.62
 			p.brake_aggressiveness = 0.72
 			p.steering_gain = 1.45
 		SkillTier.CLUBMAN:
 			p.display_name = "Clubman"
-			p.pace_factor = 0.82
+			p.pace_factor = 0.74
 			p.brake_aggressiveness = 0.85
 			p.steering_gain = 1.65
 		SkillTier.PRO:
