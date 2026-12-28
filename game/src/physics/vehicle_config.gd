@@ -17,7 +17,7 @@ enum DrivetrainType {
 @export var wheelbase_m: float = 2.56
 @export var track_width_m: float = 1.66
 @export var wheel_radius_m: float = 0.33
-@export var wheel_inertia: float = 1.25
+@export var wheel_inertia: float = 1.05
 
 # Suspension (long-travel rally setup)
 @export var suspension_rest_length_m: float = 0.38
@@ -33,21 +33,21 @@ enum DrivetrainType {
 
 # Engine & Turbo
 @export var idle_rpm: float = 1000.0
-@export var redline_rpm: float = 8200.0
-@export var shift_up_rpm: float = 7600.0
+@export var redline_rpm: float = 8600.0
+@export var shift_up_rpm: float = 7900.0
 @export var shift_down_rpm: float = 3400.0
-@export var peak_torque_nm: float = 460.0
-@export var max_boost_bar: float = 1.65
-@export var engine_braking_nm: float = 85.0
+@export var peak_torque_nm: float = 580.0
+@export var max_boost_bar: float = 1.85
+@export var engine_braking_nm: float = 75.0
 
 # Gearbox & Drivetrain
 @export var drivetrain: DrivetrainType = DrivetrainType.AWD
 @export_range(0.0, 1.0, 0.05) var awd_front_torque_split: float = 0.42
 @export_range(0.0, 1.0, 0.05) var lsd_lock_ratio: float = 0.55
-@export var final_drive_ratio: float = 4.15
-@export var gear_ratios: Array[float] = [-3.25, 0.0, 3.45, 2.38, 1.76, 1.35, 1.06, 0.86]
-@export_range(0.75, 1.0, 0.01) var drivetrain_efficiency: float = 0.92
-@export var shift_duration_s: float = 0.08
+@export var final_drive_ratio: float = 4.05
+@export var gear_ratios: Array[float] = [-3.25, 0.0, 3.15, 2.22, 1.62, 1.22, 0.94, 0.72]
+@export_range(0.75, 1.0, 0.01) var drivetrain_efficiency: float = 0.94
+@export var shift_duration_s: float = 0.06
 @export var automatic_gearbox: bool = true
 
 # Steering & Brakes
@@ -62,9 +62,9 @@ enum DrivetrainType {
 @export var handbrake_torque_nm: float = 4200.0
 
 # Aerodynamics
-@export var drag_coefficient: float = 0.32
-@export var frontal_area_m2: float = 2.15
-@export var downforce_coefficient: float = 0.50
+@export var drag_coefficient: float = 0.28
+@export var frontal_area_m2: float = 2.05
+@export var downforce_coefficient: float = 0.55
 
 
 func sample_engine_torque(rpm: float, boost_bar: float = 0.0) -> float:

@@ -120,9 +120,15 @@ func _build_landscape_menu() -> void:
 	launch_panel.offset_top = 98.0
 	launch_panel.offset_bottom = -28.0
 	launch_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	var launch_scroll: ScrollContainer = ScrollContainer.new()
+	launch_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	launch_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	launch_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var launch_box: VBoxContainer = VBoxContainer.new()
-	launch_box.add_theme_constant_override("separation", 12)
-	launch_panel.add_child(launch_box)
+	launch_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	launch_box.add_theme_constant_override("separation", 10)
+	launch_scroll.add_child(launch_box)
+	launch_panel.add_child(launch_scroll)
 
 	var hero_hdr: Label = Label.new()
 	hero_hdr.text = "LAUNCH DASHBOARD"

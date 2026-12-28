@@ -206,18 +206,18 @@ func test_drivetrain_throttle_adaptive_shift_and_early_turbo_spool() -> String:
 
 	var cruise_in: InputState = InputState.new()
 	cruise_in.throttle = 0.35
-	# At 14.0 m/s (~50 km/h), 1st gear road RPM is ~5770 (> 0.68 * 7600 = 5168) -> should upshift naturally
-	var omegas: Array[float] = [42.4, 42.4, 42.4, 42.4]
+	# At 16.0 m/s (~58 km/h), 1st gear road RPM exceeds the adaptive cruise shift threshold -> should upshift naturally
+	var omegas: Array[float] = [48.5, 48.5, 48.5, 48.5]
 	for _s: int in range(20):
-		dt_model.step(cruise_in, omegas, 14.0, 0.01, cfg)
+		dt_model.step(cruise_in, omegas, 16.0, 0.01, cfg)
 	if dt_model.gear < 2:
-		return "Expected throttle-adaptive upshift to gear >= 2 at 50 km/h cruise, stayed in gear %d" % dt_model.gear
+		return "Expected throttle-adaptive upshift to gear >= 2 at 58 km/h cruise, stayed in gear %d" % dt_model.gear
 
 	# Early turbo spool check at full throttle from 2000+ RPM
 	var wot: InputState = InputState.new()
 	wot.throttle = 1.0
 	for _s: int in range(25):
-		dt_model.step(wot, omegas, 14.0, 0.01, cfg)
+		dt_model.step(wot, omegas, 16.0, 0.01, cfg)
 	if dt_model.boost_bar <= 0.25:
 		return "Expected responsive turbo boost > 0.25 bar at WOT, got %.2f bar" % dt_model.boost_bar
 	return ""

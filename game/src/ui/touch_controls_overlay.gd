@@ -10,15 +10,16 @@ var steer_right_pressed: bool = false
 var throttle_pressed: bool = false
 var brake_pressed: bool = false
 var handbrake_pressed: bool = false
-var controls_opacity: float = 0.44
+var controls_opacity: float = 0.34
 
 var _root: Control
 var _buttons: Array[Button] = []
+var _active_touches: Dictionary = {} # finger_index -> zone ("left", "right", "gas")
 
 
 func _init() -> void:
 	layer = 15
-	_build_touch_buttons()
+	_build_touch_zones()
 	visible = is_mobile_or_touch()
 
 
@@ -32,12 +33,12 @@ static func is_mobile_or_touch() -> bool:
 
 
 func set_controls_opacity(alpha: float) -> void:
-	controls_opacity = clampf(alpha, 0.20, 0.95)
+	controls_opacity = clampf(alpha, 0.15, 0.95)
 	if _root != null:
 		_root.modulate = Color(1.0, 1.0, 1.0, controls_opacity)
 
 
-func _build_touch_buttons() -> void:
+func _build_touch_zones() -> void:
 	_root = Control.new()
 	_root.name = "TouchRoot"
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -45,37 +46,90 @@ func _build_touch_buttons() -> void:
 	_root.modulate = Color(1.0, 1.0, 1.0, controls_opacity)
 	add_child(_root)
 
-	# Compact Bottom-Left steering pads (104x94 px each — leaves road & upper screen completely clear)
-	var btn_l: Button = _make_touch_btn("◀", Vector2(18.0, -112.0), Vector2(106.0, 94.0), false, false, Color(0.08, 0.14, 0.22, 0.72), Color(0.55, 0.80, 1.0, 0.82), 30)
-	btn_l.button_down.connect(func() -> void: steer_left_pressed = true; _push_to_input())
-	btn_l.button_up.connect(func() -> void: steer_left_pressed = false; _push_to_input())
+	# Full-screen intuitive invisible multi-touch hints (zero road/car obstruction!):
+	#   Left third  -> Steer Left
+	#   Center      -> Accelerate (Throttle)
+	#   Right third -> Steer Right
+	_make_hint_zone("◀", 0.0, 0.30, 0.45, 1.0, Color(0.55, 0.80, 1.0, 0.20))
+	_make_hint_zone("GAS", 0.30, 0.70, 0.68, 1.0, Color(0.32, 0.94, 0.56, 0.22))
+	_make_hint_zone("▶", 0.70, 1.0, 0.45, 1.0, Color(0.55, 0.80, 1.0, 0.20))
 
-	var btn_r: Button = _make_touch_btn("▶", Vector2(134.0, -112.0), Vector2(106.0, 94.0), false, false, Color(0.08, 0.14, 0.22, 0.72), Color(0.55, 0.80, 1.0, 0.82), 30)
-	btn_r.button_down.connect(func() -> void: steer_right_pressed = true; _push_to_input())
-	btn_r.button_up.connect(func() -> void: steer_right_pressed = false; _push_to_input())
-
-	# Compact Bottom-Right pedals (GAS green, BRAKE red, HB amber — sleek semi-transparent finish)
-	var btn_gas: Button = _make_touch_btn("GAS", Vector2(-124.0, -124.0), Vector2(106.0, 106.0), true, false, Color(0.08, 0.42, 0.20, 0.76), Color(0.36, 0.94, 0.56, 0.85), 22)
-	btn_gas.button_down.connect(func() -> void: throttle_pressed = true; _push_to_input())
-	btn_gas.button_up.connect(func() -> void: throttle_pressed = false; _push_to_input())
-
-	var btn_brk: Button = _make_touch_btn("BRK", Vector2(-228.0, -104.0), Vector2(92.0, 86.0), true, false, Color(0.52, 0.12, 0.12, 0.74), Color(1.0, 0.42, 0.36, 0.85), 18)
+	# Compact corner Brake & Handbrake pills (tucked out of sightlines)
+	var btn_brk: Button = _make_touch_btn("BRK", Vector2(18.0, -76.0), Vector2(88.0, 56.0), false, false, Color(0.56, 0.12, 0.12, 0.82), Color(1.0, 0.42, 0.36, 0.90), 16)
 	btn_brk.button_down.connect(func() -> void: brake_pressed = true; _push_to_input())
 	btn_brk.button_up.connect(func() -> void: brake_pressed = false; _push_to_input())
 
-	var btn_hb: Button = _make_touch_btn("HB", Vector2(-124.0, -192.0), Vector2(106.0, 56.0), true, false, Color(0.54, 0.34, 0.08, 0.74), Color(1.0, 0.76, 0.28, 0.85), 17)
+	var btn_hb: Button = _make_touch_btn("HB", Vector2(-106.0, -76.0), Vector2(88.0, 56.0), true, false, Color(0.58, 0.36, 0.08, 0.82), Color(1.0, 0.76, 0.28, 0.90), 16)
 	btn_hb.button_down.connect(func() -> void: handbrake_pressed = true; _push_to_input())
 	btn_hb.button_up.connect(func() -> void: handbrake_pressed = false; _push_to_input())
 
-	# Sleek Top-Right Utility Pills (clear of tachometer positioned below at y=66)
-	var btn_pause: Button = _make_touch_btn("II", Vector2(-68.0, 14.0), Vector2(50.0, 38.0), true, true, Color(0.06, 0.09, 0.14, 0.76), Color(0.62, 0.72, 0.84, 0.82), 16)
+	# Sleek Top-Right Utility Pills
+	var btn_pause: Button = _make_touch_btn("II", Vector2(-68.0, 14.0), Vector2(50.0, 38.0), true, true, Color(0.06, 0.09, 0.14, 0.84), Color(0.62, 0.72, 0.84, 0.90), 16)
 	btn_pause.pressed.connect(func() -> void: pause_requested.emit())
 
-	var btn_cam: Button = _make_touch_btn("CAM", Vector2(-138.0, 14.0), Vector2(62.0, 38.0), true, true, Color(0.06, 0.09, 0.14, 0.72), Color(0.50, 0.74, 0.92, 0.80), 14)
+	var btn_cam: Button = _make_touch_btn("CAM", Vector2(-138.0, 14.0), Vector2(62.0, 38.0), true, true, Color(0.06, 0.09, 0.14, 0.80), Color(0.50, 0.74, 0.92, 0.88), 14)
 	btn_cam.pressed.connect(func() -> void: camera_cycle_requested.emit())
 
-	var btn_reset: Button = _make_touch_btn("RST", Vector2(-208.0, 14.0), Vector2(62.0, 38.0), true, true, Color(0.24, 0.12, 0.08, 0.72), Color(0.92, 0.56, 0.30, 0.80), 14)
+	var btn_reset: Button = _make_touch_btn("RST", Vector2(-208.0, 14.0), Vector2(62.0, 38.0), true, true, Color(0.24, 0.12, 0.08, 0.80), Color(0.92, 0.56, 0.30, 0.88), 14)
 	btn_reset.pressed.connect(func() -> void: reset_requested.emit())
+
+
+func _make_hint_zone(label_txt: String, ax0: float, ax1: float, ay0: float, ay1: float, border_col: Color) -> void:
+	var lbl: Label = Label.new()
+	lbl.text = label_txt
+	lbl.anchor_left = ax0
+	lbl.anchor_right = ax1
+	lbl.anchor_top = ay0
+	lbl.anchor_bottom = ay1
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", border_col * Color(1.0, 1.0, 1.0, 2.4))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(lbl)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var touch_ev: InputEventScreenTouch = event as InputEventScreenTouch
+	if touch_ev == null:
+		return
+	if touch_ev.pressed:
+		var vp_sz: Vector2 = _root.get_viewport_rect().size
+		if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
+			return
+		var rx: float = touch_ev.position.x / vp_sz.x
+		var ry: float = touch_ev.position.y / vp_sz.y
+		# Ignore top utility bar taps so buttons handle them cleanly
+		if ry < 0.14:
+			return
+		if rx < 0.30:
+			_active_touches[touch_ev.index] = "left"
+		elif rx > 0.70:
+			_active_touches[touch_ev.index] = "right"
+		else:
+			_active_touches[touch_ev.index] = "gas"
+		_recompute_touch_flags()
+	else:
+		if _active_touches.has(touch_ev.index):
+			_active_touches.erase(touch_ev.index)
+			_recompute_touch_flags()
+
+
+func _recompute_touch_flags() -> void:
+	steer_left_pressed = false
+	steer_right_pressed = false
+	throttle_pressed = false
+	for zone: Variant in _active_touches.values():
+		var zs: String = str(zone)
+		if zs == "left":
+			steer_left_pressed = true
+		elif zs == "right":
+			steer_right_pressed = true
+		elif zs == "gas":
+			throttle_pressed = true
+	_push_to_input()
 
 
 func _make_touch_btn(
@@ -114,7 +168,7 @@ static func _make_pad_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(16)
+	sb.set_corner_radius_all(14)
 	return sb
 
 

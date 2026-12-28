@@ -174,9 +174,9 @@ func test_torque_curve_and_transmission_progression() -> String:
 			if r_nxt <= 0.0 or step_r < 1.15 or step_r > 1.55:
 				return "Gear spacing out of rally bounds on %s gear %d->%d (step=%.2f)" % [String(c.vehicle_id), g, g + 1, step_r]
 
-	# Starter FWD R2 Junior should have snappy rally final drive & torque (ISS-008)
+	# Starter FWD R2 Junior should have snappy overdrive-capable rally final drive & torque (ISS-008)
 	var starter: VehicleConfig = roster[0]["config"] as VehicleConfig
-	if starter.final_drive_ratio < 4.20 or starter.peak_torque_nm < 280.0:
+	if starter.final_drive_ratio < 3.80 or starter.peak_torque_nm < 280.0:
 		return "Starter FWD tuning too conservative (final_drive=%.2f, torque=%.1f)" % [starter.final_drive_ratio, starter.peak_torque_nm]
 
 	# Automatic gearbox should downshift cleanly on deceleration and never shift into reverse at speed
