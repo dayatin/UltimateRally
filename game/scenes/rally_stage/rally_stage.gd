@@ -51,9 +51,11 @@ func _ready() -> void:
 	world_env.environment = Environment.new()
 	add_child(world_env)
 
+	var is_mobile: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	quality_mgr = LightingAndQualityManager.new()
 	add_child(quality_mgr)
-	quality_mgr.apply_quality_tier(RallyEnums.QualityTier.HIGH, world_env, sun_light, get_viewport())
+	var default_tier: RallyEnums.QualityTier = RallyEnums.QualityTier.MEDIUM if is_mobile else RallyEnums.QualityTier.HIGH
+	quality_mgr.apply_quality_tier(default_tier, world_env, sun_light, get_viewport())
 
 	weather_ctrl = DayNightWeatherController.new()
 	weather_ctrl.time_of_day_hours = StageLaunchConfig.time_of_day_hour
@@ -65,6 +67,9 @@ func _ready() -> void:
 	streamer = WorldStreamer.new()
 	streamer.world_seed = world_seed
 	streamer.use_background_threads = false
+	streamer.chunks_ahead = 2 if is_mobile else 5
+	streamer.chunks_behind = 1 if is_mobile else 2
+	streamer.max_in_flight_jobs = 2 if is_mobile else 3
 	streamer.closed_loop = is_circuit
 	streamer.loop_length_m = maxf(round(stage_length_m / 100.0) * 100.0, 1200.0) if is_circuit else 0.0
 	if StageLaunchConfig.lock_single_biome:
@@ -175,6 +180,19 @@ func _ready() -> void:
 
 	touch_overlay = TouchControlsOverlay.new()
 	add_child(touch_overlay)
+	touch_overlay.pause_requested.connect(func() -> void:
+		if hud != null and hud.pause_overlay != null:
+			hud.pause_overlay.toggle_pause()
+	)
+	touch_overlay.camera_cycle_requested.connect(func() -> void:
+		if camera_rig != null:
+			camera_rig.cycle_mode()
+			hud.set_camera_mode_name(camera_rig.get_mode_name())
+			audio_synth.set_interior_mix(camera_rig.get_mode_name().to_upper().contains("COCKPIT"))
+	)
+	touch_overlay.reset_requested.connect(func() -> void:
+		_enforce_terrain_containment(player_vehicle, streamer.current_distance_m)
+	)
 
 
 func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
