@@ -108,16 +108,17 @@ func _build_rig() -> void:
 	body_root.name = "BodyShell"
 	add_child(body_root)
 
-	# 1. Sculpted WRC Rally1 widebody chassis + reflective greenhouse glass (shared cached meshes)
+	# 1. Sculpted archetype-matched rally chassis + reflective greenhouse glass (shared cached meshes)
+	var b_style: StringName = config.body_style
 	var chassis_mi: MeshInstance3D = MeshInstance3D.new()
 	chassis_mi.name = "SculptedChassis"
-	chassis_mi.mesh = RallyCarMeshBuilder.build_sculpted_chassis_mesh()
+	chassis_mi.mesh = RallyCarMeshBuilder.build_sculpted_chassis_mesh(null, b_style)
 	chassis_mi.set_surface_override_material(0, paint_material)
 	body_root.add_child(chassis_mi)
 
 	var glass_mi: MeshInstance3D = MeshInstance3D.new()
 	glass_mi.name = "GreenhouseGlass"
-	glass_mi.mesh = RallyCarMeshBuilder.build_glass_greenhouse_mesh()
+	glass_mi.mesh = RallyCarMeshBuilder.build_glass_greenhouse_mesh(b_style)
 	body_root.add_child(glass_mi)
 
 	# Far-distance low-poly silhouette proxy for distant AI vehicles beyond lod2_end_m
@@ -130,19 +131,18 @@ func _build_rig() -> void:
 	body_root.add_child(far_lod_proxy)
 
 	# 2. Carbon aero trim: front splitter, radiator grille, side skirts, roof intake, rear diffuser
-	_add_box(body_root, "FrontSplitter", Vector3(1.88, 0.05, 0.26), Vector3(0.0, -0.10, -2.10), carbon_material)
-	_add_box(body_root, "FrontGrille", Vector3(1.12, 0.19, 0.06), Vector3(0.0, 0.12, -2.135), carbon_material)
-	_add_box(body_root, "HoodVentL", Vector3(0.28, 0.03, 0.36), Vector3(-0.34, 0.53, -1.30), carbon_material)
-	_add_box(body_root, "HoodVentR", Vector3(0.28, 0.03, 0.36), Vector3(0.34, 0.53, -1.30), carbon_material)
-	_add_box(body_root, "RoofAirScoop", Vector3(0.32, 0.08, 0.42), Vector3(0.0, 1.03, 0.08), carbon_material)
+	if b_style == &"wrc_hatch":
+		_add_box(body_root, "FrontSplitter", Vector3(1.88, 0.05, 0.26), Vector3(0.0, -0.10, -2.10), carbon_material)
+		_add_box(body_root, "FrontGrille", Vector3(1.12, 0.19, 0.06), Vector3(0.0, 0.12, -2.135), carbon_material)
+		_add_box(body_root, "HoodVentL", Vector3(0.28, 0.03, 0.36), Vector3(-0.34, 0.53, -1.30), carbon_material)
+		_add_box(body_root, "HoodVentR", Vector3(0.28, 0.03, 0.36), Vector3(0.34, 0.53, -1.30), carbon_material)
+		_add_box(body_root, "RoofAirScoop", Vector3(0.32, 0.08, 0.42), Vector3(0.0, 1.03, 0.08), carbon_material)
+		_add_box(body_root, "LiveryStripeHood", Vector3(0.24, 0.014, 1.12), Vector3(0.0, 0.56, -1.35), secondary_paint_material)
+		_add_box(body_root, "LiveryStripeRoof", Vector3(0.24, 0.014, 1.10), Vector3(0.0, 1.055, 0.36), secondary_paint_material)
 	# Side skirts (trimmed cleanly between front & rear wheel arches so tyres remain fully open)
 	_add_box(body_root, "SideSkirtL", Vector3(0.08, 0.08, 1.72), Vector3(-0.92, -0.10, 0.0), carbon_material)
 	_add_box(body_root, "SideSkirtR", Vector3(0.08, 0.08, 1.72), Vector3(0.92, -0.10, 0.0), carbon_material)
 	_add_box(body_root, "RearDiffuser", Vector3(1.56, 0.16, 0.16), Vector3(0.0, -0.02, 2.04), carbon_material)
-
-	# Racing stripe livery accent along hood & roof
-	_add_box(body_root, "LiveryStripeHood", Vector3(0.24, 0.014, 1.12), Vector3(0.0, 0.56, -1.35), secondary_paint_material)
-	_add_box(body_root, "LiveryStripeRoof", Vector3(0.24, 0.014, 1.10), Vector3(0.0, 1.055, 0.36), secondary_paint_material)
 
 	# Side mirrors
 	for side: float in [-1.0, 1.0]:
@@ -190,10 +190,27 @@ func _build_rig() -> void:
 		body_root.add_child(flame)
 		exhaust_flames.append(flame)
 
-	# 3. Sculpted curved airfoil swan-neck WRC Rear Wing
+	# 3. Sculpted curved airfoil swan-neck Rear Wing (seated flush on rear deck per archetype)
 	rear_wing = Node3D.new()
 	rear_wing.name = "RearWing"
-	rear_wing.position = Vector3(0.0, 1.00, 1.88)
+	match b_style:
+		&"wedge_coupe":
+			rear_wing.position = Vector3(0.0, 0.78, 1.72)
+		&"sedan_evo":
+			rear_wing.position = Vector3(0.0, 0.80, 1.94)
+		&"fastback_coupe":
+			rear_wing.position = Vector3(0.0, 0.74, 1.80)
+		&"group_b_box":
+			rear_wing.position = Vector3(0.0, 0.88, 1.78)
+			rear_wing.scale = Vector3(1.04, 1.06, 1.04)
+		&"raid_pickup":
+			rear_wing.position = Vector3(0.0, 0.96, 1.82)
+			rear_wing.scale = Vector3(0.98, 0.82, 0.88)
+		&"hyper_rally":
+			rear_wing.position = Vector3(0.0, 0.76, 1.92)
+			rear_wing.scale = Vector3(1.08, 1.08, 1.08)
+		_:
+			rear_wing.position = Vector3(0.0, 0.86, 1.86)
 	var wing_mi: MeshInstance3D = MeshInstance3D.new()
 	wing_mi.name = "WingAeroMesh"
 	wing_mi.mesh = RallyCarMeshBuilder.build_aero_wing_mesh()
@@ -203,13 +220,15 @@ func _build_rig() -> void:
 	body_root.add_child(rear_wing)
 
 	# 4. Detailed exterior panels, bezels, LED lights, diffuser fins, vortex generators, light pod & trim (R01.1.3)
-	RallyCarMeshBuilder.build_exterior_trim(
-		body_root, paint_material, carbon_material, chrome_mat,
-		brake_light_material, reverse_light_material, headlight_lens_material
-	)
+	if b_style == &"wrc_hatch":
+		RallyCarMeshBuilder.build_exterior_trim(
+			body_root, paint_material, carbon_material, chrome_mat,
+			brake_light_material, reverse_light_material, headlight_lens_material
+		)
 	RallyCarMeshBuilder.build_panel_seams_and_decals(body_root, chrome_mat)
 	_build_rear_aero_and_fasteners(body_root, rear_wing, carbon_material, chrome_mat, mudflap_mat)
-	_add_box(body_root, "ThirdBrakeLight", Vector3(0.36, 0.036, 0.04), Vector3(0.0, 0.99, 0.97), brake_light_material)
+	if b_style == &"wrc_hatch":
+		_add_box(body_root, "ThirdBrakeLight", Vector3(0.36, 0.036, 0.04), Vector3(0.0, 0.99, 0.97), brake_light_material)
 	_add_box(body_root, "ReverseLight", Vector3(0.24, 0.045, 0.04), Vector3(0.0, 0.43, 2.065), reverse_light_material)
 	# FIA central rear rain/fog light & front/rear amber turn indicators
 	_add_box(body_root, "RainFogLight", Vector3(0.08, 0.075, 0.035), Vector3(0.0, 0.09, 2.09), rain_fog_light_material)
@@ -240,19 +259,20 @@ func _build_rig() -> void:
 	var visor_mat: StandardMaterial3D = PbrMaterialFactory.create_vehicle_paint_material(Color(0.05, 0.06, 0.08), 0.85, 0.08, 1.0)
 	var glove_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.82, 0.12, 0.10))
 
-	_add_box(body_root, "DashboardCowl", Vector3(1.42, 0.24, 0.38), Vector3(0.0, 0.56, -0.58), dash_mat)
+	var cage_drop: float = 0.16 if (b_style == &"wedge_coupe" or b_style == &"hyper_rally") else 0.0
+	_add_box(body_root, "DashboardCowl", Vector3(1.42, 0.24, 0.38), Vector3(0.0, 0.56 - cage_drop, -0.58), dash_mat)
 	dash_shift_material = StandardMaterial3D.new()
 	dash_shift_material.albedo_color = Color(0.12, 0.85, 0.24)
 	dash_shift_material.emission_enabled = true
 	dash_shift_material.emission = Color(0.12, 0.85, 0.24)
 	dash_shift_material.emission_energy_multiplier = 0.8
-	_add_box(body_root, "DashShiftBar", Vector3(0.24, 0.032, 0.03), Vector3(-0.34, 0.70, -0.44), dash_shift_material)
+	_add_box(body_root, "DashShiftBar", Vector3(0.24, 0.032, 0.03), Vector3(-0.34, 0.70 - cage_drop, -0.44), dash_shift_material)
 
 	# FIA Roll cage main hoop & roof crossbar
-	_add_box(body_root, "RollCageRearL", Vector3(0.05, 0.72, 0.05), Vector3(-0.58, 0.62, 0.42), chrome_mat)
-	_add_box(body_root, "RollCageRearR", Vector3(0.05, 0.72, 0.05), Vector3(0.58, 0.62, 0.42), chrome_mat)
-	_add_box(body_root, "RollCageTopBar", Vector3(1.20, 0.05, 0.05), Vector3(0.0, 0.96, 0.42), chrome_mat)
-	_add_box(body_root, "RollCageCross", Vector3(1.16, 0.04, 0.04), Vector3(0.0, 0.58, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageRearL", Vector3(0.05, 0.72 - cage_drop, 0.05), Vector3(-0.58, 0.62 - cage_drop * 0.5, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageRearR", Vector3(0.05, 0.72 - cage_drop, 0.05), Vector3(0.58, 0.62 - cage_drop * 0.5, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageTopBar", Vector3(1.20, 0.05, 0.05), Vector3(0.0, 0.96 - cage_drop, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageCross", Vector3(1.16, 0.04, 0.04), Vector3(0.0, 0.58 - cage_drop * 0.5, 0.42), chrome_mat)
 
 	# Twin FIA bucket seats + racing harnesses
 	for side_x: float in [-0.34, 0.34]:

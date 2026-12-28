@@ -9,6 +9,7 @@ enum DrivetrainType {
 
 @export var vehicle_id: StringName = &"rally_wrc_default"
 @export var display_name: String = "Apex RS-4 Rally"
+@export var body_style: StringName = &"wrc_hatch"
 
 # Chassis mass & dimensions (WRC Rally1-inspired)
 @export var mass_kg: float = 1280.0

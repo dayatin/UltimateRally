@@ -2,40 +2,35 @@ class_name VehicleRoster
 extends Object
 
 const LIVERY_PRESETS: Array[Dictionary] = [
-	{"name": "Factory Crimson", "primary": Color(0.82, 0.12, 0.10), "secondary": Color(0.12, 0.14, 0.18), "metallic": 0.55, "roughness": 0.22},
-	{"name": "Nordic Blue", "primary": Color(0.10, 0.28, 0.74), "secondary": Color(0.85, 0.72, 0.12), "metallic": 0.65, "roughness": 0.20},
-	{"name": "Alpine White", "primary": Color(0.84, 0.85, 0.85), "secondary": Color(0.12, 0.48, 0.24), "metallic": 0.25, "roughness": 0.26},
-	{"name": "Desert Ochre", "primary": Color(0.76, 0.44, 0.14), "secondary": Color(0.15, 0.15, 0.15), "metallic": 0.40, "roughness": 0.30},
-	{"name": "Stealth Carbon", "primary": Color(0.10, 0.11, 0.12), "secondary": Color(0.78, 0.18, 0.12), "metallic": 0.30, "roughness": 0.42},
+	{"name": "Factory Crimson", "primary": Color(0.76, 0.09, 0.08), "secondary": Color(0.11, 0.13, 0.16), "metallic": 0.62, "roughness": 0.20},
+	{"name": "Nordic Blue", "primary": Color(0.08, 0.24, 0.68), "secondary": Color(0.90, 0.72, 0.12), "metallic": 0.72, "roughness": 0.18},
+	{"name": "Alpine White", "primary": Color(0.86, 0.87, 0.86), "secondary": Color(0.10, 0.44, 0.22), "metallic": 0.28, "roughness": 0.22},
+	{"name": "Desert Ochre", "primary": Color(0.74, 0.38, 0.10), "secondary": Color(0.12, 0.13, 0.15), "metallic": 0.48, "roughness": 0.24},
+	{"name": "Stealth Carbon", "primary": Color(0.10, 0.11, 0.13), "secondary": Color(0.88, 0.26, 0.08), "metallic": 0.38, "roughness": 0.36},
+	{"name": "British Racing", "primary": Color(0.06, 0.26, 0.16), "secondary": Color(0.86, 0.74, 0.24), "metallic": 0.68, "roughness": 0.19},
+	{"name": "Riviera Cyan", "primary": Color(0.07, 0.46, 0.66), "secondary": Color(0.92, 0.94, 0.96), "metallic": 0.64, "roughness": 0.18},
+	{"name": "Solar Gold", "primary": Color(0.84, 0.58, 0.08), "secondary": Color(0.10, 0.11, 0.14), "metallic": 0.70, "roughness": 0.20},
 ]
 
 
 static func get_all_vehicles() -> Array[Dictionary]:
 	return [
-		{
-			"id": &"rally_fwd_junior",
-			"class_name": "R2 Junior",
-			"cost": 0,
-			"config": _make_config(&"rally_fwd_junior", "Horizon R2 Junior", VehicleConfig.DrivetrainType.FWD, 1080.0, 285.0, 1.05, 4.30),
-		},
-		{
-			"id": &"rally_rwd_classic",
-			"class_name": "Classic RWD",
-			"cost": 18000,
-			"config": _make_config(&"rally_rwd_classic", "Stratos 78 Classic", VehicleConfig.DrivetrainType.RWD, 1020.0, 340.0, 1.15, 3.95),
-		},
-		{
-			"id": &"rally_awd_group_a",
-			"class_name": "Group A AWD",
-			"cost": 35000,
-			"config": _make_config(&"rally_awd_group_a", "Integrale Evo A", VehicleConfig.DrivetrainType.AWD, 1220.0, 415.0, 1.45, 4.10),
-		},
-		{
-			"id": &"rally_awd_wrc",
-			"class_name": "Rally1 Pro",
-			"cost": 65000,
-			"config": _make_config(&"rally_awd_wrc", "Apex RS-4 Rally1", VehicleConfig.DrivetrainType.AWD, 1280.0, 490.0, 1.75, 4.20),
-		},
+		# --- Original 4 (indices 0..3 preserved for test/save compatibility) ---
+		_make_entry(&"rally_fwd_junior", "Horizon R2 Junior", "R2 Junior", 0, &"wrc_hatch", VehicleConfig.DrivetrainType.FWD, 1080.0, 285.0, 1.05, 4.30, 0, Color(0.86, 0.87, 0.86), Color(0.10, 0.44, 0.22), "Agile FWD hatch built for tight gravel hairpins."),
+		_make_entry(&"rally_rwd_classic", "Stratos 78 Classic", "Classic RWD", 18000, &"wedge_coupe", VehicleConfig.DrivetrainType.RWD, 1020.0, 340.0, 1.15, 3.95, 1, Color(0.76, 0.09, 0.08), Color(0.12, 0.13, 0.16), "Mid-engine 70s wedge icon with lively tail rotation."),
+		_make_entry(&"rally_awd_group_a", "Integrale Evo A", "Group A AWD", 35000, &"sedan_evo", VehicleConfig.DrivetrainType.AWD, 1220.0, 415.0, 1.45, 4.10, 2, Color(0.86, 0.87, 0.88), Color(0.76, 0.10, 0.12), "Box-flared homologation legend dominating mixed stages."),
+		_make_entry(&"rally_awd_wrc", "Apex RS-4 Rally1", "Rally1 Pro", 65000, &"wrc_hatch", VehicleConfig.DrivetrainType.AWD, 1280.0, 490.0, 1.75, 4.20, 3, Color(0.08, 0.24, 0.68), Color(0.78, 0.92, 0.14), "Modern hybrid-inspired widebody WRC stage weapon."),
+		# --- 10 New Distinct Rally Designs ---
+		_make_entry(&"rally_corsa_037", "Corsa 037 Stradale", "Group B RWD", 42000, &"wedge_coupe", VehicleConfig.DrivetrainType.RWD, 980.0, 505.0, 1.55, 4.00, 4, Color(0.78, 0.10, 0.08), Color(0.88, 0.72, 0.18), "Featherweight supercharged RWD wedge racer."),
+		_make_entry(&"rally_alpine_rgt", "A110 Alpine R-GT", "R-GT Coupe", 48000, &"fastback_coupe", VehicleConfig.DrivetrainType.RWD, 1120.0, 520.0, 1.60, 3.90, 5, Color(0.07, 0.46, 0.66), Color(0.92, 0.94, 0.96), "Low-slung French tarmac coupe with razor balance."),
+		_make_entry(&"rally_bavaria_m3", "Bavaria E30 M-Rally", "Tarmac Classic", 52000, &"sedan_evo", VehicleConfig.DrivetrainType.RWD, 1140.0, 535.0, 1.35, 4.10, 6, Color(0.88, 0.89, 0.90), Color(0.08, 0.22, 0.56), "Crisp motorsport coupe built for high-speed asphalt."),
+		_make_entry(&"rally_nordic_gr4", "Nordic GR-4 Turbo", "Rally2 AWD", 58000, &"wrc_hatch", VehicleConfig.DrivetrainType.AWD, 1240.0, 550.0, 1.80, 4.25, 7, Color(0.76, 0.79, 0.82), Color(0.82, 0.14, 0.10), "Short-wheelbase snow & gravel pocket rocket."),
+		_make_entry(&"rally_fuji_sti", "Fuji 22B Spec-C", "Boxer AWD", 68000, &"sedan_evo", VehicleConfig.DrivetrainType.AWD, 1265.0, 570.0, 1.85, 4.18, 8, Color(0.08, 0.24, 0.68), Color(0.90, 0.72, 0.12), "Widebody boxer sedan icon with relentless traction."),
+		_make_entry(&"rally_kansai_evo9", "Kansai Evo IX MR", "Super AWD", 76000, &"sedan_evo", VehicleConfig.DrivetrainType.AWD, 1290.0, 590.0, 1.95, 4.22, 9, Color(0.24, 0.26, 0.30), Color(0.82, 0.12, 0.10), "Active-diff tarmac/gravel predator with crisp yaw."),
+		_make_entry(&"rally_stuttgart_dakar", "Stuttgart 911 Dakar", "Safari GT", 88000, &"fastback_coupe", VehicleConfig.DrivetrainType.AWD, 1320.0, 615.0, 1.70, 3.85, 10, Color(0.86, 0.84, 0.76), Color(0.09, 0.28, 0.66), "Lifted rear-engine GT built to conquer desert dunes."),
+		_make_entry(&"rally_valhalla_s1", "Valhalla S1 Quattro", "Group B AWD", 98000, &"group_b_box", VehicleConfig.DrivetrainType.AWD, 1150.0, 640.0, 2.20, 4.35, 11, Color(0.86, 0.84, 0.80), Color(0.76, 0.38, 0.10), "Brutalist widebody Group B turbo monster."),
+		_make_entry(&"rally_outback_v8", "Outback V8 Raid", "Baja Trophy", 110000, &"raid_pickup", VehicleConfig.DrivetrainType.AWD, 1680.0, 675.0, 1.40, 3.72, 12, Color(0.74, 0.38, 0.10), Color(0.12, 0.13, 0.15), "Long-travel V8 trophy truck for brutal off-road."),
+		_make_entry(&"rally_dune_raider", "Dune Raider T1+", "Dakar Hyper", 125000, &"hyper_rally", VehicleConfig.DrivetrainType.AWD, 1450.0, 720.0, 2.35, 4.05, 13, Color(0.10, 0.11, 0.13), Color(0.92, 0.34, 0.06), "Experimental hyper-rally prototype with extreme aero."),
 	]
 
 
@@ -46,9 +41,39 @@ static func get_vehicle_by_id(vehicle_id: StringName) -> Dictionary:
 	return get_all_vehicles()[0]
 
 
+static func _make_entry(
+	id: StringName,
+	display: String,
+	cls_name: String,
+	cost: int,
+	body_style: StringName,
+	drivetrain: VehicleConfig.DrivetrainType,
+	mass_kg: float,
+	torque_nm: float,
+	boost_bar: float,
+	final_drive: float,
+	_variant_idx: int,
+	primary: Color,
+	secondary: Color,
+	desc: String
+) -> Dictionary:
+	var cfg: VehicleConfig = _make_config(id, display, body_style, drivetrain, mass_kg, torque_nm, boost_bar, final_drive)
+	return {
+		"id": id,
+		"class_name": cls_name,
+		"cost": cost,
+		"body_style": body_style,
+		"primary_color": primary,
+		"secondary_color": secondary,
+		"description": desc,
+		"config": cfg,
+	}
+
+
 static func _make_config(
 	id: StringName,
 	display: String,
+	body_style: StringName,
 	drivetrain: VehicleConfig.DrivetrainType,
 	mass_kg: float,
 	torque_nm: float,
@@ -58,9 +83,53 @@ static func _make_config(
 	var c: VehicleConfig = VehicleConfig.new()
 	c.vehicle_id = id
 	c.display_name = display
+	c.body_style = body_style
 	c.drivetrain = drivetrain
 	c.mass_kg = mass_kg
 	c.peak_torque_nm = torque_nm
 	c.max_boost_bar = boost_bar
 	c.final_drive_ratio = final_drive
+	match body_style:
+		&"wedge_coupe":
+			c.wheelbase_m = 2.42
+			c.track_width_m = 1.72
+			c.wheel_radius_m = 0.325
+			c.drag_coefficient = 0.33
+			c.downforce_coefficient = 0.50
+		&"fastback_coupe":
+			c.wheelbase_m = 2.48
+			c.track_width_m = 1.70
+			c.wheel_radius_m = 0.335
+			c.drag_coefficient = 0.31
+			c.downforce_coefficient = 0.48
+		&"sedan_evo":
+			c.wheelbase_m = 2.62
+			c.track_width_m = 1.68
+			c.wheel_radius_m = 0.33
+			c.drag_coefficient = 0.37
+			c.downforce_coefficient = 0.52
+		&"group_b_box":
+			c.wheelbase_m = 2.38
+			c.track_width_m = 1.78
+			c.wheel_radius_m = 0.34
+			c.drag_coefficient = 0.42
+			c.downforce_coefficient = 0.68
+		&"raid_pickup":
+			c.wheelbase_m = 2.84
+			c.track_width_m = 1.88
+			c.wheel_radius_m = 0.40
+			c.suspension_rest_length_m = 0.48
+			c.suspension_travel_m = 0.32
+			c.drag_coefficient = 0.48
+			c.downforce_coefficient = 0.36
+		&"hyper_rally":
+			c.wheelbase_m = 2.66
+			c.track_width_m = 1.84
+			c.wheel_radius_m = 0.355
+			c.drag_coefficient = 0.29
+			c.downforce_coefficient = 0.78
+		_:
+			c.wheelbase_m = 2.56
+			c.track_width_m = 1.68
+			c.wheel_radius_m = 0.33
 	return c

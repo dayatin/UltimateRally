@@ -3,8 +3,19 @@ extends RefCounted
 
 func test_vehicle_roster_has_four_distinct_rally_classes() -> String:
 	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
-	if roster.size() != 4:
-		return "Expected 4 vehicles in roster, got %d" % roster.size()
+	if roster.size() < 14:
+		return "Expected at least 14 vehicles in roster, got %d" % roster.size()
+	var seen_ids: Dictionary = {}
+	var seen_styles: Dictionary = {}
+	for entry: Dictionary in roster:
+		var vid: String = String(entry["id"])
+		if seen_ids.has(vid):
+			return "Duplicate vehicle id in roster: %s" % vid
+		seen_ids[vid] = true
+		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		seen_styles[String(cfg.body_style)] = true
+	if seen_styles.size() < 6:
+		return "Expected at least 6 distinct body archetypes, got %d" % seen_styles.size()
 	var starter: Dictionary = VehicleRoster.get_vehicle_by_id(&"rally_fwd_junior")
 	var pro: Dictionary = VehicleRoster.get_vehicle_by_id(&"rally_awd_wrc")
 	var c_starter: VehicleConfig = starter["config"] as VehicleConfig

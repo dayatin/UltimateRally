@@ -10,13 +10,24 @@ var preview_rig: RallyVehicleRig
 var camera: Camera3D
 
 var credits_label: Label
+var car_title_label: Label
+var car_desc_label: Label
 var car_specs_label: Label
 var action_button: Button
+var race_button: Button
 var status_label: Label
 var wing_toggle: CheckButton
+
 var _sliders: Dictionary = {}
 var _slider_values: Dictionary = {}
 var _upgrade_buttons: Dictionary = {}
+var _roster_buttons: Dictionary = {}
+var _stat_bars: Dictionary = {}
+var _stat_values: Dictionary = {}
+
+const ACCENT_ORANGE: Color = Color(0.96, 0.44, 0.12)
+const ACCENT_CYAN: Color = Color(0.20, 0.78, 0.96)
+const ACCENT_GREEN: Color = Color(0.24, 0.84, 0.46)
 
 
 func _ready() -> void:
@@ -31,50 +42,133 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if turntable != null:
-		turntable.rotate_y(delta * 0.35)
+		turntable.rotate_y(delta * 0.28)
 
 
 func _build_studio_3d() -> void:
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42.0, 35.0, 0.0)
-	sun.light_energy = 1.7
-	sun.shadow_enabled = true
-	add_child(sun)
-
+	# Dramatic moody automotive studio environment
 	var env: Environment = Environment.new()
-	LightingAndQualityManager.configure_environment(env, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH))
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.055, 0.068, 0.092)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.32, 0.38, 0.48)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.glow_enabled = true
+	env.glow_intensity = 0.22
+	env.glow_bloom = 0.0
 	var w_env: WorldEnvironment = WorldEnvironment.new()
 	w_env.environment = env
 	add_child(w_env)
 
+	# 3-point studio lighting: warm key, cool fill, crisp rim
+	var key_light: DirectionalLight3D = DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-36.0, 38.0, 0.0)
+	key_light.light_color = Color(1.0, 0.96, 0.90)
+	key_light.light_energy = 2.0
+	key_light.shadow_enabled = true
+	add_child(key_light)
+
+	var fill_light: DirectionalLight3D = DirectionalLight3D.new()
+	fill_light.rotation_degrees = Vector3(-22.0, -135.0, 0.0)
+	fill_light.light_color = Color(0.62, 0.78, 1.0)
+	fill_light.light_energy = 0.75
+	add_child(fill_light)
+
+	var rim_spot: SpotLight3D = SpotLight3D.new()
+	rim_spot.position = Vector3(-4.2, 3.6, -4.6)
+	rim_spot.look_at_from_position(rim_spot.position, Vector3(0.0, 0.65, 0.0), Vector3.UP)
+	rim_spot.light_color = Color(0.98, 0.62, 0.34)
+	rim_spot.light_energy = 5.5
+	rim_spot.spot_range = 16.0
+	rim_spot.spot_angle = 45.0
+	add_child(rim_spot)
+
+	# Wide dark studio floor
+	var floor_mi: MeshInstance3D = MeshInstance3D.new()
+	var floor_mesh: PlaneMesh = PlaneMesh.new()
+	floor_mesh.size = Vector2(40.0, 40.0)
+	var floor_mat: StandardMaterial3D = StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.045, 0.055, 0.072)
+	floor_mat.metallic = 0.14
+	floor_mat.roughness = 0.80
+	floor_mesh.material = floor_mat
+	floor_mi.mesh = floor_mesh
+	floor_mi.position = Vector3(0.0, -0.17, 0.0)
+	add_child(floor_mi)
+
 	turntable = Node3D.new()
 	turntable.name = "Turntable"
+	turntable.rotation_degrees = Vector3(0.0, 152.0, 0.0)
 	add_child(turntable)
 
+	# Dark matte graphite turntable pad (prevents blinding specular blowout under tyres)
 	var pad_mi: MeshInstance3D = MeshInstance3D.new()
 	var pad_mesh: CylinderMesh = CylinderMesh.new()
-	pad_mesh.top_radius = 3.2
-	pad_mesh.bottom_radius = 3.4
+	pad_mesh.top_radius = 3.25
+	pad_mesh.bottom_radius = 3.45
 	pad_mesh.height = 0.16
+	pad_mesh.radial_segments = 64
 	var pad_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pad_mat.albedo_color = Color(0.14, 0.15, 0.17)
-	pad_mat.metallic = 0.35
-	pad_mat.roughness = 0.35
+	pad_mat.albedo_color = Color(0.09, 0.10, 0.13)
+	pad_mat.metallic = 0.18
+	pad_mat.roughness = 0.74
 	pad_mesh.material = pad_mat
 	pad_mi.mesh = pad_mesh
 	pad_mi.position = Vector3(0.0, -0.08, 0.0)
 	turntable.add_child(pad_mi)
 
-	var probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(12.0, 6.0, 12.0), ReflectionProbe.UPDATE_ONCE)
+	# Subtle glowing motorsport ring around turntable edge
+	var ring_mi: MeshInstance3D = MeshInstance3D.new()
+	var ring_mesh: TorusMesh = TorusMesh.new()
+	ring_mesh.inner_radius = 3.22
+	ring_mesh.outer_radius = 3.27
+	ring_mesh.rings = 64
+	ring_mesh.ring_segments = 12
+	var ring_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ring_mat.albedo_color = ACCENT_ORANGE
+	ring_mat.emission_enabled = true
+	ring_mat.emission = ACCENT_ORANGE
+	ring_mat.emission_energy_multiplier = 2.0
+	ring_mesh.material = ring_mat
+	ring_mi.mesh = ring_mesh
+	ring_mi.position = Vector3(0.0, 0.0, 0.0)
+	turntable.add_child(ring_mi)
+
+	var probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(14.0, 7.0, 14.0), ReflectionProbe.UPDATE_ONCE)
 	probe.name = "GarageReflectionProbe"
 	probe.position = Vector3(0.0, 2.2, 0.0)
 	add_child(probe)
 
 	camera = Camera3D.new()
-	camera.fov = 52.0
-	camera.position = Vector3(4.2, 2.0, 4.8)
+	camera.fov = 44.0
+	camera.position = Vector3(4.35, 1.72, 4.95)
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.55, 0.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.50, 0.0), Vector3.UP)
+
+
+func _make_glass_panel(bg_col: Color = Color(0.06, 0.08, 0.11, 0.86), border_col: Color = Color(0.24, 0.30, 0.38, 0.65), radius: int = 10) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(14)
+	return sb
+
+
+func _make_button_style(bg_col: Color, border_col: Color, radius: int = 7) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	return sb
 
 
 func _build_garage_ui() -> void:
@@ -86,44 +180,221 @@ func _build_garage_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 
-	# Top bar
+	# --- TOP HEADER BAR ---
+	var header: PanelContainer = PanelContainer.new()
+	header.anchor_left = 0.0
+	header.anchor_right = 1.0
+	header.offset_left = 20.0
+	header.offset_right = -20.0
+	header.offset_top = 14.0
+	header.offset_bottom = 66.0
+	header.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.90), Color(0.22, 0.28, 0.36, 0.6), 10))
 	var top_bar: HBoxContainer = HBoxContainer.new()
-	top_bar.position = Vector2(28.0, 18.0)
-	top_bar.add_theme_constant_override("separation", 24)
-	var title: Label = Label.new()
-	title.text = "GARAGE & TUNING"
-	title.add_theme_font_size_override("font_size", 32)
-	credits_label = Label.new()
-	credits_label.add_theme_font_size_override("font_size", 22)
-	top_bar.add_child(title)
-	top_bar.add_child(credits_label)
-	root.add_child(top_bar)
+	top_bar.add_theme_constant_override("separation", 20)
+	header.add_child(top_bar)
 
-	# Left Panel: Vehicle Roster
+	var title: Label = Label.new()
+	title.text = "GARAGE & SHOWROOM"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	top_bar.add_child(title)
+
+	var count_badge: Label = Label.new()
+	count_badge.text = "%d CARS" % VehicleRoster.get_all_vehicles().size()
+	count_badge.add_theme_font_size_override("font_size", 14)
+	count_badge.add_theme_color_override("font_color", ACCENT_CYAN)
+	count_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top_bar.add_child(count_badge)
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(spacer)
+
+	credits_label = Label.new()
+	credits_label.add_theme_font_size_override("font_size", 18)
+	credits_label.add_theme_color_override("font_color", ACCENT_ORANGE)
+	credits_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top_bar.add_child(credits_label)
+
+	var back_btn: Button = Button.new()
+	back_btn.text = "BACK TO MENU"
+	back_btn.custom_minimum_size = Vector2(140.0, 32.0)
+	back_btn.add_theme_stylebox_override("normal", _make_button_style(Color(0.14, 0.17, 0.22), Color(0.32, 0.38, 0.48), 6))
+	back_btn.pressed.connect(func() -> void:
+		save_current_setup()
+		get_tree().change_scene_to_file("res://scenes/main_menu/main_menu.tscn")
+	)
+	top_bar.add_child(back_btn)
+	root.add_child(header)
+
+	# --- LEFT PANEL: 14-CAR SCROLLABLE ROSTER ---
 	var left_panel: PanelContainer = PanelContainer.new()
-	left_panel.position = Vector2(28.0, 74.0)
-	left_panel.custom_minimum_size = Vector2(320.0, 460.0)
+	left_panel.anchor_top = 0.0
+	left_panel.anchor_bottom = 1.0
+	left_panel.offset_left = 20.0
+	left_panel.offset_right = 330.0
+	left_panel.offset_top = 78.0
+	left_panel.offset_bottom = -20.0
+	left_panel.add_theme_stylebox_override("panel", _make_glass_panel())
 	var left_box: VBoxContainer = VBoxContainer.new()
-	left_box.add_theme_constant_override("separation", 10)
+	left_box.add_theme_constant_override("separation", 8)
 	left_panel.add_child(left_box)
 
 	var roster_hdr: Label = Label.new()
-	roster_hdr.text = "RALLY ROSTER"
-	roster_hdr.add_theme_font_size_override("font_size", 20)
+	roster_hdr.text = "VEHICLE ROSTER (14)"
+	roster_hdr.add_theme_font_size_override("font_size", 14)
+	roster_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
 	left_box.add_child(roster_hdr)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var roster_list: VBoxContainer = VBoxContainer.new()
+	roster_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(roster_list)
+	left_box.add_child(scroll)
 
 	for entry: Dictionary in VehicleRoster.get_all_vehicles():
 		var vid: StringName = entry["id"] as StringName
 		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var dt_tag: String = "AWD" if cfg.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if cfg.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
 		var b: Button = Button.new()
-		b.text = "%s (%s)" % [cfg.display_name, str(entry["class_name"])]
-		b.custom_minimum_size = Vector2(290.0, 42.0)
+		b.name = "Roster_" + String(vid)
+		b.custom_minimum_size = Vector2(264.0, 48.0)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "%s\n%s  •  %s  •  %.0f Nm" % [cfg.display_name, str(entry["class_name"]), dt_tag, cfg.peak_torque_nm]
+		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func() -> void: select_vehicle_preview(vid))
-		left_box.add_child(b)
+		roster_list.add_child(b)
+		_roster_buttons[String(vid)] = b
+
+	root.add_child(left_panel)
+
+	# --- BOTTOM CENTER: CAR SPECS & STAT BARS DOCK ---
+	var center_dock: PanelContainer = PanelContainer.new()
+	center_dock.anchor_left = 0.0
+	center_dock.anchor_right = 1.0
+	center_dock.anchor_top = 1.0
+	center_dock.anchor_bottom = 1.0
+	center_dock.offset_left = 346.0
+	center_dock.offset_right = -402.0
+	center_dock.offset_top = -194.0
+	center_dock.offset_bottom = -20.0
+	center_dock.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.88), Color(0.24, 0.30, 0.38, 0.65), 10))
+	var dock_box: VBoxContainer = VBoxContainer.new()
+	dock_box.add_theme_constant_override("separation", 6)
+	center_dock.add_child(dock_box)
+
+	car_title_label = Label.new()
+	car_title_label.add_theme_font_size_override("font_size", 20)
+	car_title_label.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
+	dock_box.add_child(car_title_label)
+
+	car_desc_label = Label.new()
+	car_desc_label.add_theme_font_size_override("font_size", 12)
+	car_desc_label.add_theme_color_override("font_color", Color(0.68, 0.75, 0.84))
+	car_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dock_box.add_child(car_desc_label)
+
+	var stats_grid: GridContainer = GridContainer.new()
+	stats_grid.columns = 2
+	stats_grid.add_theme_constant_override("h_separation", 18)
+	stats_grid.add_theme_constant_override("v_separation", 4)
+	_add_stat_bar(stats_grid, "torque", "POWER", ACCENT_ORANGE, 750.0)
+	_add_stat_bar(stats_grid, "boost", "BOOST", ACCENT_CYAN, 2.5)
+	_add_stat_bar(stats_grid, "weight", "AGILITY", ACCENT_GREEN, 1.0)
+	_add_stat_bar(stats_grid, "aero", "AERO", Color(0.76, 0.56, 0.98), 0.85)
+	dock_box.add_child(stats_grid)
 
 	car_specs_label = Label.new()
-	car_specs_label.add_theme_font_size_override("font_size", 15)
-	left_box.add_child(car_specs_label)
+	car_specs_label.add_theme_font_size_override("font_size", 12)
+	car_specs_label.add_theme_color_override("font_color", Color(0.84, 0.88, 0.94))
+	dock_box.add_child(car_specs_label)
+
+	var cta_row: HBoxContainer = HBoxContainer.new()
+	cta_row.add_theme_constant_override("separation", 10)
+	action_button = Button.new()
+	action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_button.custom_minimum_size = Vector2(180.0, 36.0)
+	action_button.pressed.connect(_on_select_or_buy_pressed)
+	cta_row.add_child(action_button)
+
+	race_button = Button.new()
+	race_button.text = "RACE NOW"
+	race_button.custom_minimum_size = Vector2(130.0, 36.0)
+	race_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.86, 0.36, 0.08), Color(1.0, 0.56, 0.24), 7))
+	race_button.pressed.connect(func() -> void:
+		save_current_setup()
+		StageLaunchConfig.configure_endless()
+		get_tree().change_scene_to_file("res://scenes/rally_stage/rally_stage.tscn")
+	)
+	cta_row.add_child(race_button)
+	dock_box.add_child(cta_row)
+
+	status_label = Label.new()
+	status_label.add_theme_font_size_override("font_size", 12)
+	status_label.add_theme_color_override("font_color", ACCENT_CYAN)
+	dock_box.add_child(status_label)
+	root.add_child(center_dock)
+
+	# --- RIGHT PANEL: LIVERY, UPGRADES & MECHANICAL TUNING ---
+	var right_panel: PanelContainer = PanelContainer.new()
+	right_panel.anchor_left = 1.0
+	right_panel.anchor_right = 1.0
+	right_panel.anchor_top = 0.0
+	right_panel.anchor_bottom = 1.0
+	right_panel.offset_left = -386.0
+	right_panel.offset_right = -20.0
+	right_panel.offset_top = 78.0
+	right_panel.offset_bottom = -20.0
+	right_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	var right_scroll: ScrollContainer = ScrollContainer.new()
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var right_box: VBoxContainer = VBoxContainer.new()
+	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_box.add_theme_constant_override("separation", 8)
+	right_scroll.add_child(right_box)
+	right_panel.add_child(right_scroll)
+
+	var liv_hdr: Label = Label.new()
+	liv_hdr.text = "LIVERY & AERO"
+	liv_hdr.add_theme_font_size_override("font_size", 14)
+	liv_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(liv_hdr)
+
+	var liv_grid: GridContainer = GridContainer.new()
+	liv_grid.columns = 4
+	liv_grid.add_theme_constant_override("h_separation", 5)
+	liv_grid.add_theme_constant_override("v_separation", 5)
+	for i: int in range(VehicleRoster.LIVERY_PRESETS.size()):
+		var preset: Dictionary = VehicleRoster.LIVERY_PRESETS[i]
+		var lb: Button = Button.new()
+		lb.text = str(preset["name"]).split(" ")[0]
+		lb.custom_minimum_size = Vector2(76.0, 28.0)
+		lb.add_theme_font_size_override("font_size", 11)
+		var p_col: Color = preset["primary"] as Color
+		lb.add_theme_stylebox_override("normal", _make_button_style(p_col.darkened(0.28), p_col.lightened(0.25), 5))
+		if p_col.get_luminance() > 0.60:
+			lb.add_theme_color_override("font_color", Color(0.10, 0.12, 0.15))
+		lb.pressed.connect(func() -> void: apply_livery_preset(i))
+		liv_grid.add_child(lb)
+	right_box.add_child(liv_grid)
+
+	wing_toggle = CheckButton.new()
+	wing_toggle.text = "WRC Rear Aero Wing"
+	wing_toggle.button_pressed = true
+	wing_toggle.toggled.connect(func(on: bool) -> void:
+		current_tuning.rear_wing_installed = on
+		_refresh_rig_visuals()
+	)
+	right_box.add_child(wing_toggle)
+
+	var upg_hdr: Label = Label.new()
+	upg_hdr.text = "PERFORMANCE UPGRADES"
+	upg_hdr.add_theme_font_size_override("font_size", 14)
+	upg_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(upg_hdr)
 
 	var upg_grid: GridContainer = GridContainer.new()
 	upg_grid.columns = 2
@@ -139,104 +410,101 @@ func _build_garage_ui() -> void:
 		var u_lbl: String = str(pair[1])
 		var ub: Button = Button.new()
 		ub.name = "Upgrade_" + u_lbl
-		ub.custom_minimum_size = Vector2(142.0, 34.0)
+		ub.custom_minimum_size = Vector2(156.0, 32.0)
+		ub.add_theme_font_size_override("font_size", 11)
+		ub.add_theme_color_override("font_disabled_color", Color(0.62, 0.68, 0.76))
 		ub.pressed.connect(func() -> void: buy_upgrade_for_selected(u_key))
 		upg_grid.add_child(ub)
 		_upgrade_buttons[u_key] = {"btn": ub, "label": u_lbl}
-	left_box.add_child(upg_grid)
-
-	action_button = Button.new()
-	action_button.custom_minimum_size = Vector2(290.0, 46.0)
-	action_button.pressed.connect(_on_select_or_buy_pressed)
-	left_box.add_child(action_button)
-
-	status_label = Label.new()
-	status_label.add_theme_font_size_override("font_size", 14)
-	left_box.add_child(status_label)
-	root.add_child(left_panel)
-
-	# Right Panel: Livery & Mechanical Tuning
-	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.anchor_left = 1.0
-	right_panel.anchor_right = 1.0
-	right_panel.offset_left = -390.0
-	right_panel.offset_right = -28.0
-	right_panel.offset_top = 74.0
-	right_panel.offset_bottom = 620.0
-	var right_box: VBoxContainer = VBoxContainer.new()
-	right_box.add_theme_constant_override("separation", 8)
-	right_panel.add_child(right_box)
-
-	var liv_hdr: Label = Label.new()
-	liv_hdr.text = "LIVERY & AERO"
-	liv_hdr.add_theme_font_size_override("font_size", 18)
-	right_box.add_child(liv_hdr)
-
-	var liv_row: HBoxContainer = HBoxContainer.new()
-	for i: int in range(VehicleRoster.LIVERY_PRESETS.size()):
-		var preset: Dictionary = VehicleRoster.LIVERY_PRESETS[i]
-		var lb: Button = Button.new()
-		lb.text = str(preset["name"]).split(" ")[0]
-		lb.pressed.connect(func() -> void: apply_livery_preset(i))
-		liv_row.add_child(lb)
-	right_box.add_child(liv_row)
-
-	wing_toggle = CheckButton.new()
-	wing_toggle.text = "WRC Rear Aero Wing"
-	wing_toggle.button_pressed = true
-	wing_toggle.toggled.connect(func(on: bool) -> void:
-		current_tuning.rear_wing_installed = on
-		_refresh_rig_visuals()
-	)
-	right_box.add_child(wing_toggle)
+	right_box.add_child(upg_grid)
 
 	var tune_hdr: Label = Label.new()
 	tune_hdr.text = "MECHANICAL TUNING"
-	tune_hdr.add_theme_font_size_override("font_size", 18)
+	tune_hdr.add_theme_font_size_override("font_size", 14)
+	tune_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
 	right_box.add_child(tune_hdr)
 
 	_add_tuning_slider(right_box, "spring_stiffness_scale", "Springs", 0.75, 1.35, 0.05)
 	_add_tuning_slider(right_box, "damper_stiffness_scale", "Dampers", 0.75, 1.35, 0.05)
-	_add_tuning_slider(right_box, "ride_height_offset_m", "Ride Height (m)", -0.04, 0.06, 0.01)
+	_add_tuning_slider(right_box, "ride_height_offset_m", "Ride Height", -0.04, 0.06, 0.01)
 	_add_tuning_slider(right_box, "final_drive_scale", "Final Drive", 0.82, 1.22, 0.02)
 	_add_tuning_slider(right_box, "awd_front_split", "AWD Front Split", 0.25, 0.65, 0.05)
-	_add_tuning_slider(right_box, "brake_bias_front", "Brake Bias Front", 0.48, 0.76, 0.02)
-	_add_tuning_slider(right_box, "aero_wing_scale", "Aero Wing Angle", 0.50, 1.50, 0.05)
+	_add_tuning_slider(right_box, "brake_bias_front", "Brake Bias", 0.48, 0.76, 0.02)
+	_add_tuning_slider(right_box, "aero_wing_scale", "Aero Angle", 0.50, 1.50, 0.05)
 
 	var btn_row: HBoxContainer = HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 8)
 	var reset_btn: Button = Button.new()
 	reset_btn.text = "Reset Stock"
-	reset_btn.custom_minimum_size = Vector2(120.0, 44.0)
+	reset_btn.custom_minimum_size = Vector2(110.0, 38.0)
+	reset_btn.add_theme_stylebox_override("normal", _make_button_style(Color(0.16, 0.19, 0.25), Color(0.32, 0.38, 0.46), 6))
 	reset_btn.pressed.connect(reset_tuning_to_stock)
 	btn_row.add_child(reset_btn)
 
 	var save_btn: Button = Button.new()
-	save_btn.text = "Save Setup & Back to Menu"
+	save_btn.text = "Save Setup"
 	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	save_btn.custom_minimum_size = Vector2(200.0, 44.0)
+	save_btn.custom_minimum_size = Vector2(160.0, 38.0)
+	save_btn.add_theme_stylebox_override("normal", _make_button_style(Color(0.10, 0.42, 0.58), ACCENT_CYAN, 6))
 	save_btn.pressed.connect(func() -> void:
 		save_current_setup()
-		get_tree().change_scene_to_file("res://scenes/main_menu/main_menu.tscn")
+		status_label.text = "Setup saved."
 	)
 	btn_row.add_child(save_btn)
 	right_box.add_child(btn_row)
 	root.add_child(right_panel)
 
 
+func _add_stat_bar(parent: GridContainer, key: String, title_txt: String, col: Color, max_v: float) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 6)
+	var lbl: Label = Label.new()
+	lbl.text = title_txt
+	lbl.custom_minimum_size = Vector2(54.0, 14.0)
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.82))
+	var bar: ProgressBar = ProgressBar.new()
+	bar.max_value = max_v
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.custom_minimum_size = Vector2(80.0, 10.0)
+	var bg_sb: StyleBoxFlat = StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.14, 0.17, 0.22)
+	bg_sb.set_corner_radius_all(4)
+	var fg_sb: StyleBoxFlat = StyleBoxFlat.new()
+	fg_sb.bg_color = col
+	fg_sb.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", bg_sb)
+	bar.add_theme_stylebox_override("fill", fg_sb)
+	var val_lbl: Label = Label.new()
+	val_lbl.custom_minimum_size = Vector2(46.0, 14.0)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_lbl.add_theme_font_size_override("font_size", 10)
+	row.add_child(lbl)
+	row.add_child(bar)
+	row.add_child(val_lbl)
+	parent.add_child(row)
+	_stat_bars[key] = bar
+	_stat_values[key] = val_lbl
+
+
 func _add_tuning_slider(parent: VBoxContainer, prop: String, label_txt: String, min_v: float, max_v: float, step_v: float) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	var lbl: Label = Label.new()
 	lbl.text = label_txt
-	lbl.custom_minimum_size = Vector2(130.0, 24.0)
+	lbl.custom_minimum_size = Vector2(114.0, 22.0)
+	lbl.add_theme_font_size_override("font_size", 12)
 	var sl: HSlider = HSlider.new()
 	sl.min_value = min_v
 	sl.max_value = max_v
 	sl.step = step_v
-	sl.custom_minimum_size = Vector2(140.0, 24.0)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.custom_minimum_size = Vector2(120.0, 22.0)
 	var val_lbl: Label = Label.new()
-	val_lbl.custom_minimum_size = Vector2(46.0, 24.0)
+	val_lbl.custom_minimum_size = Vector2(44.0, 22.0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_lbl.add_theme_font_size_override("font_size", 12)
 	sl.value_changed.connect(func(val: float) -> void:
 		current_tuning.set(prop, val)
 		val_lbl.text = "%.2f" % val
@@ -276,20 +544,27 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 		current_tuning = VehicleTuningSetup.from_dict(profile.vehicle_tunings[key] as Dictionary)
 	else:
 		current_tuning = VehicleTuningSetup.new()
+		if entry.has("primary_color"):
+			current_tuning.primary_color = entry["primary_color"] as Color
+		if entry.has("secondary_color"):
+			current_tuning.secondary_color = entry["secondary_color"] as Color
 
 	if preview_rig != null:
 		turntable.remove_child(preview_rig)
 		preview_rig.free()
 	var tuned_cfg: VehicleConfig = current_tuning.apply_to_config(cfg)
 	preview_rig = RallyVehicleRig.new(tuned_cfg)
+	# Realistic showroom stance (tight wheel-arch fitment instead of fully drooped suspension)
+	var preview_comp: float = 0.50 if tuned_cfg.body_style == &"raid_pickup" else 0.72
 	var preview_tel: VehicleTelemetry = VehicleTelemetry.new()
 	for wi: int in range(4):
-		preview_tel.wheel_states[wi].compression = 0.35
-	preview_rig.update_from_telemetry(preview_tel, InputState.new(), null, null, false, 0.016)
-	var static_drop: float = tuned_cfg.suspension_rest_length_m - 0.35 * tuned_cfg.suspension_travel_m
+		preview_tel.wheel_states[wi].compression = preview_comp
+	preview_rig.update_from_telemetry(preview_tel, InputState.new(), null, null, true, 0.016)
+	var static_drop: float = tuned_cfg.suspension_rest_length_m - preview_comp * tuned_cfg.suspension_travel_m
 	preview_rig.position = Vector3(0.0, tuned_cfg.wheel_radius_m + static_drop, 0.0)
 	turntable.add_child(preview_rig)
 
+	status_label.text = ""
 	_sync_ui_from_state(entry, cfg)
 	_refresh_rig_visuals()
 
@@ -349,16 +624,56 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 	credits_label.text = "CREDITS: %d Cr" % profile.credits
 	var eff: VehicleConfig = current_tuning.apply_to_config(cfg)
 	var dt_name: String = "AWD" if eff.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if eff.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
-	car_specs_label.text = "%s | %s | %.0f kg | %.0f Nm | %.2f bar | ENG:%d TRB:%d SUS:%d BRK:%d" % [
-		eff.display_name, dt_name, eff.mass_kg, eff.peak_torque_nm, eff.max_boost_bar,
+	car_title_label.text = "%s  —  %s" % [eff.display_name, str(entry.get("class_name", ""))]
+	car_desc_label.text = str(entry.get("description", ""))
+	car_specs_label.text = "%s | %.0f kg | %.0f Nm | %.2f bar | ENG:%d TRB:%d SUS:%d BRK:%d" % [
+		dt_name, eff.mass_kg, eff.peak_torque_nm, eff.max_boost_bar,
 		current_tuning.engine_upgrade_level, current_tuning.turbo_upgrade_level,
 		current_tuning.suspension_upgrade_level, current_tuning.brake_upgrade_level
 	]
+
+	if _stat_bars.has("torque"):
+		(_stat_bars["torque"] as ProgressBar).value = eff.peak_torque_nm
+		(_stat_values["torque"] as Label).text = "%.0f Nm" % eff.peak_torque_nm
+	if _stat_bars.has("boost"):
+		(_stat_bars["boost"] as ProgressBar).value = eff.max_boost_bar
+		(_stat_values["boost"] as Label).text = "%.2f b" % eff.max_boost_bar
+	if _stat_bars.has("weight"):
+		var agility: float = clampf((1800.0 - eff.mass_kg) / 900.0, 0.1, 1.0)
+		(_stat_bars["weight"] as ProgressBar).value = agility
+		(_stat_values["weight"] as Label).text = "%.0f kg" % eff.mass_kg
+	if _stat_bars.has("aero"):
+		(_stat_bars["aero"] as ProgressBar).value = eff.downforce_coefficient
+		(_stat_values["aero"] as Label).text = "%.2f" % eff.downforce_coefficient
+
 	var owned: bool = selected_vehicle_id in profile.unlocked_vehicles
 	if owned:
-		action_button.text = "ACTIVE VEHICLE" if profile.active_vehicle_id == selected_vehicle_id else "SELECT VEHICLE"
+		var is_active: bool = (profile.active_vehicle_id == selected_vehicle_id)
+		action_button.text = "ACTIVE VEHICLE" if is_active else "SELECT VEHICLE"
+		action_button.add_theme_stylebox_override("normal", _make_button_style(
+			Color(0.10, 0.42, 0.24) if is_active else Color(0.14, 0.34, 0.52),
+			ACCENT_GREEN if is_active else ACCENT_CYAN, 7
+		))
 	else:
 		action_button.text = "BUY FOR %d Cr" % int(entry["cost"])
+		action_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.36, 0.24, 0.08), ACCENT_ORANGE, 7))
+
+	for v_key_var: Variant in _roster_buttons.keys():
+		var v_key: String = str(v_key_var)
+		var rb: Button = _roster_buttons[v_key] as Button
+		var v_entry: Dictionary = VehicleRoster.get_vehicle_by_id(StringName(v_key))
+		var v_cfg: VehicleConfig = v_entry["config"] as VehicleConfig
+		var v_owned: bool = (StringName(v_key) in profile.unlocked_vehicles)
+		var v_sel: bool = (v_key == String(selected_vehicle_id))
+		var dt_tag: String = "AWD" if v_cfg.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if v_cfg.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
+		var status_tag: String = "OWNED" if v_owned else "%d Cr" % int(v_entry["cost"])
+		if v_key == String(profile.active_vehicle_id):
+			status_tag = "ACTIVE"
+		rb.text = "%s  [%s]\n%s  •  %.0f Nm  •  %s" % [v_cfg.display_name, dt_tag, str(v_entry["class_name"]), v_cfg.peak_torque_nm, status_tag]
+		rb.add_theme_stylebox_override("normal", _make_button_style(
+			Color(0.16, 0.23, 0.34) if v_sel else Color(0.09, 0.12, 0.16),
+			ACCENT_ORANGE if v_sel else (Color(0.24, 0.42, 0.30) if v_owned else Color(0.20, 0.24, 0.30)), 7
+		))
 
 	for u_key_var: Variant in _upgrade_buttons.keys():
 		var u_key: String = str(u_key_var)
@@ -391,5 +706,6 @@ func _refresh_rig_visuals() -> void:
 	if preview_rig != null:
 		current_tuning.apply_to_rig(preview_rig)
 		var cfg: VehicleConfig = preview_rig.config
-		var static_drop: float = cfg.suspension_rest_length_m - 0.35 * cfg.suspension_travel_m
+		var preview_comp: float = 0.50 if cfg.body_style == &"raid_pickup" else 0.72
+		var static_drop: float = cfg.suspension_rest_length_m - preview_comp * cfg.suspension_travel_m
 		preview_rig.position.y = cfg.wheel_radius_m + static_drop + current_tuning.ride_height_offset_m

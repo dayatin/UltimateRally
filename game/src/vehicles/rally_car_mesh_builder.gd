@@ -21,30 +21,21 @@ static func clear_mesh_cache() -> void:
 	_mesh_cache.clear()
 
 
-static func build_sculpted_chassis_mesh(_paint_mat: Material = null) -> ArrayMesh:
-	var cache_key: String = "chassis_shell"
+static func build_sculpted_chassis_mesh(_paint_mat: Material = null, body_style: StringName = &"wrc_hatch") -> ArrayMesh:
+	var cache_key: String = "chassis_shell_%s" % String(body_style)
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as ArrayMesh
-	# Control stations for WRC Rally1 widebody hatchback (Z: front -2.14m -> rear +2.08m)
-	# [z, w_bot, y_bot, w_mid, y_mid, w_belt, y_belt, w_roof, y_roof, crown_y]
-	var ctrl: Array[Array] = [
-		[-2.14, 0.72, -0.09, 0.80, 0.08, 0.78, 0.24, 0.64, 0.30, 0.02], # Front nose tip
-		[-2.00, 0.84, -0.11, 0.92, 0.14, 0.88, 0.36, 0.74, 0.42, 0.03], # Front bumper curve
-		[-1.68, 0.89, -0.12, 0.96, 0.18, 0.93, 0.44, 0.78, 0.49, 0.03], # Front fender leading
-		[-1.28, 0.90, -0.12, 0.97, 0.20, 0.94, 0.48, 0.80, 0.53, 0.03], # Front axle crest
-		[-0.86, 0.88, -0.12, 0.94, 0.22, 0.92, 0.52, 0.77, 0.58, 0.02], # Hood cowl / windshield base
-		[-0.64, 0.88, -0.12, 0.93, 0.22, 0.91, 0.54, 0.74, 0.66, 0.02], # Lower A-pillar transition
-		[-0.22, 0.88, -0.12, 0.93, 0.23, 0.91, 0.55, 0.66, 0.97, 0.04], # Roof leading edge
-		[ 0.38, 0.88, -0.12, 0.93, 0.23, 0.91, 0.56, 0.65, 1.00, 0.05], # Roof peak / B-pillar
-		[ 0.96, 0.89, -0.12, 0.95, 0.23, 0.93, 0.56, 0.66, 0.96, 0.04], # Roof trailing / C-pillar
-		[ 1.32, 0.91, -0.12, 0.98, 0.22, 0.96, 0.55, 0.71, 0.82, 0.03], # Rear axle haunch / hatch
-		[ 1.66, 0.91, -0.11, 0.97, 0.21, 0.94, 0.52, 0.74, 0.67, 0.025],# Rear quarter curve
-		[ 1.94, 0.87, -0.09, 0.93, 0.19, 0.90, 0.48, 0.75, 0.59, 0.02], # Rear deck tail
-		[ 2.08, 0.78, -0.04, 0.85, 0.18, 0.82, 0.42, 0.69, 0.50, 0.015],# Rear bumper tail
-	]
+	var spec: Dictionary = _get_body_style_spec(body_style)
+	var ctrl: Array = spec["ctrl"] as Array
+	var f_axle_z: float = float(spec["f_axle_z"])
+	var r_axle_z: float = float(spec["r_axle_z"])
+	var f_flare_amp: float = float(spec["f_flare"])
+	var r_flare_amp: float = float(spec["r_flare"])
+	var arch_r: float = float(spec["arch_r"])
+	var door_tuck_amp: float = float(spec["door_tuck"])
 
-	# Smoothly resample to 29 longitudinal stations via Catmull-Rom
-	var num_samples: int = 29
+	# Smoothly resample to 31 longitudinal stations via Catmull-Rom
+	var num_samples: int = 31
 	var rings: Array[Array] = []
 	for si: int in range(num_samples):
 		var u: float = float(si) / float(num_samples - 1)
@@ -60,23 +51,22 @@ static func build_sculpted_chassis_mesh(_paint_mat: Material = null) -> ArrayMes
 		var yr: float = float(f[8])
 		var crown: float = float(f[9])
 
-		# Organic WRC box-fender flare swell over front & rear axles
-		var f_swell: float = exp(-pow((z - FRONT_AXLE_Z) / 0.46, 2.0)) * 0.068
-		var r_swell: float = exp(-pow((z - REAR_AXLE_Z) / 0.48, 2.0)) * 0.075
+		# Organic box-fender flare swell over front & rear axles
+		var f_swell: float = exp(-pow((z - f_axle_z) / 0.46, 2.0)) * f_flare_amp
+		var r_swell: float = exp(-pow((z - r_axle_z) / 0.48, 2.0)) * r_flare_amp
 		var flare: float = f_swell + r_swell
 
 		# Real semicircular wheel-arch cutouts lifting lower side skirt smoothly around front & rear tyres
-		var arch_r: float = 0.415
 		var arch_lift: float = 0.0
-		var dz_f: float = absf(z - FRONT_AXLE_Z)
-		var dz_r: float = absf(z - REAR_AXLE_Z)
+		var dz_f: float = absf(z - f_axle_z)
+		var dz_r: float = absf(z - r_axle_z)
 		if dz_f < arch_r:
-			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_f * dz_f, 0.0)) * 0.92)
+			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_f * dz_f, 0.0)) * 0.90)
 		if dz_r < arch_r:
-			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_r * dz_r, 0.0)) * 0.92)
+			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_r * dz_r, 0.0)) * 0.90)
 
 		# Subtle door scallop tuck between axles for sculpted motorsport flanks
-		var door_tuck: float = exp(-pow(z / 0.62, 2.0)) * 0.028
+		var door_tuck: float = exp(-pow(z / 0.62, 2.0)) * door_tuck_amp
 
 		wb += flare * 0.75 - door_tuck * 0.5
 		wm += flare - door_tuck
@@ -131,7 +121,6 @@ static func build_sculpted_chassis_mesh(_paint_mat: Material = null) -> ArrayMes
 			var b: Vector3 = r0[jn] as Vector3
 			var c: Vector3 = r1[j] as Vector3
 			var d: Vector3 = r1[jn] as Vector3
-			# Outward clockwise winding in Godot (+Z rearwards)
 			_add_tri_uv(st, a, b, c, Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1))
 			_add_tri_uv(st, b, d, c, Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1))
 
@@ -144,16 +133,211 @@ static func build_sculpted_chassis_mesh(_paint_mat: Material = null) -> ArrayMes
 	return mesh
 
 
-static func build_glass_greenhouse_mesh() -> ArrayMesh:
-	var cache_key: String = "glass_greenhouse"
+static func _get_body_style_spec(body_style: StringName) -> Dictionary:
+	match body_style:
+		&"wedge_coupe":
+			# Low, dramatic mid-engine Italian 70s/80s rally wedge (Stratos / 037)
+			return {
+				"f_axle_z": -1.21, "r_axle_z": 1.21,
+				"f_flare": 0.065, "r_flare": 0.115,
+				"arch_r": 0.40, "door_tuck": 0.040,
+				"ctrl": [
+					[-2.08, 0.72, -0.10, 0.78, 0.02, 0.74, 0.12, 0.62, 0.16, 0.015],
+					[-1.92, 0.84, -0.12, 0.91, 0.09, 0.87, 0.22, 0.72, 0.26, 0.02],
+					[-1.58, 0.90, -0.13, 0.97, 0.14, 0.93, 0.34, 0.78, 0.38, 0.025],
+					[-1.21, 0.91, -0.13, 0.98, 0.17, 0.94, 0.40, 0.80, 0.44, 0.025],
+					[-0.78, 0.90, -0.13, 0.96, 0.18, 0.92, 0.44, 0.76, 0.49, 0.02],
+					[-0.42, 0.89, -0.13, 0.95, 0.19, 0.90, 0.46, 0.67, 0.80, 0.03],
+					[ 0.12, 0.89, -0.13, 0.96, 0.20, 0.92, 0.47, 0.64, 0.86, 0.04],
+					[ 0.62, 0.91, -0.13, 0.99, 0.21, 0.96, 0.49, 0.69, 0.78, 0.03],
+					[ 1.21, 0.94, -0.13, 1.02, 0.21, 0.99, 0.50, 0.77, 0.62, 0.025],
+					[ 1.66, 0.92, -0.11, 0.99, 0.20, 0.95, 0.48, 0.79, 0.56, 0.02],
+					[ 1.98, 0.83, -0.06, 0.89, 0.17, 0.86, 0.42, 0.74, 0.49, 0.015],
+				],
+			}
+		&"sedan_evo":
+			# Classic 3-box homologation rally sedan (Integrale / STI / Evo / E30)
+			return {
+				"f_axle_z": -1.31, "r_axle_z": 1.31,
+				"f_flare": 0.072, "r_flare": 0.078,
+				"arch_r": 0.41, "door_tuck": 0.030,
+				"ctrl": [
+					[-2.18, 0.76, -0.10, 0.82, 0.09, 0.80, 0.28, 0.68, 0.34, 0.02],
+					[-1.98, 0.86, -0.12, 0.92, 0.15, 0.90, 0.39, 0.78, 0.44, 0.025],
+					[-1.62, 0.89, -0.12, 0.95, 0.18, 0.92, 0.45, 0.80, 0.50, 0.025],
+					[-1.31, 0.90, -0.12, 0.96, 0.20, 0.93, 0.48, 0.81, 0.52, 0.02],
+					[-0.82, 0.89, -0.12, 0.94, 0.21, 0.91, 0.51, 0.78, 0.55, 0.02],
+					[-0.56, 0.88, -0.12, 0.93, 0.22, 0.90, 0.52, 0.73, 0.66, 0.025],
+					[-0.18, 0.88, -0.12, 0.93, 0.22, 0.90, 0.53, 0.66, 0.96, 0.04],
+					[ 0.46, 0.88, -0.12, 0.93, 0.22, 0.91, 0.54, 0.65, 0.97, 0.04],
+					[ 0.90, 0.89, -0.12, 0.94, 0.22, 0.92, 0.54, 0.70, 0.82, 0.03],
+					[ 1.26, 0.90, -0.12, 0.96, 0.21, 0.94, 0.53, 0.80, 0.57, 0.02],
+					[ 1.78, 0.89, -0.10, 0.95, 0.20, 0.92, 0.51, 0.80, 0.56, 0.02],
+					[ 2.16, 0.80, -0.05, 0.86, 0.18, 0.84, 0.45, 0.74, 0.50, 0.015],
+				],
+			}
+		&"fastback_coupe":
+			# Sleek GT / Safari coupe with sweeping roofline (A110 / 911 Dakar)
+			return {
+				"f_axle_z": -1.24, "r_axle_z": 1.24,
+				"f_flare": 0.068, "r_flare": 0.095,
+				"arch_r": 0.415, "door_tuck": 0.045,
+				"ctrl": [
+					[-2.10, 0.70, -0.09, 0.78, 0.07, 0.76, 0.22, 0.64, 0.28, 0.025],
+					[-1.90, 0.84, -0.11, 0.92, 0.14, 0.88, 0.34, 0.74, 0.39, 0.03],
+					[-1.56, 0.89, -0.12, 0.96, 0.19, 0.92, 0.43, 0.77, 0.46, 0.028],
+					[-1.24, 0.90, -0.12, 0.97, 0.21, 0.93, 0.46, 0.79, 0.49, 0.025],
+					[-0.74, 0.88, -0.12, 0.94, 0.21, 0.90, 0.49, 0.74, 0.54, 0.025],
+					[-0.44, 0.88, -0.12, 0.93, 0.22, 0.89, 0.50, 0.68, 0.78, 0.035],
+					[ 0.02, 0.88, -0.12, 0.94, 0.22, 0.90, 0.52, 0.64, 0.92, 0.05],
+					[ 0.54, 0.89, -0.12, 0.95, 0.22, 0.92, 0.52, 0.65, 0.87, 0.045],
+					[ 1.06, 0.91, -0.12, 0.98, 0.22, 0.95, 0.51, 0.70, 0.70, 0.03],
+					[ 1.44, 0.92, -0.11, 0.99, 0.21, 0.95, 0.49, 0.75, 0.56, 0.025],
+					[ 1.84, 0.86, -0.09, 0.92, 0.19, 0.88, 0.44, 0.72, 0.49, 0.02],
+					[ 2.08, 0.76, -0.04, 0.82, 0.17, 0.79, 0.39, 0.66, 0.43, 0.015],
+				],
+			}
+		&"group_b_box":
+			# Brutalist widebody short-wheelbase Group B monster (S1 Quattro)
+			return {
+				"f_axle_z": -1.19, "r_axle_z": 1.19,
+				"f_flare": 0.105, "r_flare": 0.112,
+				"arch_r": 0.425, "door_tuck": 0.022,
+				"ctrl": [
+					[-2.04, 0.82, -0.10, 0.90, 0.12, 0.88, 0.32, 0.76, 0.38, 0.02],
+					[-1.80, 0.91, -0.12, 0.99, 0.18, 0.96, 0.44, 0.84, 0.49, 0.022],
+					[-1.19, 0.94, -0.12, 1.02, 0.21, 0.99, 0.50, 0.86, 0.55, 0.02],
+					[-0.72, 0.92, -0.12, 0.98, 0.22, 0.95, 0.53, 0.82, 0.57, 0.02],
+					[-0.24, 0.92, -0.12, 0.98, 0.23, 0.95, 0.55, 0.70, 0.99, 0.035],
+					[ 0.42, 0.92, -0.12, 0.98, 0.23, 0.95, 0.56, 0.70, 1.00, 0.035],
+					[ 0.92, 0.94, -0.12, 1.01, 0.22, 0.98, 0.56, 0.74, 0.92, 0.03],
+					[ 1.38, 0.95, -0.12, 1.03, 0.22, 1.00, 0.55, 0.82, 0.62, 0.02],
+					[ 1.84, 0.90, -0.09, 0.97, 0.20, 0.94, 0.50, 0.80, 0.56, 0.02],
+					[ 2.02, 0.82, -0.05, 0.88, 0.18, 0.85, 0.44, 0.72, 0.49, 0.015],
+				],
+			}
+		&"raid_pickup":
+			# Wide-track Baja/Dakar Trophy Raid Pickup
+			return {
+				"f_axle_z": -1.42, "r_axle_z": 1.42,
+				"f_flare": 0.115, "r_flare": 0.115,
+				"arch_r": 0.49, "door_tuck": 0.020,
+				"ctrl": [
+					[-2.28, 0.86, 0.02, 0.95, 0.24, 0.92, 0.50, 0.82, 0.58, 0.025],
+					[-1.98, 0.94, -0.04, 1.04, 0.28, 1.00, 0.60, 0.88, 0.68, 0.025],
+					[-1.42, 0.96, -0.06, 1.06, 0.31, 1.02, 0.66, 0.90, 0.72, 0.022],
+					[-0.76, 0.95, -0.06, 1.04, 0.32, 1.00, 0.68, 0.86, 0.75, 0.02],
+					[-0.30, 0.94, -0.06, 1.03, 0.32, 0.99, 0.69, 0.76, 1.24, 0.04],
+					[ 0.52, 0.94, -0.06, 1.03, 0.32, 0.99, 0.69, 0.76, 1.25, 0.04],
+					[ 0.80, 0.95, -0.06, 1.04, 0.31, 1.00, 0.68, 0.88, 0.76, 0.02],
+					[ 1.42, 0.97, -0.06, 1.07, 0.31, 1.03, 0.68, 0.90, 0.74, 0.02],
+					[ 1.98, 0.94, -0.04, 1.02, 0.28, 0.99, 0.64, 0.86, 0.70, 0.02],
+					[ 2.26, 0.86, 0.04, 0.94, 0.26, 0.90, 0.56, 0.78, 0.62, 0.015],
+				],
+			}
+		&"hyper_rally":
+			# Extreme Dakar/Pikes Peak widebody prototype
+			return {
+				"f_axle_z": -1.33, "r_axle_z": 1.33,
+				"f_flare": 0.12, "r_flare": 0.13,
+				"arch_r": 0.44, "door_tuck": 0.060,
+				"ctrl": [
+					[-2.24, 0.74, -0.10, 0.84, 0.05, 0.80, 0.16, 0.64, 0.20, 0.02],
+					[-1.96, 0.90, -0.12, 1.00, 0.13, 0.96, 0.30, 0.78, 0.35, 0.03],
+					[-1.33, 0.94, -0.12, 1.05, 0.18, 1.01, 0.41, 0.82, 0.45, 0.03],
+					[-0.78, 0.90, -0.12, 0.98, 0.19, 0.94, 0.44, 0.72, 0.52, 0.03],
+					[-0.22, 0.90, -0.12, 0.98, 0.20, 0.94, 0.46, 0.60, 0.88, 0.055],
+					[ 0.42, 0.92, -0.12, 1.01, 0.21, 0.97, 0.48, 0.58, 0.86, 0.05],
+					[ 1.02, 0.95, -0.12, 1.06, 0.21, 1.02, 0.50, 0.66, 0.68, 0.035],
+					[ 1.44, 0.96, -0.12, 1.07, 0.21, 1.02, 0.49, 0.76, 0.54, 0.025],
+					[ 1.94, 0.90, -0.09, 0.99, 0.18, 0.94, 0.44, 0.78, 0.49, 0.02],
+					[ 2.20, 0.80, -0.04, 0.88, 0.16, 0.84, 0.38, 0.70, 0.42, 0.015],
+				],
+			}
+		_:
+			# Default WRC Rally1 widebody hatchback (Z: front -2.14m -> rear +2.08m)
+			return {
+				"f_axle_z": FRONT_AXLE_Z, "r_axle_z": REAR_AXLE_Z,
+				"f_flare": 0.068, "r_flare": 0.075,
+				"arch_r": 0.415, "door_tuck": 0.028,
+				"ctrl": [
+					[-2.14, 0.72, -0.09, 0.80, 0.08, 0.78, 0.24, 0.64, 0.30, 0.02],
+					[-2.00, 0.84, -0.11, 0.92, 0.14, 0.88, 0.36, 0.74, 0.42, 0.03],
+					[-1.68, 0.89, -0.12, 0.96, 0.18, 0.93, 0.44, 0.78, 0.49, 0.03],
+					[-1.28, 0.90, -0.12, 0.97, 0.20, 0.94, 0.48, 0.80, 0.53, 0.03],
+					[-0.86, 0.88, -0.12, 0.94, 0.22, 0.92, 0.52, 0.77, 0.58, 0.02],
+					[-0.64, 0.88, -0.12, 0.93, 0.22, 0.91, 0.54, 0.74, 0.66, 0.02],
+					[-0.22, 0.88, -0.12, 0.93, 0.23, 0.91, 0.55, 0.66, 0.97, 0.04],
+					[ 0.38, 0.88, -0.12, 0.93, 0.23, 0.91, 0.56, 0.65, 1.00, 0.05],
+					[ 0.96, 0.89, -0.12, 0.95, 0.23, 0.93, 0.56, 0.66, 0.96, 0.04],
+					[ 1.32, 0.91, -0.12, 0.98, 0.22, 0.96, 0.55, 0.71, 0.82, 0.03],
+					[ 1.66, 0.91, -0.11, 0.97, 0.21, 0.94, 0.52, 0.74, 0.67, 0.025],
+					[ 1.94, 0.87, -0.09, 0.93, 0.19, 0.90, 0.48, 0.75, 0.59, 0.02],
+					[ 2.08, 0.78, -0.04, 0.85, 0.18, 0.82, 0.42, 0.69, 0.50, 0.015],
+				],
+			}
+
+
+static func build_glass_greenhouse_mesh(body_style: StringName = &"wrc_hatch") -> ArrayMesh:
+	var cache_key: String = "glass_greenhouse_%s" % String(body_style)
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as ArrayMesh
 	var glass_mat: StandardMaterial3D = PbrMaterialFactory.create_automotive_glass_material()
 
+	# Archetype-matched greenhouse coordinates
+	var ws_bot_z: float = -0.68
+	var ws_bot_y: float = 0.675
+	var ws_top_z: float = -0.24
+	var ws_top_y: float = 0.995
+	var rw_top_z: float = 0.95
+	var rw_top_y: float = 1.005
+	var rw_bot_z: float = 1.62
+	var rw_bot_y: float = 0.72
+	var side_y_bot: float = 0.585
+	var side_y_top: float = 0.955
+	var side_x_bot: float = 0.915
+	var side_x_top: float = 0.695
+	var side_z_f_bot: float = -0.44
+	var side_z_f_top: float = -0.10
+	var side_z_r_top: float = 0.78
+	var side_z_r_bot: float = 0.86
+
+	match body_style:
+		&"wedge_coupe":
+			ws_bot_z = -0.78; ws_bot_y = 0.50; ws_top_z = -0.18; ws_top_y = 0.86
+			rw_top_z = 0.58; rw_top_y = 0.84; rw_bot_z = 1.24; rw_bot_y = 0.62
+			side_y_bot = 0.48; side_y_top = 0.81; side_x_bot = 0.92; side_x_top = 0.67
+			side_z_f_bot = -0.46; side_z_f_top = -0.06; side_z_r_top = 0.54; side_z_r_bot = 0.76
+		&"sedan_evo":
+			ws_bot_z = -0.60; ws_bot_y = 0.66; ws_top_z = -0.20; ws_top_y = 0.98
+			rw_top_z = 0.88; rw_top_y = 0.94; rw_bot_z = 1.28; rw_bot_y = 0.60
+			side_y_bot = 0.56; side_y_top = 0.94; side_x_bot = 0.90; side_x_top = 0.68
+			side_z_f_bot = -0.42; side_z_f_top = -0.10; side_z_r_top = 0.78; side_z_r_bot = 0.96
+		&"fastback_coupe":
+			ws_bot_z = -0.62; ws_bot_y = 0.62; ws_top_z = -0.12; ws_top_y = 0.94
+			rw_top_z = 0.54; rw_top_y = 0.91; rw_bot_z = 1.46; rw_bot_y = 0.58
+			side_y_bot = 0.53; side_y_top = 0.89; side_x_bot = 0.90; side_x_top = 0.67
+			side_z_f_bot = -0.40; side_z_f_top = 0.02; side_z_r_top = 0.54; side_z_r_bot = 0.92
+		&"group_b_box":
+			ws_bot_z = -0.66; ws_bot_y = 0.64; ws_top_z = -0.26; ws_top_y = 1.01
+			rw_top_z = 0.90; rw_top_y = 0.99; rw_bot_z = 1.42; rw_bot_y = 0.64
+			side_y_bot = 0.57; side_y_top = 0.96; side_x_bot = 0.95; side_x_top = 0.72
+			side_z_f_bot = -0.48; side_z_f_top = -0.14; side_z_r_top = 0.82; side_z_r_bot = 0.92
+		&"raid_pickup":
+			ws_bot_z = -0.72; ws_bot_y = 0.76; ws_top_z = -0.32; ws_top_y = 1.26
+			rw_top_z = 0.54; rw_top_y = 1.24; rw_bot_z = 0.78; rw_bot_y = 0.78
+			side_y_bot = 0.71; side_y_top = 1.21; side_x_bot = 0.99; side_x_top = 0.78
+			side_z_f_bot = -0.50; side_z_f_top = -0.20; side_z_r_top = 0.48; side_z_r_bot = 0.68
+		&"hyper_rally":
+			ws_bot_z = -0.82; ws_bot_y = 0.52; ws_top_z = -0.20; ws_top_y = 0.91
+			rw_top_z = 0.46; rw_top_y = 0.89; rw_bot_z = 1.26; rw_bot_y = 0.60
+			side_y_bot = 0.48; side_y_top = 0.85; side_x_bot = 0.94; side_x_top = 0.62
+			side_z_f_bot = -0.52; side_z_f_top = -0.10; side_z_r_top = 0.42; side_z_r_bot = 0.82
+
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Curved wrap-around windshield (offset cleanly outside Catmull-Rom slope)
+	# Curved wrap-around windshield
 	var ws_segs: int = 8
 	for i: int in range(ws_segs):
 		var t0: float = lerpf(-1.0, 1.0, float(i) / float(ws_segs))
@@ -162,13 +346,13 @@ static func build_glass_greenhouse_mesh() -> ArrayMesh:
 		var curve1: float = (1.0 - t1 * t1) * 0.04
 		_add_quad(
 			st,
-			Vector3(t0 * 0.68, 0.675 + curve0 * 0.45, -0.68 - curve0),
-			Vector3(t1 * 0.68, 0.675 + curve1 * 0.45, -0.68 - curve1),
-			Vector3(t1 * 0.59, 0.995 + curve1 * 0.55, -0.24 - curve1 * 0.6),
-			Vector3(t0 * 0.59, 0.995 + curve0 * 0.55, -0.24 - curve0 * 0.6)
+			Vector3(t0 * 0.68, ws_bot_y + curve0 * 0.45, ws_bot_z - curve0),
+			Vector3(t1 * 0.68, ws_bot_y + curve1 * 0.45, ws_bot_z - curve1),
+			Vector3(t1 * 0.59, ws_top_y + curve1 * 0.55, ws_top_z - curve1 * 0.6),
+			Vector3(t0 * 0.59, ws_top_y + curve0 * 0.55, ws_top_z - curve0 * 0.6)
 		)
 
-	# Curved fastback rear hatch glass (sits cleanly proud of the rounded rear hatch surface)
+	# Curved rear glass
 	for i: int in range(ws_segs):
 		var t0: float = lerpf(-1.0, 1.0, float(i) / float(ws_segs))
 		var t1: float = lerpf(-1.0, 1.0, float(i + 1) / float(ws_segs))
@@ -176,22 +360,22 @@ static func build_glass_greenhouse_mesh() -> ArrayMesh:
 		var curve1: float = (1.0 - t1 * t1) * 0.032
 		_add_quad(
 			st,
-			Vector3(t0 * 0.54, 1.005 + curve0 * 0.65, 0.95 + curve0 * 0.65),
-			Vector3(t1 * 0.54, 1.005 + curve1 * 0.65, 0.95 + curve1 * 0.65),
-			Vector3(t1 * 0.61, 0.72 + curve1 * 0.55, 1.62 + curve1 * 0.8),
-			Vector3(t0 * 0.61, 0.72 + curve0 * 0.55, 1.62 + curve0 * 0.8)
+			Vector3(t0 * 0.54, rw_top_y + curve0 * 0.65, rw_top_z + curve0 * 0.65),
+			Vector3(t1 * 0.54, rw_top_y + curve1 * 0.65, rw_top_z + curve1 * 0.65),
+			Vector3(t1 * 0.61, rw_bot_y + curve1 * 0.55, rw_bot_z + curve1 * 0.8),
+			Vector3(t0 * 0.61, rw_bot_y + curve0 * 0.55, rw_bot_z + curve0 * 0.8)
 		)
 
-	# Side greenhouse windows (tucked smoothly along cabin tumblehome, stopping cleanly inside C-pillar)
+	# Side greenhouse windows
 	_add_quad(
 		st,
-		Vector3(-0.915, 0.585, -0.44), Vector3(-0.695, 0.955, -0.10),
-		Vector3(-0.690, 0.955, 0.78), Vector3(-0.920, 0.600, 0.86)
+		Vector3(-side_x_bot, side_y_bot, side_z_f_bot), Vector3(-side_x_top, side_y_top, side_z_f_top),
+		Vector3(-side_x_top, side_y_top, side_z_r_top), Vector3(-side_x_bot, side_y_bot + 0.015, side_z_r_bot)
 	)
 	_add_quad(
 		st,
-		Vector3(0.920, 0.600, 0.86), Vector3(0.690, 0.955, 0.78),
-		Vector3(0.695, 0.955, -0.10), Vector3(0.915, 0.585, -0.44)
+		Vector3(side_x_bot, side_y_bot + 0.015, side_z_r_bot), Vector3(side_x_top, side_y_top, side_z_r_top),
+		Vector3(side_x_top, side_y_top, side_z_f_top), Vector3(side_x_bot, side_y_bot, side_z_f_bot)
 	)
 
 	st.generate_normals()
@@ -863,7 +1047,7 @@ static func _catmull_rom(p0: float, p1: float, p2: float, p3: float, t: float) -
 	)
 
 
-static func _sample_spline_array(ctrl: Array[Array], u: float) -> Array:
+static func _sample_spline_array(ctrl: Array, u: float) -> Array:
 	var n: int = ctrl.size()
 	var scaled: float = clampf(u, 0.0, 1.0) * float(n - 1)
 	var i1: int = mini(int(floor(scaled)), n - 2)
