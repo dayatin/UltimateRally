@@ -4,6 +4,8 @@ extends Control
 var _track_points: PackedVector2Array = PackedVector2Array()
 var _track_curvatures: PackedFloat32Array = PackedFloat32Array()
 var _opponent_points: PackedVector2Array = PackedVector2Array()
+var _start_finish_pos: Vector2 = Vector2(-9999.0, -9999.0)
+var _has_start_finish: bool = false
 var _danger_marker_count: int = 0
 var _active_surface_label: String = "GRAVEL"
 
@@ -35,7 +37,7 @@ func update_track(
 	var pts: PackedVector2Array = PackedVector2Array()
 	var curvs: PackedFloat32Array = PackedFloat32Array()
 	var danger_cnt: int = 0
-	var start_d: float = maxf(current_dist_m - 35.0, 0.0)
+	var start_d: float = (current_dist_m - 35.0) if spline.closed_loop else maxf(current_dist_m - 35.0, 0.0)
 	var end_d: float = current_dist_m + 210.0
 	var d: float = start_d
 	while d <= end_d:
@@ -51,6 +53,15 @@ func update_track(
 	_track_points = pts
 	_track_curvatures = curvs
 	_danger_marker_count = danger_cnt
+
+	# Start/Finish line marker for closed-loop circuits
+	_has_start_finish = false
+	if spline.closed_loop and spline.loop_length_m > 0.0:
+		var sf_s: SplineSample = spline.sample_at_distance(0.0)
+		var rel_sf: Vector2 = Vector2(sf_s.position.x - car_world_pos.x, sf_s.position.z - car_world_pos.z)
+		var sf_local: Vector2 = origin_px + Vector2(rel_sf.dot(right_xz) * meters_to_px, -rel_sf.dot(fwd_xz) * meters_to_px)
+		_start_finish_pos = sf_local
+		_has_start_finish = true
 
 	var cur_s: SplineSample = spline.sample_at_distance(current_dist_m)
 	_active_surface_label = _surface_to_label(cur_s.surface_type)
@@ -87,6 +98,12 @@ func _draw() -> void:
 			if curv >= 0.015 and map_clip.has_point(_track_points[idx]):
 				var col: Color = Color(1.0, 0.22, 0.16, 0.95) if curv >= 0.022 else Color(1.0, 0.72, 0.14, 0.92)
 				draw_circle(_track_points[idx], 3.4, col)
+
+	# Start/Finish line marker on closed-loop circuits
+	if _has_start_finish and map_clip.has_point(_start_finish_pos):
+		draw_rect(Rect2(_start_finish_pos - Vector2(6.0, 2.5), Vector2(12.0, 5.0)), Color(1.0, 1.0, 1.0, 0.96), true)
+		draw_rect(Rect2(_start_finish_pos - Vector2(6.0, 2.5), Vector2(6.0, 2.5)), Color(0.06, 0.08, 0.10, 0.96), true)
+		draw_rect(Rect2(_start_finish_pos, Vector2(6.0, 2.5)), Color(0.06, 0.08, 0.10, 0.96), true)
 
 	# Opponent markers
 	for op: Vector2 in _opponent_points:

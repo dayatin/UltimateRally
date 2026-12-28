@@ -3,6 +3,7 @@ extends Node
 
 signal state_changed(new_state: RallyEnums.RaceState)
 signal checkpoint_reached(checkpoint_index: int, bonus_time_s: float, split_time_s: float)
+signal lap_completed(lap_number: int, lap_time_s: float, best_lap_time_s: float)
 signal race_finished(result: Dictionary)
 
 enum RaceMode {
@@ -12,6 +13,7 @@ enum RaceMode {
 	FREE_ROAM,
 	DRIFT_ATTACK,
 	HILL_CLIMB,
+	CIRCUIT_LOOP,
 }
 
 const COUNTDOWN_DURATION_S: float = 3.0
@@ -20,10 +22,13 @@ const ENDLESS_INITIAL_TIME_S: float = 45.0
 const ENDLESS_CHECKPOINT_BONUS_S: float = 28.0
 const ENDLESS_MIN_CHECKPOINT_BONUS_S: float = 18.0
 const ENDLESS_MAX_TIMER_S: float = 90.0
+const REQUIRED_LAP_SECTOR_MASK: int = 0b111 # 25%, 50%, 75% anti-cheat gates
 
 var mode: RaceMode = RaceMode.ENDLESS_HORIZON
 var state: RallyEnums.RaceState = RallyEnums.RaceState.PRE_STAGE
 var stage_length_m: float = 3000.0
+var circuit_length_m: float = 0.0
+var target_laps: int = 0 # 0 = unlimited consecutive laps
 var stage_id: StringName = &"endless_default"
 
 var countdown_remaining_s: float = COUNTDOWN_DURATION_S
@@ -32,6 +37,10 @@ var penalty_time_s: float = 0.0
 var endless_timer_s: float = ENDLESS_INITIAL_TIME_S
 var current_distance_m: float = 0.0
 var checkpoints_cleared: int = 0
+var current_lap: int = 1
+var completed_laps: int = 0
+var lap_times_s: Array[float] = []
+var best_lap_time_s: float = 0.0
 var sector_splits_s: Array[float] = []
 var drift_score: float = 0.0
 var drift_combo_multiplier: float = 1.0
@@ -44,6 +53,8 @@ var _prev_pos_y: float = 0.0
 var _has_prev_pos_y: bool = false
 var _last_sector_elapsed_s: float = 0.0
 var _best_sector_time_s: float = 0.0
+var _lap_start_elapsed_s: float = 0.0
+var _lap_sector_mask: int = 0
 
 var ghost_recorder: GhostRecorder = GhostRecorder.new()
 var last_result: Dictionary = {}
@@ -56,6 +67,27 @@ func configure_race(
 ) -> void:
 	mode = race_mode
 	stage_length_m = maxf(length_m, 500.0)
+	if race_mode == RaceMode.CIRCUIT_LOOP:
+		circuit_length_m = maxf(length_m, 1200.0)
+		target_laps = 0
+	else:
+		circuit_length_m = 0.0
+		target_laps = 0
+	stage_id = id
+	restart_race()
+
+
+## Configures a closed-loop multi-lap circuit. Pass laps=0 for unlimited consecutive laps.
+func configure_circuit(
+	length_m: float,
+	laps: int = 0,
+	id: StringName = &"circuit_01",
+	race_mode: RaceMode = RaceMode.CIRCUIT_LOOP
+) -> void:
+	mode = race_mode
+	circuit_length_m = maxf(length_m, 1200.0)
+	target_laps = maxi(laps, 0)
+	stage_length_m = circuit_length_m * float(maxi(target_laps, 1))
 	stage_id = id
 	restart_race()
 
@@ -67,6 +99,10 @@ func restart_race() -> void:
 	endless_timer_s = ENDLESS_INITIAL_TIME_S
 	current_distance_m = 0.0
 	checkpoints_cleared = 0
+	current_lap = 1
+	completed_laps = 0
+	lap_times_s.clear()
+	best_lap_time_s = 0.0
 	sector_splits_s.clear()
 	drift_score = 0.0
 	drift_combo_multiplier = 1.0
@@ -79,6 +115,8 @@ func restart_race() -> void:
 	_has_prev_pos_y = false
 	_last_sector_elapsed_s = 0.0
 	_best_sector_time_s = 0.0
+	_lap_start_elapsed_s = 0.0
+	_lap_sector_mask = 0
 	last_result.clear()
 	ghost_recorder.reset()
 	_set_state(RallyEnums.RaceState.PRE_STAGE)
@@ -184,6 +222,29 @@ func step_race(
 			endless_timer_s = minf(endless_timer_s + bonus, ENDLESS_MAX_TIMER_S)
 		checkpoint_reached.emit(checkpoints_cleared, bonus, elapsed_time_s)
 
+	# Anti-cheat lap sector tracking (25%, 50%, 75%) and unlimited consecutive lap counting
+	if circuit_length_m > 0.0:
+		var lap_base_m: float = float(completed_laps) * circuit_length_m
+		var lap_progress: float = (current_distance_m - lap_base_m) / circuit_length_m
+		if lap_progress >= 0.25 and lap_progress < 0.55:
+			_lap_sector_mask |= 0b001
+		elif lap_progress >= 0.50 and lap_progress < 0.80:
+			_lap_sector_mask |= 0b010
+		elif lap_progress >= 0.75 and lap_progress < 1.15:
+			_lap_sector_mask |= 0b100
+
+		var next_lap_line: float = float(completed_laps + 1) * circuit_length_m
+		if current_distance_m >= next_lap_line and _lap_sector_mask == REQUIRED_LAP_SECTOR_MASK:
+			var lap_dur: float = elapsed_time_s - _lap_start_elapsed_s
+			_lap_start_elapsed_s = elapsed_time_s
+			_lap_sector_mask = 0
+			completed_laps += 1
+			current_lap = completed_laps + 1
+			lap_times_s.append(lap_dur)
+			if best_lap_time_s <= 0.0 or lap_dur < best_lap_time_s:
+				best_lap_time_s = lap_dur
+			lap_completed.emit(completed_laps, lap_dur, best_lap_time_s)
+
 	# Mode-specific finish conditions
 	if mode == RaceMode.ENDLESS_HORIZON:
 		endless_timer_s -= dt
@@ -192,6 +253,9 @@ func step_race(
 			_complete_race()
 	elif mode == RaceMode.FREE_ROAM:
 		pass # Unlimited exploration until player exits or calls finish_session()
+	elif mode == RaceMode.CIRCUIT_LOOP or (circuit_length_m > 0.0 and target_laps == 0):
+		if target_laps > 0 and completed_laps >= target_laps:
+			_complete_race()
 	else:
 		if current_distance_m >= stage_length_m:
 			_complete_race()
@@ -235,6 +299,10 @@ func _complete_race() -> void:
 		"penalty_time_s": penalty_time_s,
 		"total_time_s": get_effective_time_s(),
 		"checkpoints": checkpoints_cleared,
+		"completed_laps": completed_laps,
+		"current_lap": current_lap,
+		"lap_times_s": lap_times_s.duplicate(),
+		"best_lap_time_s": best_lap_time_s,
 		"sector_splits_s": sector_splits_s.duplicate(),
 		"drift_score": int(round(drift_score)),
 		"best_drift_combo": best_drift_combo,

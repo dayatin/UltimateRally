@@ -9,6 +9,11 @@ var world_seed: int = 1337
 var biome_length_m: float = 1500.0
 var biomes: Array[BiomeDefinition] = []
 
+# Closed-loop circuit mode (mathematically periodic C1-continuous spline)
+var closed_loop: bool = false
+var loop_length_m: float = 0.0
+var _loop_samples: Array[SplineSample] = []
+
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _samples: Array[SplineSample] = []
 var _first_sample_index: int = 0
@@ -38,6 +43,9 @@ func _init(seed_value: int = 1337, custom_biomes: Array[BiomeDefinition] = []) -
 
 func reset(seed_value: int = world_seed) -> void:
 	world_seed = seed_value
+	closed_loop = false
+	loop_length_m = 0.0
+	_loop_samples.clear()
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = world_seed
 	_samples.clear()
@@ -61,20 +69,232 @@ func reset(seed_value: int = world_seed) -> void:
 	_samples.append(_make_sample(0.0, _cursor_pos, _cursor_yaw, 0.0, 0.0, _biome_at_distance(0.0), false))
 
 
+## Builds a geographically unique, non-self-intersecting, mathematically periodic C1-continuous closed-loop circuit.
+## loop_length_m is rounded to an exact multiple of 100.0 m (TerrainChunkBuilder.CHUNK_LENGTH_M) so chunks align identically across laps.
+func configure_closed_loop(
+	seed_value: int,
+	target_length_m: float,
+	biome_override: Array[BiomeDefinition] = []
+) -> void:
+	world_seed = seed_value
+	if not biome_override.is_empty():
+		biomes = biome_override
+	elif biomes.is_empty():
+		biomes = BiomeDefinition.get_all_defaults()
+
+	closed_loop = true
+	_samples.clear()
+	_first_sample_index = 0
+	_loop_samples.clear()
+
+	# Enforce exact multiple of 100m chunk length (minimum 1200m so radii stay wide & rally-realistic)
+	var snapped_len: float = maxf(round(target_length_m / 100.0) * 100.0, 1200.0)
+	loop_length_m = snapped_len
+	var sample_count: int = int(round(loop_length_m / SAMPLE_STEP_M))
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = world_seed ^ 0x5A3C9E17
+
+	var primary_biome: BiomeDefinition = biomes[0]
+	var max_harm_amp: float = 0.24
+	var elev_amp_scale: float = 0.55
+	match primary_biome.biome_type:
+		RallyEnums.BiomeType.ALPINE_PASS:
+			max_harm_amp = 0.28
+			elev_amp_scale = 0.72
+		RallyEnums.BiomeType.DESERT_CANYON:
+			max_harm_amp = 0.20
+			elev_amp_scale = 0.45
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			max_harm_amp = 0.22
+			elev_amp_scale = 0.42
+		_:
+			max_harm_amp = 0.24
+			elev_amp_scale = 0.55
+
+	# Star-shaped radial Fourier perturbation: min(r) >= 0.48 * R0 guarantees zero self-intersection
+	var base_r: float = loop_length_m / TAU
+	var a_coeffs: Array[float] = [0.0, 0.0]
+	var b_coeffs: Array[float] = [0.0, 0.0]
+	for k: int in range(2, 6):
+		var decay: float = 1.0 / (float(k) * 0.75)
+		a_coeffs.append(rng.randf_range(-max_harm_amp, max_harm_amp) * decay)
+		b_coeffs.append(rng.randf_range(-max_harm_amp, max_harm_amp) * decay)
+
+	# Normalize radial perturbation so minimum radius never collapses or self-intersects
+	var min_factor: float = 1.0
+	for probe_i: int in range(512):
+		var th: float = TAU * float(probe_i) / 512.0
+		var fac: float = 1.0
+		for k: int in range(2, 6):
+			fac += a_coeffs[k] * cos(float(k) * th) + b_coeffs[k] * sin(float(k) * th)
+		if fac < min_factor:
+			min_factor = fac
+	if min_factor < 0.50:
+		var scale_down: float = 0.48 / maxf(1.0 - min_factor, 0.001)
+		for k: int in range(2, 6):
+			a_coeffs[k] *= scale_down
+			b_coeffs[k] *= scale_down
+
+	# Periodic Fourier elevation harmonics (guaranteed y(0)==y(2pi) and smooth slope across seam)
+	var elev_base: float = primary_biome.elevation_scale_m * elev_amp_scale
+	var c_elev: Array[float] = [0.0]
+	var d_elev: Array[float] = [0.0]
+	for m: int in range(1, 5):
+		var e_decay: float = 1.0 / float(m * m)
+		c_elev.append(rng.randf_range(-elev_base, elev_base) * e_decay)
+		d_elev.append(rng.randf_range(-elev_base, elev_base) * e_decay)
+
+	# Sample dense raw closed curve and compute cumulative arc length
+	var dense_n: int = maxi(sample_count * 4, 1024)
+	var raw_pts: Array[Vector3] = []
+	raw_pts.resize(dense_n + 1)
+	var raw_arc: PackedFloat64Array = PackedFloat64Array()
+	raw_arc.resize(dense_n + 1)
+	raw_arc[0] = 0.0
+
+	for i: int in range(dense_n + 1):
+		var th: float = TAU * float(i % dense_n) / float(dense_n)
+		var r_fac: float = 1.0
+		for k: int in range(2, 6):
+			r_fac += a_coeffs[k] * cos(float(k) * th) + b_coeffs[k] * sin(float(k) * th)
+		var rad: float = base_r * r_fac
+		var py: float = 0.0
+		for m: int in range(1, 5):
+			py += c_elev[m] * cos(float(m) * th) + d_elev[m] * sin(float(m) * th)
+		raw_pts[i] = Vector3(cos(th) * rad, py, sin(th) * rad)
+		if i > 0:
+			raw_arc[i] = raw_arc[i - 1] + raw_pts[i].distance_to(raw_pts[i - 1])
+
+	# Scale uniformly in XYZ so the true measured perimeter equals exact loop_length_m!
+	var raw_total: float = maxf(float(raw_arc[dense_n]), 1.0)
+	var len_scale: float = loop_length_m / raw_total
+	for i: int in range(dense_n + 1):
+		raw_pts[i] *= len_scale
+		raw_arc[i] *= len_scale
+
+	# Translate start point to origin and rotate around Y so start tangent points along (0, 0, -1)
+	var p0: Vector3 = raw_pts[0]
+	var t0_vec: Vector3 = raw_pts[1] - raw_pts[dense_n - 1]
+	var t0_xz: Vector2 = Vector2(t0_vec.x, t0_vec.z)
+	var start_angle: float = atan2(t0_xz.x, t0_xz.y) if t0_xz.length_squared() > 1e-6 else 0.0
+	var align_yaw: float = PI - start_angle # Maps start heading to (0, 0, -1)
+	var align_basis: Basis = Basis(Vector3.UP, align_yaw)
+
+	for i: int in range(dense_n + 1):
+		raw_pts[i] = align_basis * (raw_pts[i] - p0)
+
+	# Arc-length resample onto exactly sample_count periodic points (0, 5, 10, ..., loop_length_m - 5)
+	var resampled_pos: Array[Vector3] = []
+	resampled_pos.resize(sample_count)
+	var raw_idx: int = 0
+	for i: int in range(sample_count):
+		var target_s: float = float(i) * SAMPLE_STEP_M
+		while raw_idx < dense_n - 1 and float(raw_arc[raw_idx + 1]) < target_s:
+			raw_idx += 1
+		var s0: float = float(raw_arc[raw_idx])
+		var s1: float = float(raw_arc[raw_idx + 1])
+		var seg_t: float = clampf((target_s - s0) / maxf(s1 - s0, 1e-6), 0.0, 1.0)
+		resampled_pos[i] = raw_pts[raw_idx].lerp(raw_pts[raw_idx + 1], seg_t)
+
+	# Construct periodic C1-continuous SplineSample ring using wrapped central differences
+	_loop_samples.resize(sample_count)
+	for i: int in range(sample_count):
+		var prev_i: int = (i - 1 + sample_count) % sample_count
+		var next_i: int = (i + 1) % sample_count
+		var dist_m: float = float(i) * SAMPLE_STEP_M
+		var biome: BiomeDefinition = _biome_at_distance(dist_m)
+		var pos: Vector3 = resampled_pos[i]
+		var prev_pos: Vector3 = resampled_pos[prev_i]
+		var next_pos: Vector3 = resampled_pos[next_i]
+
+		var seg_in: Vector3 = pos - prev_pos
+		var seg_out: Vector3 = next_pos - pos
+		var fwd: Vector3 = (next_pos - prev_pos).normalized()
+		if fwd.length_squared() < 1e-6:
+			fwd = Vector3(0.0, 0.0, -1.0)
+
+		var in_xz: Vector2 = Vector2(seg_in.x, seg_in.z).normalized()
+		var out_xz: Vector2 = Vector2(seg_out.x, seg_out.z).normalized()
+		var cross_y: float = in_xz.x * out_xz.y - in_xz.y * out_xz.x
+		var dot_xz: float = clampf(in_xz.dot(out_xz), -1.0, 1.0)
+		# Negative cross_y in Godot XZ corresponds to left turn (positive curvature convention)
+		var turn_rad: float = atan2(-cross_y, dot_xz)
+		var curv: float = clampf(turn_rad / SAMPLE_STEP_M, -biome.max_curvature, biome.max_curvature)
+		var grade: float = clampf(asin(clampf(fwd.y, -0.5, 0.5)), -biome.max_grade_rad, biome.max_grade_rad)
+
+		var flat_right: Vector3 = fwd.cross(Vector3.UP).normalized()
+		if flat_right.length_squared() < 1e-6:
+			flat_right = Vector3.RIGHT
+		var camber: float = clampf(-curv * biome.banking_factor * 2.6, -MAX_BANK_ANGLE_RAD, MAX_BANK_ANGLE_RAD)
+		var banked_right: Vector3 = flat_right.rotated(fwd, camber).normalized()
+		var banked_up: Vector3 = banked_right.cross(fwd).normalized()
+
+		var s: SplineSample = SplineSample.new()
+		s.distance_m = dist_m
+		s.position = pos
+		s.forward = fwd
+		s.right = banked_right
+		s.up = banked_up
+		s.curvature = curv
+		s.grade_rad = grade
+		s.camber_rad = camber
+		var curv_norm: float = clampf(absf(curv) / maxf(biome.max_curvature, 0.005), 0.0, 1.0)
+		s.road_half_width = maxf(3.8, biome.road_half_width_m - curv_norm * 0.35)
+		s.biome_id = biome.biome_type
+		var patch_wave: float = sin(TAU * float(i) / maxf(float(sample_count) * 0.25, 1.0) + float(world_seed % 17))
+		s.surface_type = biome.secondary_surface if patch_wave > 0.72 else biome.primary_surface
+		_loop_samples[i] = s
+
+	_cursor_dist_m = loop_length_m
+
+
+## Returns mathematical closure continuity metrics across the seam (d = loop_length_m -> d = 0.0).
+func get_closure_metrics() -> Dictionary:
+	if not closed_loop or _loop_samples.size() < 3:
+		return {"closed": false}
+	var s0: SplineSample = sample_at_distance(0.0)
+	var s_end: SplineSample = sample_at_distance(loop_length_m)
+	var s_pre: SplineSample = sample_at_distance(loop_length_m - SAMPLE_STEP_M)
+	return {
+		"closed": true,
+		"loop_length_m": loop_length_m,
+		"sample_count": _loop_samples.size(),
+		"pos_gap_m": s0.position.distance_to(s_end.position),
+		"elev_gap_m": absf(s0.position.y - s_end.position.y),
+		"tangent_dot": s0.forward.dot(s_end.forward),
+		"step_tangent_dot": s0.forward.dot(s_pre.forward),
+		"curvature_delta": absf(s0.curvature - s_end.curvature),
+		"step_dist_m": s0.position.distance_to(s_pre.position),
+		"width_delta": absf(s0.road_half_width - s_end.road_half_width),
+	}
+
+
 func get_generated_end_distance() -> float:
-	return _cursor_dist_m
+	return loop_length_m if closed_loop else _cursor_dist_m
 
 
 func get_cached_sample_count() -> int:
-	return _samples.size()
+	return _loop_samples.size() if closed_loop else _samples.size()
 
 
 func ensure_generated_to(target_distance_m: float) -> void:
+	if closed_loop:
+		return
 	while _cursor_dist_m < target_distance_m:
 		_step_forward()
 
 
 func sample_at_distance(dist_m: float) -> SplineSample:
+	if closed_loop and not _loop_samples.is_empty():
+		var wrapped_d: float = fposmod(dist_m, loop_length_m)
+		var idx_f: float = wrapped_d / SAMPLE_STEP_M
+		var n: int = _loop_samples.size()
+		var i0: int = int(floor(idx_f)) % n
+		var i1: int = (i0 + 1) % n
+		var lt: float = clampf(idx_f - floor(idx_f), 0.0, 1.0)
+		return _lerp_sample(_loop_samples[i0], _loop_samples[i1], lt, dist_m)
+
 	var d: float = maxf(dist_m, 0.0)
 	ensure_generated_to(d + SAMPLE_STEP_M)
 
@@ -90,6 +310,29 @@ func sample_at_distance(dist_m: float) -> SplineSample:
 
 
 func get_samples_in_range(start_m: float, end_m: float) -> Array[SplineSample]:
+	if closed_loop and not _loop_samples.is_empty():
+		var out_loop: Array[SplineSample] = []
+		var i_start: int = int(floor(start_m / SAMPLE_STEP_M))
+		var i_end: int = int(ceil(maxf(end_m, start_m) / SAMPLE_STEP_M))
+		var n: int = _loop_samples.size()
+		for gi: int in range(i_start, i_end + 1):
+			var wi: int = ((gi % n) + n) % n
+			var src: SplineSample = _loop_samples[wi]
+			var copy_s: SplineSample = SplineSample.new()
+			copy_s.distance_m = float(gi) * SAMPLE_STEP_M
+			copy_s.position = src.position
+			copy_s.forward = src.forward
+			copy_s.right = src.right
+			copy_s.up = src.up
+			copy_s.curvature = src.curvature
+			copy_s.grade_rad = src.grade_rad
+			copy_s.camber_rad = src.camber_rad
+			copy_s.road_half_width = src.road_half_width
+			copy_s.biome_id = src.biome_id
+			copy_s.surface_type = src.surface_type
+			out_loop.append(copy_s)
+		return out_loop
+
 	var s_m: float = maxf(start_m, 0.0)
 	var e_m: float = maxf(end_m, s_m)
 	ensure_generated_to(e_m + SAMPLE_STEP_M)
@@ -103,6 +346,24 @@ func get_samples_in_range(start_m: float, end_m: float) -> Array[SplineSample]:
 
 
 func project_position_to_distance(world_pos: Vector3, hint_dist_m: float, search_window_m: float = 120.0) -> float:
+	if closed_loop and not _loop_samples.is_empty():
+		var i_start: int = int(floor((hint_dist_m - search_window_m) / SAMPLE_STEP_M))
+		var i_end: int = int(ceil((hint_dist_m + search_window_m) / SAMPLE_STEP_M))
+		var n: int = _loop_samples.size()
+		var best_gi: int = i_start
+		var best_d_sq: float = INF
+		for gi: int in range(i_start, i_end + 1):
+			var wi: int = ((gi % n) + n) % n
+			var diff_l: Vector3 = _loop_samples[wi].position - world_pos
+			var sq_l: float = diff_l.x * diff_l.x + diff_l.z * diff_l.z
+			if sq_l < best_d_sq:
+				best_d_sq = sq_l
+				best_gi = gi
+		var best_wi: int = ((best_gi % n) + n) % n
+		var bs: SplineSample = _loop_samples[best_wi]
+		var along_l: float = (world_pos - bs.position).dot(bs.forward)
+		return float(best_gi) * SAMPLE_STEP_M + along_l
+
 	var min_d: float = maxf(hint_dist_m - search_window_m, float(_first_sample_index) * SAMPLE_STEP_M)
 	var max_d: float = maxf(hint_dist_m + search_window_m, min_d + SAMPLE_STEP_M)
 	ensure_generated_to(max_d + SAMPLE_STEP_M)
@@ -126,6 +387,8 @@ func project_position_to_distance(world_pos: Vector3, hint_dist_m: float, search
 
 
 func prune_before(min_distance_m: float) -> void:
+	if closed_loop:
+		return
 	var target_global_idx: int = int(floor(maxf(min_distance_m, 0.0) / SAMPLE_STEP_M))
 	var drop_count: int = target_global_idx - _first_sample_index
 	if drop_count <= 0 or drop_count >= _samples.size() - 2:

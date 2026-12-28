@@ -58,9 +58,12 @@ func _ready() -> void:
 	weather_ctrl.dynamic_weather_enabled = (race_mode == RaceModeController.RaceMode.ENDLESS_HORIZON)
 	add_child(weather_ctrl)
 
+	var is_circuit: bool = (race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP or race_mode == RaceModeController.RaceMode.STAGE_RALLY)
 	streamer = WorldStreamer.new()
 	streamer.world_seed = world_seed
 	streamer.use_background_threads = false
+	streamer.closed_loop = is_circuit
+	streamer.loop_length_m = maxf(round(stage_length_m / 100.0) * 100.0, 1200.0) if is_circuit else 0.0
 	if StageLaunchConfig.lock_single_biome:
 		streamer.custom_biomes = [BiomeDefinition.create_default(StageLaunchConfig.biome)]
 	add_child(streamer)
@@ -133,7 +136,11 @@ func _ready() -> void:
 
 	race_ctrl = RaceModeController.new()
 	add_child(race_ctrl)
-	race_ctrl.configure_race(race_mode, stage_length_m, StageLaunchConfig.event_id)
+	if is_circuit:
+		var target_laps: int = 0 if race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP else 1
+		race_ctrl.configure_circuit(streamer.loop_length_m, target_laps, StageLaunchConfig.event_id, race_mode)
+	else:
+		race_ctrl.configure_race(race_mode, stage_length_m, StageLaunchConfig.event_id)
 	race_ctrl.start_countdown()
 
 	hud = RallyHud.new()

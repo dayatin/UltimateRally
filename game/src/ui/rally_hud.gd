@@ -238,7 +238,11 @@ func update_telemetry(
 		var secs: float = fmod(disp_t, 60.0)
 		var pen_suffix: String = " (+%.1fs)" % race_ctrl.penalty_time_s if race_ctrl.penalty_time_s > 0.05 else ""
 		timer_label.text = "%02d:%04.1f%s" % [mins, secs, pen_suffix]
-		distance_label.text = "%.2f km" % (race_ctrl.current_distance_m / 1000.0)
+		if race_ctrl.circuit_length_m > 0.0:
+			var lap_str: String = "LAP %d/%d" % [race_ctrl.current_lap, race_ctrl.target_laps] if race_ctrl.target_laps > 0 else "LAP %d" % race_ctrl.current_lap
+			distance_label.text = "%s • %.2f km" % [lap_str, race_ctrl.current_distance_m / 1000.0]
+		else:
+			distance_label.text = "%.2f km" % (race_ctrl.current_distance_m / 1000.0)
 
 		if race_ctrl.mode == RaceModeController.RaceMode.FREE_ROAM:
 			position_label.text = "FREE ROAM"

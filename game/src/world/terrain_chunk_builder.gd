@@ -158,7 +158,7 @@ func sample_blended_terrain_height(
 	var h_sum: float = 0.0
 	var w_sum: float = 0.0
 	for i: int in range(offsets.size()):
-		var sd: float = maxf(dist_m + offsets[i], 0.0)
+		var sd: float = (dist_m + offsets[i]) if spline.closed_loop else maxf(dist_m + offsets[i], 0.0)
 		var b_id: RallyEnums.BiomeType = spline.sample_at_distance(sd).biome_id
 		var b_def: BiomeDefinition = BiomeDefinition.create_default(b_id)
 		h_sum += sample_terrain_height(world_pos, lat, half_w, b_def, elevation_scale_override) * weights[i]
@@ -238,8 +238,9 @@ func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkD
 						rut_amp = 0.028
 				var rut_depth: float = rut_amp * exp(-pow((abs_lat - 1.15) / 0.55, 2.0))
 				var washboard: float = 0.0
-				if s.distance_m > 30.0 and s.surface_type != RallyEnums.SurfaceType.TARMAC:
-					washboard = sin(s.distance_m * 0.42 + abs_lat * 0.5) * 0.006
+				var wash_d: float = fposmod(s.distance_m, spline.loop_length_m) if spline.closed_loop else s.distance_m
+				if wash_d > 30.0 and s.surface_type != RallyEnums.SurfaceType.TARMAC:
+					washboard = sin(wash_d * 0.42 + abs_lat * 0.5) * 0.006
 				y_offset = crown_h * crown_t * crown_t - rut_depth + washboard
 				road_w = 1.0
 			elif abs_lat <= half_w + SHOULDER_WIDTH_M:
@@ -317,7 +318,8 @@ func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkD
 static func _compute_valley_right(spline: RoadSplineGenerator, dist_m: float, fallback_right: Vector3) -> Vector3:
 	var accum: Vector3 = Vector3.ZERO
 	for off_m: float in [-60.0, -40.0, -20.0, 0.0, 20.0, 40.0, 60.0]:
-		var s_win: SplineSample = spline.sample_at_distance(maxf(dist_m + off_m, 0.0))
+		var sd: float = (dist_m + off_m) if spline.closed_loop else maxf(dist_m + off_m, 0.0)
+		var s_win: SplineSample = spline.sample_at_distance(sd)
 		accum += Vector3(s_win.right.x, 0.0, s_win.right.z)
 	if accum.length_squared() < 1e-6:
 		return fallback_right
@@ -331,7 +333,8 @@ static func get_blended_elevation_scale(spline: RoadSplineGenerator, dist_m: flo
 	var weights: Array[float] = [0.06, 0.12, 0.19, 0.26, 0.19, 0.12, 0.06]
 	var total: float = 0.0
 	for i: int in range(offsets.size()):
-		var s_win: SplineSample = spline.sample_at_distance(maxf(dist_m + offsets[i], 0.0))
+		var sd: float = (dist_m + offsets[i]) if spline.closed_loop else maxf(dist_m + offsets[i], 0.0)
+		var s_win: SplineSample = spline.sample_at_distance(sd)
 		var b_def: BiomeDefinition = BiomeDefinition.create_default(s_win.biome_id)
 		total += b_def.elevation_scale_m * weights[i]
 	return total

@@ -12,6 +12,8 @@ signal chunk_recycled(chunk_index: int)
 @export var use_background_threads: bool = true
 @export var build_collision_shapes: bool = true
 @export var custom_biomes: Array[BiomeDefinition] = []
+@export var closed_loop: bool = false
+@export var loop_length_m: float = 0.0
 
 var spline: RoadSplineGenerator
 var terrain_builder: TerrainChunkBuilder
@@ -43,6 +45,8 @@ func initialize_world(seed_value: int, biome_override: Array[BiomeDefinition] = 
 	if not biome_override.is_empty():
 		custom_biomes = biome_override
 	spline = RoadSplineGenerator.new(world_seed, custom_biomes)
+	if closed_loop and loop_length_m >= 1200.0:
+		spline.configure_closed_loop(world_seed, loop_length_m, custom_biomes)
 	terrain_builder = TerrainChunkBuilder.new(world_seed)
 	current_distance_m = 0.0
 	_total_chunks_built = 0
@@ -91,7 +95,7 @@ func update_for_focus(local_focus_pos: Vector3) -> void:
 	current_distance_m = spline.project_position_to_distance(world_focus, current_distance_m, 160.0)
 	var center_chunk: int = int(floor(current_distance_m / TerrainChunkBuilder.CHUNK_LENGTH_M))
 
-	var min_chunk: int = maxi(center_chunk - chunks_behind, 0)
+	var min_chunk: int = (center_chunk - chunks_behind) if closed_loop else maxi(center_chunk - chunks_behind, 0)
 	var max_chunk: int = center_chunk + chunks_ahead
 	_last_min_chunk = min_chunk
 	_last_max_chunk = max_chunk
