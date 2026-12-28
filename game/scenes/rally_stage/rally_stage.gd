@@ -52,6 +52,9 @@ func _ready() -> void:
 	add_child(world_env)
 
 	var is_mobile: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	# Use 60Hz fixed physics on mobile to eliminate slow-motion clamping (<25 FPS frames) and cut CPU load in half;
+	# keep full 120Hz fixed physics on desktop.
+	Engine.physics_ticks_per_second = 60 if is_mobile else 120
 	quality_mgr = LightingAndQualityManager.new()
 	add_child(quality_mgr)
 	var default_tier: RallyEnums.QualityTier = RallyEnums.QualityTier.MEDIUM if is_mobile else RallyEnums.QualityTier.HIGH

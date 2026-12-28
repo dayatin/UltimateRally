@@ -166,20 +166,45 @@ func apply_responsive_layout(viewport_size: Vector2) -> void:
 
 	if top_left_panel != null:
 		top_left_panel.position = Vector2(edge_x, edge_y)
+	var is_touch: bool = TouchControlsOverlay.is_mobile_or_touch()
 	if minimap != null:
-		var map_bottom_lift: float = 160.0 if TouchControlsOverlay.is_mobile_or_touch() else 0.0
-		minimap.offset_left = edge_x
-		minimap.offset_right = edge_x + map_sz
-		minimap.offset_top = -(edge_y + map_sz + map_bottom_lift)
-		minimap.offset_bottom = -(edge_y + map_bottom_lift)
-		minimap.pivot_offset = Vector2(0.0, map_sz)
+		if is_touch:
+			# Place minimap cleanly under the top-left timer card (zero overlap with steering pads)
+			var m_sz: float = clampf(h * 0.19, 118.0, 146.0)
+			minimap.anchor_top = 0.0
+			minimap.anchor_bottom = 0.0
+			minimap.offset_left = edge_x
+			minimap.offset_right = edge_x + m_sz
+			minimap.offset_top = 114.0
+			minimap.offset_bottom = 114.0 + m_sz
+			minimap.pivot_offset = Vector2.ZERO
+		else:
+			minimap.anchor_top = 1.0
+			minimap.anchor_bottom = 1.0
+			minimap.offset_left = edge_x
+			minimap.offset_right = edge_x + map_sz
+			minimap.offset_top = -(edge_y + map_sz)
+			minimap.offset_bottom = -edge_y
+			minimap.pivot_offset = Vector2(0.0, map_sz)
 	if tachometer != null:
-		var tacho_bottom_lift: float = 180.0 if TouchControlsOverlay.is_mobile_or_touch() else 0.0
-		tachometer.offset_left = -(edge_x + tacho_sz)
-		tachometer.offset_right = -edge_x
-		tachometer.offset_top = -(edge_y + tacho_sz + tacho_bottom_lift)
-		tachometer.offset_bottom = -(edge_y + tacho_bottom_lift)
-		tachometer.pivot_offset = Vector2(tacho_sz, tacho_sz)
+		if is_touch:
+			# Place tachometer cleanly under top-right utility pills (zero overlap with GAS/BRAKE/HB)
+			var t_sz: float = clampf(h * 0.22, 134.0, 168.0)
+			tachometer.anchor_top = 0.0
+			tachometer.anchor_bottom = 0.0
+			tachometer.offset_left = -(edge_x + t_sz)
+			tachometer.offset_right = -edge_x
+			tachometer.offset_top = 64.0
+			tachometer.offset_bottom = 64.0 + t_sz
+			tachometer.pivot_offset = Vector2(t_sz, 0.0)
+		else:
+			tachometer.anchor_top = 1.0
+			tachometer.anchor_bottom = 1.0
+			tachometer.offset_left = -(edge_x + tacho_sz)
+			tachometer.offset_right = -edge_x
+			tachometer.offset_top = -(edge_y + tacho_sz)
+			tachometer.offset_bottom = -edge_y
+			tachometer.pivot_offset = Vector2(tacho_sz, tacho_sz)
 	if pacenote_panel != null:
 		var half_pn: float = clampf(w * 0.17, 160.0, 240.0)
 		pacenote_panel.offset_left = -half_pn
