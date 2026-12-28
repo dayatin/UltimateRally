@@ -597,6 +597,141 @@
       "source_url": "https://github.com/dayatin/UltimateRally",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_hatchback_sports/car_ext_kenney_hatchback_sports.glb",
+      "title": "car_ext_kenney_hatchback_sports",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb",
+      "title": "car_ext_kenney_sedan_sports",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race/car_ext_kenney_race.glb",
+      "title": "car_ext_kenney_race",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race_future/car_ext_kenney_race_future.glb",
+      "title": "car_ext_kenney_race_future",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb",
+      "title": "car_ext_kenney_suv",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_truck/car_ext_kenney_truck.glb",
+      "title": "car_ext_kenney_truck",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb",
+      "title": "car_ext_quaternius_sportscar",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_sportscar2/car_ext_quaternius_sportscar2.glb",
+      "title": "car_ext_quaternius_sportscar2",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_suv/car_ext_quaternius_suv.glb",
+      "title": "car_ext_quaternius_suv",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_hatchback_sports/Textures/colormap.png",
+      "title": "car_ext_kenney_hatchback_sports colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_sedan_sports/Textures/colormap.png",
+      "title": "car_ext_kenney_sedan_sports colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race/Textures/colormap.png",
+      "title": "car_ext_kenney_race colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race_future/Textures/colormap.png",
+      "title": "car_ext_kenney_race_future colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_suv/Textures/colormap.png",
+      "title": "car_ext_kenney_suv colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_truck/Textures/colormap.png",
+      "title": "car_ext_kenney_truck colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }

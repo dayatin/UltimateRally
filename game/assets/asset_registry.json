@@ -377,6 +377,132 @@
       ],
       "validation_status": "INTEGRATED_TESTED",
       "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "car_ext_kenney_hatchback_sports",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_hatchback_sports/car_ext_kenney_hatchback_sports.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2088_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_sedan_sports",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2088_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_race",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_race/car_ext_kenney_race.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "1952_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_race_future",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_race_future/car_ext_kenney_race_future.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2068_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_suv",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2474_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_truck",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_truck/car_ext_kenney_truck.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2082_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_sportscar",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3078_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_sportscar2",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_sportscar2/car_ext_quaternius_sportscar2.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3148_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_suv",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_suv/car_ext_quaternius_suv.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3294_TRIS_PENDING_ADAPTER_QA"
     }
   ]
 }
