@@ -92,3 +92,43 @@ func test_environmental_and_weather_audio_channels() -> String:
 	if float(m_rain["rain_patter_gain"]) <= float(m_clear["rain_patter_gain"]):
 		return "Heavy rain did not raise rain_patter_gain"
 	return ""
+
+
+func test_audio_transients_and_interior_cabin_mix() -> String:
+	var synth: VehicleAudioSynthesizer = VehicleAudioSynthesizer.new()
+	synth.trigger_engine_startup()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.gear = 1
+	tel.rpm = 3500.0
+	tel.speed_mps = 18.0
+	var m_start: Dictionary = synth.update_from_telemetry(tel, null, 0.0, 0.016)
+	if float(m_start.get("startup_env", 0.0)) <= 0.5:
+		synth.free()
+		return "Engine startup transient did not trigger"
+
+	# Gear shift clunk + handbrake ratchet + impact thud
+	tel.gear = 2
+	tel.impact_impulse = 12000.0
+	var m_evt: Dictionary = synth.update_from_telemetry(tel, null, 0.9, 0.016)
+	if float(m_evt.get("shift_clunk_gain", 0.0)) <= 0.5:
+		synth.free()
+		return "Gear shift clunk did not fire on gear change"
+	if float(m_evt.get("handbrake_gain", 0.0)) <= 0.5:
+		synth.free()
+		return "Handbrake ratchet did not fire on pull-up"
+	if float(m_evt.get("impact_env", 0.0)) <= 0.2:
+		synth.free()
+		return "Collision impact thud did not trigger"
+
+	# Interior cockpit mix vs exterior mix
+	synth.set_interior_mix(true)
+	var m_int: Dictionary = synth.update_from_telemetry(tel, null, 0.0, 0.016)
+	var eng_int_db: float = synth.engine_player.volume_db
+	synth.set_interior_mix(false)
+	var _m_ext: Dictionary = synth.update_from_telemetry(tel, null, 0.0, 0.016)
+	var eng_ext_db: float = synth.engine_player.volume_db
+	synth.free()
+
+	if float(m_int.get("interior_mix", 0.0)) < 0.9 or eng_int_db >= eng_ext_db:
+		return "Interior cockpit mix should attenuate engine volume (int=%.2f dB, ext=%.2f dB)" % [eng_int_db, eng_ext_db]
+	return ""

@@ -13,6 +13,15 @@ var _phase_bov: float = 0.0
 var _phase_wind_lfo: float = 0.0
 var _surf_lp_state: float = 0.0
 var _amb_lp_state: float = 0.0
+var _eng_lp_state: float = 0.0
+var _interior_mix: float = 0.0
+var _startup_env: float = 0.0
+var _shift_env: float = 0.0
+var _handbrake_env: float = 0.0
+var _impact_env: float = 0.0
+var _impact_cooldown_s: float = 0.0
+var _prev_gear: int = 1
+var _prev_handbrake: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -42,6 +51,18 @@ func start_playback() -> void:
 		surface_player.play()
 	if ambience_player != null and not ambience_player.playing:
 		ambience_player.play()
+
+
+func trigger_engine_startup() -> void:
+	_startup_env = 1.0
+
+
+func set_interior_mix(is_interior: bool) -> void:
+	_interior_mix = 1.0 if is_interior else 0.0
+
+
+func get_interior_mix() -> float:
+	return _interior_mix
 
 
 static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState = null) -> Dictionary:
@@ -107,13 +128,50 @@ static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState
 	}
 
 
-func update_from_telemetry(telemetry: VehicleTelemetry, weather: WeatherState = null) -> Dictionary:
+func update_from_telemetry(
+	telemetry: VehicleTelemetry,
+	weather: WeatherState = null,
+	handbrake_input: float = 0.0,
+	delta: float = 0.016
+) -> Dictionary:
+	var dt: float = maxf(delta, 0.0)
 	last_mix = compute_audio_mix(telemetry, weather)
 
-	engine_player.volume_db = linear_to_db(maxf(float(last_mix["engine_gain"]), 0.001))
+	# Detect gear shift mechanical clunk + brief clutch cut
+	if telemetry.gear != _prev_gear and _prev_gear != 0:
+		_shift_env = 1.0
+	_prev_gear = telemetry.gear
+
+	# Detect handbrake pull-up ratchet click
+	if handbrake_input > 0.55 and _prev_handbrake <= 0.55:
+		_handbrake_env = 1.0
+	_prev_handbrake = handbrake_input
+
+	# Trigger collision/suspension impact thud with cooldown to avoid clipping/spam
+	_impact_cooldown_s = maxf(_impact_cooldown_s - dt, 0.0)
+	var imp_gain: float = float(last_mix["impact_gain"])
+	if imp_gain > 0.08 and _impact_cooldown_s <= 0.0:
+		_impact_env = maxf(_impact_env, imp_gain)
+		_impact_cooldown_s = 0.14
+
+	# Smoothly decay one-shot envelopes
+	_startup_env = maxf(_startup_env - dt * 1.15, 0.0)
+	_shift_env = maxf(_shift_env - dt * 8.5, 0.0)
+	_handbrake_env = maxf(_handbrake_env - dt * 7.0, 0.0)
+	_impact_env = maxf(_impact_env - dt * 4.5, 0.0)
+
+	last_mix["startup_env"] = _startup_env
+	last_mix["shift_clunk_gain"] = _shift_env
+	last_mix["handbrake_gain"] = _handbrake_env
+	last_mix["impact_env"] = _impact_env
+	last_mix["interior_mix"] = _interior_mix
+
+	var ext_atten: float = lerpf(1.0, 0.62, _interior_mix)
+	var eng_atten: float = lerpf(1.0, 0.80, _interior_mix)
+	engine_player.volume_db = linear_to_db(maxf(float(last_mix["engine_gain"]) * eng_atten, 0.001))
 	var surf_gain: float = maxf(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]))
-	surface_player.volume_db = linear_to_db(maxf(surf_gain, 0.001))
-	ambience_player.volume_db = linear_to_db(maxf(float(last_mix["wind_rain_gain"]), 0.001))
+	surface_player.volume_db = linear_to_db(maxf(surf_gain * ext_atten, 0.001))
+	ambience_player.volume_db = linear_to_db(maxf(float(last_mix["wind_rain_gain"]) * ext_atten, 0.001))
 
 	_fill_engine_buffer(
 		float(last_mix["engine_hz"]),
@@ -164,8 +222,14 @@ func _fill_engine_buffer(
 			+ 0.14 * sin(_phase_engine * TAU * 3.0)
 			+ 0.08 * sin(_phase_engine * TAU * 4.0)
 		)
-		# Soft-clipped exhaust saturation driven by throttle load
-		var eng_sat: float = tanh(raw_eng * drive)
+		# Soft-clipped exhaust saturation driven by throttle load + brief clutch cut during gear shifts
+		var clutch_cut: float = 1.0 - _shift_env * 0.42
+		var eng_sat: float = tanh(raw_eng * drive) * clutch_cut
+		# Startup crank modulation, gear-shift clunk, handbrake ratchet, and impact thud
+		var startup_sig: float = _startup_env * 0.28 * sin(_phase_engine * TAU * 0.25) * (0.5 + 0.5 * sin(_phase_bov * TAU * 0.6))
+		var shift_sig: float = _shift_env * 0.34 * _rng.randf_range(-0.6, 0.6)
+		var hb_sig: float = _handbrake_env * 0.26 * _rng.randf_range(-0.7, 0.7)
+		var imp_sig: float = _impact_env * 0.52 * (sin(_phase_engine * TAU * 0.35) * 0.6 + _rng.randf_range(-0.5, 0.5) * 0.4)
 		# Lift-off turbo blow-off valve flutter (stu-tu-tu) + sparse exhaust crackle pops
 		var bov_env: float = maxf(0.0, sin(_phase_bov * TAU))
 		var bov_sig: float = bov_gain * bov_env * 0.32 * sin(_phase_turbo * TAU * 0.85)
@@ -178,7 +242,15 @@ func _fill_engine_buffer(
 			+ gear_gain * 0.18 * sin(_phase_gear * TAU)
 			+ bov_sig
 			+ pop
+			+ startup_sig
+			+ shift_sig
+			+ hb_sig
+			+ imp_sig
 		)
+		# Cabin low-pass muffling when in interior cockpit view
+		if _interior_mix > 0.01:
+			_eng_lp_state = lerpf(_eng_lp_state, sig, 0.32)
+			sig = lerpf(sig, _eng_lp_state, _interior_mix * 0.72)
 		var s: float = clampf(sig * 0.46, -0.95, 0.95)
 		pb.push_frame(Vector2(s, s))
 

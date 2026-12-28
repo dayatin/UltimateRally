@@ -117,6 +117,7 @@ func _ready() -> void:
 
 	audio_synth = VehicleAudioSynthesizer.new()
 	player_vehicle.add_child(audio_synth)
+	audio_synth.trigger_engine_startup()
 
 	camera_rig = RallyCameraRig.new()
 	add_child(camera_rig)
@@ -275,6 +276,7 @@ func _wire_pause_menu() -> void:
 	hud.pause_overlay.camera_cycle_requested.connect(func() -> void:
 		camera_rig.cycle_mode()
 		hud.set_camera_mode_name(camera_rig.get_mode_name())
+		audio_synth.set_interior_mix(camera_rig.get_mode_name().to_upper().contains("COCKPIT"))
 	)
 	hud.pause_overlay.high_contrast_toggled.connect(func(on: bool) -> void:
 		hud.apply_accessibility(1.0, on)
@@ -332,6 +334,7 @@ func _physics_process(delta: float) -> void:
 	if inp.camera_cycle:
 		camera_rig.cycle_mode()
 		hud.set_camera_mode_name(camera_rig.get_mode_name())
+		audio_synth.set_interior_mix(camera_rig.get_mode_name().to_upper().contains("COCKPIT"))
 	if tel.impact_impulse > VehicleDamageController.MIN_IMPACT_IMPULSE_NS:
 		damage_ctrl.apply_impact(Vector3(0.0, 0.3, -1.5), tel.impact_impulse)
 		damage_ctrl.apply_visual_damage(player_rig)
@@ -389,7 +392,7 @@ func _physics_process(delta: float) -> void:
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
 	vfx_ctrl.update_weather_precipitation(weather_ctrl.current_weather, player_vehicle.global_position)
-	audio_synth.update_from_telemetry(tel, weather_ctrl.current_weather)
+	audio_synth.update_from_telemetry(tel, weather_ctrl.current_weather, inp.handbrake, delta)
 	camera_rig.update_camera(player_vehicle.global_transform, tel, delta)
 
 	codriver_gen.update_for_vehicle(streamer.current_distance_m, tel.speed_mps, streamer.spline)
