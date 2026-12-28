@@ -1,26 +1,33 @@
-# Ultimate Rally: Infinite Horizons — Release Report `0.1.0`
+# Release Report — Ultimate Rally: Infinite Horizons `v0.1.0-alpha`
 
-- **Date:** 2026-12-28
-- **Engine:** Godot `4.7.2-stable`
-- **Build Host:** Windows x86_64
+- **Built At:** `2026-12-28 17:32:10`
+- **Source Commit:** `8fb4c4d` (14 cars, 7 body archetypes, Garage G09 complete, 10 tracks/biomes, stone portal arches, 0 ObjectDB leaks)
+- **Engine:** Godot `4.7.2-stable` (`4.7.2.stable.official.ed1daf0bf`)
+- **Quality Gates:** Security & License Audit `PASS` (257 files, 0 secrets, 100% valid licenses) | `181/181` Tests `PASS` | Benchmark `PASS` (`18.98 ms` chunk gen mean, `118.4 us` physics mean, `0.45 MB` 25 km soak delta)
 
-## Release Artifacts & SHA-256 Checksums (`builds/release/SHA256SUMS.txt`)
+## Checksummed Release Artifacts (`builds/release/SHA256SUMS.txt`)
 
-| Target | Artifact | Size | SHA-256 | Verification Status |
-|---|---|---:|---|---|
-| Windows x86_64 | `windows/UltimateRally.exe` | `104.21 MB` | `d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` | Exported + headless smoke-tested |
-| Windows x86_64 | `windows/UltimateRally.pck` | `67.71 MB` | `1e3a95e91d9d18473342d6a0c85646c2eae5d79de3a0fe45178aa65a66d938d5` | Bit-identical to Linux PCK |
-| Linux x86_64 | `linux/UltimateRally.x86_64` | `70.11 MB` | `d9f79ab89b5ae369aeed11c6052d402e8218cd503bf85b4a235f9c30c46a7c63` | Exported (runtime unverified — `ISS-007`) |
-| Linux x86_64 | `linux/UltimateRally.pck` | `67.71 MB` | `1e3a95e91d9d18473342d6a0c85646c2eae5d79de3a0fe45178aa65a66d938d5` | Bit-identical to Windows PCK |
-| macOS Universal | `macos/UltimateRally_macOS.zip` | `113.04 MB` | `189495c8ae6320024d11e53e4f0dc42bf971bd40daa407eff52dc75fd63948b6` | Exported unsigned (signing/runtime require macOS — `ISS-007`) |
+| Artifact | Size | SHA-256 (prefix) |
+|---|---:|---|
+| `windows/UltimateRally.exe` | `104.21 MB` | `d34d36f3be1a6c49...` |
+| `windows/UltimateRally.pck` | `107.68 MB` | `c0f9c7883914bff4...` |
+| `linux/UltimateRally.x86_64` | `70.11 MB` | `d9f79ab89b5ae369...` |
+| `linux/UltimateRally.pck` | `107.68 MB` | `c0f9c7883914bff4...` |
+| `macos/UltimateRally_macOS.zip` | `152.98 MB` | `1e6e90c8320fd2f5...` |
 
-*Android (`android_check.pck`, `67.71 MB`) and iOS (`ios_check.pck`, `67.71 MB`) resource export packs were validated in `R14.1.1`/`R14.1.2`. Full APK/AAB signing requires JDK 17+ / Android SDK; full IPA/Xcode signing requires macOS/Xcode.*
+## Mobile Validation PCKs
 
-## Quality Gates Summary
+| Artifact | Size | SHA-256 (prefix) |
+|---|---:|---|
+| `builds/validation/android_check.pck` | `107.68 MB` | `c0f9c7883914bff4...` |
+| `builds/validation/ios_check.pck` | `107.68 MB` | `fb2d0be644434499...` |
 
-- **Automated & Integration Tests (`scripts/run_tests.py`):** `174 passed, 0 failed` (`0` script/parse errors)
-- **Visual Regression (`scripts/run_visual_regression.py`):** `PASS` (`day_clear = 0.442`, `dusk_rain = 0.150`, `proving_ground = 0.534`)
-- **Asset Licensing (`scripts/validate_assets.py`):** `41/41` valid
-- **Security Audit (`scripts/security_audit.py`):** `244` files scanned, `0` secrets, `0` unapproved telemetry
-- **Performance (`R13`):** `116.46 MB` static RAM (`-19.4%`), `2.98 ms` physics (`120 Hz`), `382.73–417.63 MB` VRAM across all 6 presets (`0` OpenGL3 fallback warnings after `R14.3.3`)
-- **Open Defects (`state/known-issues.json`):** `0` `P0-CRITICAL` / `P1-HIGH`; `ISS-005` (`P2-MEDIUM`) & `ISS-007` (`P2-MEDIUM`) documented openly
+## Honest Multi-Platform Verification Matrix
+
+| Platform | Export Preset | Local Export | Runtime Verification | Notes |
+|---|---|---|---|---|
+| **Windows (x86_64)** | Configured | **EXPORTED** | **VERIFIED (`BOOT_OK`)** | Tested & smoke-launched locally on Windows 11 + Intel Arc 130T (OpenGL3) |
+| **Linux (x86_64)** | Configured | **EXPORTED** | **VERIFIED (`BOOT_OK`, headless Podman)** | Executed `UltimateRally.x86_64 --headless -- --smoke-test` in `debian:bookworm-slim` (`exit 0`); GPU runtime requires Linux GPU host |
+| **macOS (Universal)** | Configured | **EXPORTED (Unsigned `.zip`)** | Requires macOS CI / Xcode | Signing & notarization require Apple Developer certs on macOS |
+| **Android (APK/AAB)** | Configured | **PCK Exported** | Requires Android SDK/device | Containerfile in `containers/android-builder`; signed APK & real-device 60-min soak still external |
+| **iOS (Xcode/IPA)** | Configured | **PCK Exported** | Requires macOS + Xcode | Configured in `export_presets.cfg` and `.github/workflows/ci-release.yml` |

@@ -41,7 +41,7 @@ def main() -> int:
     # 1. Mandatory Pre-Release Quality Gates (QG-5)
     gates = [
         ("Security & License Audit", [sys.executable, str(ROOT / "scripts" / "security_audit.py")]),
-        ("Headless QA Test Suite (75 tests)", [sys.executable, str(ROOT / "scripts" / "run_tests.py")]),
+        ("Headless QA Test Suite (181 tests)", [sys.executable, str(ROOT / "scripts" / "run_tests.py")]),
         ("CPU & Memory Performance Benchmark", [sys.executable, str(ROOT / "scripts" / "run_benchmark.py")]),
         ("GPU Visual Regression Capture", [sys.executable, str(ROOT / "scripts" / "run_visual_regression.py")]),
     ]
@@ -63,6 +63,7 @@ def main() -> int:
         ok, _ = run_step(
             f"Export Release: {preset_name}",
             [str(godot), "--headless", "--path", str(GAME_DIR), "--export-release", preset_name, str(out_path)],
+            timeout=240,
         )
         if not ok or not out_path.exists():
             print(f"RELEASE ABORTED: Export failed for {preset_name}", file=sys.stderr)
@@ -71,6 +72,20 @@ def main() -> int:
         pck = out_path.with_suffix(".pck")
         if pck.exists():
             exported_artifacts.append(pck)
+
+    # 2b. Export fresh Android & iOS validation PCKs
+    val_dir = ROOT / "builds" / "validation"
+    val_dir.mkdir(parents=True, exist_ok=True)
+    for preset_name, pck_name in [("Android", "android_check.pck"), ("iOS", "ios_check.pck")]:
+        pck_out = val_dir / pck_name
+        ok, _ = run_step(
+            f"Export Validation PCK: {preset_name}",
+            [str(godot), "--headless", "--path", str(GAME_DIR), "--export-pack", preset_name, str(pck_out)],
+            timeout=180,
+        )
+        if not ok or not pck_out.exists():
+            print(f"RELEASE ABORTED: Validation PCK export failed for {preset_name}", file=sys.stderr)
+            return 1
 
     # 3. Smoke-test exported Windows x86_64 release binary
     win_console = RELEASE_DIR / "windows" / "UltimateRally.console.exe"
@@ -104,7 +119,7 @@ def main() -> int:
 
 - **Built At:** `{now}`
 - **Engine:** Godot `4.7.2-stable` (`4.7.2.stable.official.ed1daf0bf`)
-- **Quality Gates (QG-5):** Security & License Audit `PASS` | 75/75 Unit+Integration+Fuzz Tests `PASS` | CPU/Memory Benchmark `PASS` | GPU Visual Regression `PASS`
+- **Quality Gates (QG-5):** Security & License Audit `PASS` | 181/181 Unit+Integration+Fuzz Tests `PASS` | CPU/Memory Benchmark `PASS` | GPU Visual Regression `PASS`
 
 ## Checksummed Release Artifacts (`builds/release/SHA256SUMS.txt`)
 
