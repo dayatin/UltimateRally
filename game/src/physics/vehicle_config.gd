@@ -51,7 +51,7 @@ enum DrivetrainType {
 @export var automatic_gearbox: bool = true
 
 # Steering & Brakes
-@export var max_steer_angle_deg: float = 34.0
+@export var max_steer_angle_deg: float = 38.0
 @export var ackermann_factor: float = 0.18
 @export_range(0.0, 1.0, 0.05) var countersteer_assist: float = 0.28
 @export var abs_enabled: bool = true
@@ -62,20 +62,20 @@ enum DrivetrainType {
 @export var handbrake_torque_nm: float = 4200.0
 
 # Aerodynamics
-@export var drag_coefficient: float = 0.38
+@export var drag_coefficient: float = 0.32
 @export var frontal_area_m2: float = 2.15
-@export var downforce_coefficient: float = 0.45
+@export var downforce_coefficient: float = 0.50
 
 
 func sample_engine_torque(rpm: float, boost_bar: float = 0.0) -> float:
 	var r: float = clampf(rpm, idle_rpm, redline_rpm)
 	var norm: float = (r - idle_rpm) / maxf(redline_rpm - idle_rpm, 1.0)
 	# Rally turbo torque curve: strong midrange, slight taper near redline
-	var shape: float = 0.52 + 0.58 * sin(clampf(norm * 1.15, 0.0, 1.0) * PI * 0.72)
+	var shape: float = 0.58 + 0.56 * sin(clampf(norm * 1.15, 0.0, 1.0) * PI * 0.72)
 	if norm > 0.88:
-		shape *= lerpf(1.0, 0.72, (norm - 0.88) / 0.12)
-	var boost_factor: float = 1.0 + 0.22 * clampf(boost_bar / maxf(max_boost_bar, 0.1), 0.0, 1.0)
-	return peak_torque_nm * clampf(shape, 0.35, 1.05) * boost_factor
+		shape *= lerpf(1.0, 0.78, (norm - 0.88) / 0.12)
+	var boost_factor: float = 1.0 + 0.32 * clampf(boost_bar / maxf(max_boost_bar, 0.1), 0.0, 1.0)
+	return peak_torque_nm * clampf(shape, 0.42, 1.08) * boost_factor
 
 
 func get_gear_ratio(gear: int) -> float:

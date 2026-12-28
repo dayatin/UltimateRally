@@ -40,8 +40,8 @@ func test_hud_speedometer_rpm_gear_and_shift_light() -> String:
 	tel.rpm = 7200.0 # Above 6800 redline
 	tel.gear = 4
 	tel.boost_bar = 1.45
-	tel.wheel_states[0].slip_ratio = 0.32
-	tel.wheel_states[2].slip_ratio = 0.35
+	tel.wheel_states[0].slip_ratio = -0.32
+	tel.wheel_states[2].slip_ratio = 0.52
 	var dmg: DamageState = DamageState.new()
 	hud.update_telemetry(tel, null, dmg, 2, 4)
 

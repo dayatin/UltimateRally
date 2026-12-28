@@ -228,8 +228,8 @@ func update_telemetry(
 		damage_label.text = "CAR %d%%" % hp_pct
 
 	if tachometer != null:
-		var abs_on: bool = telemetry != null and telemetry.speed_mps > 5.0 and absf(telemetry.wheel_states[0].slip_ratio) > 0.25
-		var tc_on: bool = telemetry != null and telemetry.rpm > 3500.0 and absf(telemetry.wheel_states[2].slip_ratio) > 0.28
+		var abs_on: bool = telemetry != null and telemetry.speed_mps > 5.0 and telemetry.wheel_states[0].slip_ratio < -0.25
+		var tc_on: bool = telemetry != null and telemetry.rpm > 3500.0 and telemetry.wheel_states[2].slip_ratio > 0.45
 		tachometer.set_values(rpm, kmh, gear, boost, hp_pct, high_contrast_mode, abs_on, tc_on)
 
 	if race_ctrl != null:
