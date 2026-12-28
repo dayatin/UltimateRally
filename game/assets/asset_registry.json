@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Ultimate Rally: Infinite Horizons",
+  "conventions": {
+    "format": "glb",
+    "up_axis": "+Y",
+    "forward_axis": "-Z",
+    "scale": "1 unit = 1 meter",
+    "pivot": "ground contact center (y = 0.0)",
+    "pbr": "Principled BSDF -> albedo, OpenGL normal, ORM (AO/Roughness/Metallic)",
+    "max_albedo_luminance": 0.85,
+    "naming": "<category>_<biome>_<name>_<variant>.glb"
+  },
+  "assets": [
+    {
+      "asset_id": "env_shared_boulder_01",
+      "category": "photogrammetry_rock",
+      "source": "https://polyhaven.com/a/boulder_01",
+      "license": "CC0-1.0",
+      "authoring_source": "external_photogrammetry",
+      "glb_path": "game/assets/models/photogrammetry/boulder_01/boulder_01_1k.gltf",
+      "dependencies": [
+        "game/assets/models/photogrammetry/boulder_01/boulder_01.bin",
+        "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_diff_1k.jpg",
+        "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
+        "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_arm_1k.jpg"
+      ],
+      "target_tracks": ["all"],
+      "validation_status": "VERIFIED",
+      "optimization_status": "1K_PBR_MULTIMESH"
+    },
+    {
+      "asset_id": "env_shared_fern_02",
+      "category": "photogrammetry_foliage",
+      "source": "https://polyhaven.com/a/fern_02",
+      "license": "CC0-1.0",
+      "authoring_source": "external_photogrammetry",
+      "glb_path": "game/assets/models/photogrammetry/fern_02/fern_02_1k.gltf",
+      "dependencies": [
+        "game/assets/models/photogrammetry/fern_02/fern_02.bin",
+        "game/assets/models/photogrammetry/fern_02/textures/fern_02_diff_1k.jpg",
+        "game/assets/models/photogrammetry/fern_02/textures/fern_02_nor_gl_1k.jpg",
+        "game/assets/models/photogrammetry/fern_02/textures/fern_02_arm_1k.jpg"
+      ],
+      "target_tracks": ["forest_gravel", "tropical_rainforest", "alpine_pass"],
+      "validation_status": "VERIFIED",
+      "optimization_status": "1K_PBR_MULTIMESH"
+    },
+    {
+      "asset_id": "env_shared_rock_07",
+      "category": "photogrammetry_rock",
+      "source": "https://polyhaven.com/a/rock_07",
+      "license": "CC0-1.0",
+      "authoring_source": "external_photogrammetry",
+      "glb_path": "game/assets/models/photogrammetry/rock_07/rock_07_1k.gltf",
+      "dependencies": [
+        "game/assets/models/photogrammetry/rock_07/rock_07.bin",
+        "game/assets/models/photogrammetry/rock_07/textures/rock_07_diff_1k.jpg",
+        "game/assets/models/photogrammetry/rock_07/textures/rock_07_nor_gl_1k.jpg",
+        "game/assets/models/photogrammetry/rock_07/textures/rock_07_arm_1k.jpg"
+      ],
+      "target_tracks": ["all"],
+      "validation_status": "VERIFIED",
+      "optimization_status": "1K_PBR_MULTIMESH"
+    }
+  ]
+}

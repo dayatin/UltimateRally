@@ -1,0 +1,17 @@
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        blender \
+        ca-certificates \
+        python3 \
+        python3-numpy \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+# Default invocation runs Blender headless against a mounted bpy generator script:
+#   podman run --rm -v H:\rally:/workspace ultimaterally-blender -b -P /workspace/tools/blender/<script>.py
+ENTRYPOINT ["blender"]
+CMD ["--version"]
