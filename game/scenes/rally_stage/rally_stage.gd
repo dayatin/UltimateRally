@@ -11,6 +11,7 @@ var adaptive_res: AdaptiveResolutionController
 var sun_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var horizon_mountains: MeshInstance3D
+var landmark_root: Node3D = null
 
 var player_vehicle: RallyVehicleBody
 var player_rig: RallyVehicleRig
@@ -84,6 +85,13 @@ func _ready() -> void:
 		_apply_biome_atmosphere(StageLaunchConfig.biome)
 
 	var spawn_s: SplineSample = streamer.spline.sample_at_distance(10.0)
+	landmark_root = TrackLandmarkLibrary.spawn_landmarks_for_stage(
+		self,
+		streamer.spline,
+		StageLaunchConfig.biome,
+		world_seed,
+		stage_length_m
+	)
 	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
 	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(loaded_prof.active_vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
@@ -326,6 +334,8 @@ func _physics_process(delta: float) -> void:
 			ai_v.global_position += shift
 		if ghost_rig != null:
 			ghost_rig.global_position += shift
+		if landmark_root != null:
+			landmark_root.global_position += shift
 
 	streamer.update_for_focus(player_vehicle.global_position)
 	if horizon_mountains != null:

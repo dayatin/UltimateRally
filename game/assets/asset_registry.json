@@ -85,8 +85,8 @@
         "alpine_pass",
         "night_mountain"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bridge_forest_timber_01",
@@ -103,8 +103,8 @@
         "autumn_highland",
         "tropical_rainforest"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bridge_coastal_viaduct_01",
@@ -120,8 +120,8 @@
         "coastal_cliff",
         "savannah_dirt"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bridge_nordic_concrete_01",
@@ -137,8 +137,8 @@
         "nordic_snow",
         "volcanic_ash"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "tunnel_alpine_concrete_01",
@@ -154,8 +154,8 @@
         "alpine_pass",
         "night_mountain"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "tunnel_nordic_snowshed_01",
@@ -171,8 +171,8 @@
         "nordic_snow",
         "alpine_pass"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "tunnel_rockcut_01",
@@ -189,8 +189,8 @@
         "desert_canyon",
         "coastal_cliff"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_service_garage_01",
@@ -205,8 +205,8 @@
       "target_tracks": [
         "all"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_timing_tower_01",
@@ -221,8 +221,8 @@
       "target_tracks": [
         "all"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_grandstand_01",
@@ -237,8 +237,8 @@
       "target_tracks": [
         "all"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_alpine_chalet_01",
@@ -254,8 +254,8 @@
         "alpine_pass",
         "night_mountain"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_desert_outpost_01",
@@ -271,8 +271,8 @@
         "desert_canyon",
         "savannah_dirt"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "bldg_nordic_cabin_01",
@@ -287,8 +287,8 @@
       "target_tracks": [
         "nordic_snow"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "util_wood_pole_01",
@@ -306,8 +306,8 @@
         "nordic_snow",
         "savannah_dirt"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "util_concrete_pole_01",
@@ -324,8 +324,8 @@
         "coastal_cliff",
         "night_mountain"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "util_street_lamp_01",
@@ -340,8 +340,8 @@
       "target_tracks": [
         "all"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "util_catenary_cable_01",
@@ -359,8 +359,8 @@
         "coastal_cliff",
         "nordic_snow"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     },
     {
       "asset_id": "util_sign_gantry_01",
@@ -375,8 +375,8 @@
       "target_tracks": [
         "all"
       ],
-      "validation_status": "GLB_VALIDATED",
-      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
     }
   ]
 }
