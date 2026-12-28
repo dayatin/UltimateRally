@@ -8,7 +8,10 @@ extends Resource
 @export_range(0.82, 1.22, 0.02) var final_drive_scale: float = 1.0
 @export_range(0.25, 0.65, 0.05) var awd_front_split: float = 0.42
 @export_range(0.48, 0.76, 0.02) var brake_bias_front: float = 0.62
+@export_range(0.20, 0.90, 0.05) var lsd_lock_ratio: float = 0.55
+@export_range(0.80, 1.25, 0.05) var steer_angle_scale: float = 1.0
 @export_range(0.50, 1.50, 0.05) var aero_wing_scale: float = 1.0
+@export var tyre_compound: StringName = &"all_terrain"
 
 # Visual livery & parts customization
 @export var livery_name: String = "Factory Crimson"
@@ -18,6 +21,7 @@ extends Resource
 @export_range(0.08, 0.85, 0.05) var paint_roughness: float = 0.22
 @export var wheel_rim_color: Color = Color(0.76, 0.78, 0.82)
 @export var rear_wing_installed: bool = true
+@export var mudflaps_installed: bool = true
 
 # Mechanical upgrade levels (0 = stock, 1..3 = street/sport/works rally spec)
 @export_range(0, 3, 1) var engine_upgrade_level: int = 0
@@ -47,6 +51,17 @@ func apply_to_config(base_config: VehicleConfig) -> VehicleConfig:
 	tuned.final_drive_ratio = base_config.final_drive_ratio * clampf(final_drive_scale, 0.82, 1.22)
 	tuned.awd_front_torque_split = clampf(awd_front_split, 0.25, 0.65)
 	tuned.brake_bias_front = clampf(brake_bias_front, 0.48, 0.76)
+	tuned.lsd_lock_ratio = clampf(lsd_lock_ratio, 0.20, 0.90)
+	tuned.max_steer_angle_deg = clampf(base_config.max_steer_angle_deg * clampf(steer_angle_scale, 0.80, 1.25), 24.0, 44.0)
+	match tyre_compound:
+		&"tarmac_soft":
+			tuned.drag_coefficient *= 0.98
+		&"gravel_chunk":
+			tuned.drag_coefficient *= 1.02
+		&"snow_stud":
+			tuned.drag_coefficient *= 1.04
+		_:
+			pass
 	var wing_factor: float = clampf(aero_wing_scale, 0.5, 1.5) if rear_wing_installed else 0.45
 	tuned.downforce_coefficient = base_config.downforce_coefficient * wing_factor
 	# Apply bounded Works Rally upgrade bonuses without mutating base blueprint
@@ -71,6 +86,8 @@ func apply_to_rig(rig: RallyVehicleRig) -> void:
 	rig.apply_livery_colors(primary_color, secondary_color, paint_metallic, paint_roughness)
 	if rig.rear_wing != null:
 		rig.rear_wing.visible = rear_wing_installed
+	rig.apply_wheel_rim_color(wheel_rim_color)
+	rig.set_mudflaps_visible(mudflaps_installed)
 
 
 func to_dict() -> Dictionary:
@@ -81,6 +98,9 @@ func to_dict() -> Dictionary:
 		"final_drive_scale": final_drive_scale,
 		"awd_front_split": awd_front_split,
 		"brake_bias_front": brake_bias_front,
+		"lsd_lock_ratio": lsd_lock_ratio,
+		"steer_angle_scale": steer_angle_scale,
+		"tyre_compound": String(tyre_compound),
 		"aero_wing_scale": aero_wing_scale,
 		"livery_name": livery_name,
 		"primary_color": primary_color.to_html(false),
@@ -89,6 +109,7 @@ func to_dict() -> Dictionary:
 		"paint_roughness": paint_roughness,
 		"wheel_rim_color": wheel_rim_color.to_html(false),
 		"rear_wing_installed": rear_wing_installed,
+		"mudflaps_installed": mudflaps_installed,
 		"engine_upgrade_level": clampi(engine_upgrade_level, 0, 3),
 		"turbo_upgrade_level": clampi(turbo_upgrade_level, 0, 3),
 		"suspension_upgrade_level": clampi(suspension_upgrade_level, 0, 3),
@@ -110,6 +131,12 @@ static func from_dict(data: Dictionary) -> VehicleTuningSetup:
 		s.awd_front_split = clampf(float(data["awd_front_split"]), 0.25, 0.65)
 	if data.has("brake_bias_front"):
 		s.brake_bias_front = clampf(float(data["brake_bias_front"]), 0.48, 0.76)
+	if data.has("lsd_lock_ratio"):
+		s.lsd_lock_ratio = clampf(float(data["lsd_lock_ratio"]), 0.20, 0.90)
+	if data.has("steer_angle_scale"):
+		s.steer_angle_scale = clampf(float(data["steer_angle_scale"]), 0.80, 1.25)
+	if data.has("tyre_compound"):
+		s.tyre_compound = StringName(str(data["tyre_compound"]))
 	if data.has("aero_wing_scale"):
 		s.aero_wing_scale = clampf(float(data["aero_wing_scale"]), 0.50, 1.50)
 	if data.has("livery_name"):
@@ -132,6 +159,8 @@ static func from_dict(data: Dictionary) -> VehicleTuningSetup:
 		s.paint_roughness = clampf(float(data["paint_roughness"]), 0.08, 0.85)
 	if data.has("rear_wing_installed"):
 		s.rear_wing_installed = bool(data["rear_wing_installed"])
+	if data.has("mudflaps_installed"):
+		s.mudflaps_installed = bool(data["mudflaps_installed"])
 	if data.has("engine_upgrade_level"):
 		s.engine_upgrade_level = clampi(int(data["engine_upgrade_level"]), 0, 3)
 	if data.has("turbo_upgrade_level"):

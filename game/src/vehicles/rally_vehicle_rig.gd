@@ -640,6 +640,29 @@ func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.5
 	secondary_paint_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(secondary)
 
 
+func apply_wheel_rim_color(rim_color: Color) -> void:
+	var col: Color = PbrMaterialFactory.clamp_pbr_albedo(rim_color)
+	for spindle: Node3D in wheel_spindles:
+		if spindle == null:
+			continue
+		for child: Node in spindle.get_children():
+			var nm: String = String(child.name)
+			if nm.begins_with("RimSpoke_") or nm == "RimHub" or nm == "RimOpenBarrel":
+				var mi: MeshInstance3D = child as MeshInstance3D
+				if mi != null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+					var sm: StandardMaterial3D = mi.mesh.surface_get_material(0) as StandardMaterial3D
+					if sm != null:
+						var dup: StandardMaterial3D = sm.duplicate() as StandardMaterial3D
+						dup.albedo_color = col
+						mi.material_override = dup
+
+
+func set_mudflaps_visible(visible_on: bool) -> void:
+	for mf: Node3D in _mudflap_nodes:
+		if mf != null:
+			mf.visible = visible_on
+
+
 func apply_wear_state(dirt_amount: float, edge_wear_amount: float, dirt_color: Color = Color(0.42, 0.34, 0.24)) -> void:
 	_dirt_wear = clampf(dirt_amount, 0.0, 1.0)
 	_edge_wear = clampf(edge_wear_amount, 0.0, 1.0)

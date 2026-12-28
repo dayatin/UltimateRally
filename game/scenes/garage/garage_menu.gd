@@ -17,6 +17,7 @@ var action_button: Button
 var race_button: Button
 var status_label: Label
 var wing_toggle: CheckButton
+var mudflaps_toggle: CheckButton
 
 var _sliders: Dictionary = {}
 var _slider_values: Dictionary = {}
@@ -390,6 +391,72 @@ func _build_garage_ui() -> void:
 	)
 	right_box.add_child(wing_toggle)
 
+	mudflaps_toggle = CheckButton.new()
+	mudflaps_toggle.text = "Rally Mudflaps"
+	mudflaps_toggle.button_pressed = true
+	mudflaps_toggle.toggled.connect(func(on: bool) -> void:
+		current_tuning.mudflaps_installed = on
+		_refresh_rig_visuals()
+	)
+	right_box.add_child(mudflaps_toggle)
+
+	var whl_hdr: Label = Label.new()
+	whl_hdr.text = "WHEEL FINISH"
+	whl_hdr.add_theme_font_size_override("font_size", 12)
+	whl_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(whl_hdr)
+
+	var whl_row: GridContainer = GridContainer.new()
+	whl_row.columns = 3
+	whl_row.add_theme_constant_override("h_separation", 4)
+	whl_row.add_theme_constant_override("v_separation", 4)
+	for wf: Array in [
+		["Silver", Color(0.84, 0.86, 0.88)],
+		["Gold", Color(0.88, 0.70, 0.20)],
+		["Bronze", Color(0.56, 0.40, 0.24)],
+		["Gunmetal", Color(0.24, 0.26, 0.30)],
+		["White", Color(0.90, 0.91, 0.92)],
+		["Black", Color(0.10, 0.11, 0.13)],
+	]:
+		var w_name: String = str(wf[0])
+		var w_col: Color = wf[1] as Color
+		var wb: Button = Button.new()
+		wb.text = w_name
+		wb.custom_minimum_size = Vector2(96.0, 24.0)
+		wb.add_theme_font_size_override("font_size", 10)
+		wb.add_theme_stylebox_override("normal", _make_button_style(w_col.darkened(0.25), w_col.lightened(0.2), 5))
+		if w_col.get_luminance() > 0.58:
+			wb.add_theme_color_override("font_color", Color(0.10, 0.12, 0.15))
+		wb.pressed.connect(func() -> void: apply_wheel_finish(w_name, w_col))
+		whl_row.add_child(wb)
+	right_box.add_child(whl_row)
+
+	var tyre_hdr: Label = Label.new()
+	tyre_hdr.text = "TYRE COMPOUND"
+	tyre_hdr.add_theme_font_size_override("font_size", 12)
+	tyre_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(tyre_hdr)
+
+	var tyre_row: GridContainer = GridContainer.new()
+	tyre_row.columns = 2
+	tyre_row.add_theme_constant_override("h_separation", 4)
+	tyre_row.add_theme_constant_override("v_separation", 4)
+	for tc: Array in [
+		[&"all_terrain", "All-Terrain"],
+		[&"tarmac_soft", "Tarmac Soft"],
+		[&"gravel_chunk", "Gravel Rally"],
+		[&"snow_stud", "Snow Stud"],
+	]:
+		var tc_id: StringName = tc[0] as StringName
+		var tc_lbl: String = str(tc[1])
+		var tb: Button = Button.new()
+		tb.text = tc_lbl
+		tb.custom_minimum_size = Vector2(148.0, 24.0)
+		tb.add_theme_font_size_override("font_size", 10)
+		tb.pressed.connect(func() -> void: apply_tyre_compound(tc_id, tc_lbl))
+		tyre_row.add_child(tb)
+	right_box.add_child(tyre_row)
+
 	var upg_hdr: Label = Label.new()
 	upg_hdr.text = "PERFORMANCE UPGRADES"
 	upg_hdr.add_theme_font_size_override("font_size", 14)
@@ -429,6 +496,8 @@ func _build_garage_ui() -> void:
 	_add_tuning_slider(right_box, "ride_height_offset_m", "Ride Height", -0.04, 0.06, 0.01)
 	_add_tuning_slider(right_box, "final_drive_scale", "Final Drive", 0.82, 1.22, 0.02)
 	_add_tuning_slider(right_box, "awd_front_split", "AWD Front Split", 0.25, 0.65, 0.05)
+	_add_tuning_slider(right_box, "lsd_lock_ratio", "Diff LSD Lock", 0.20, 0.90, 0.05)
+	_add_tuning_slider(right_box, "steer_angle_scale", "Steering Lock", 0.80, 1.25, 0.05)
 	_add_tuning_slider(right_box, "brake_bias_front", "Brake Bias", 0.48, 0.76, 0.02)
 	_add_tuning_slider(right_box, "aero_wing_scale", "Aero Angle", 0.50, 1.50, 0.05)
 
@@ -525,9 +594,14 @@ func reset_tuning_to_stock() -> void:
 	current_tuning.ride_height_offset_m = stock.ride_height_offset_m
 	current_tuning.final_drive_scale = stock.final_drive_scale
 	current_tuning.awd_front_split = stock.awd_front_split
+	current_tuning.lsd_lock_ratio = stock.lsd_lock_ratio
+	current_tuning.steer_angle_scale = stock.steer_angle_scale
+	current_tuning.tyre_compound = stock.tyre_compound
 	current_tuning.brake_bias_front = stock.brake_bias_front
 	current_tuning.aero_wing_scale = stock.aero_wing_scale
 	current_tuning.rear_wing_installed = stock.rear_wing_installed
+	current_tuning.mudflaps_installed = stock.mudflaps_installed
+	current_tuning.wheel_rim_color = stock.wheel_rim_color
 	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(selected_vehicle_id)
 	_sync_ui_from_state(entry, entry["config"] as VehicleConfig)
 	_refresh_rig_visuals()
@@ -580,6 +654,17 @@ func apply_livery_preset(index: int) -> void:
 	current_tuning.paint_roughness = float(p["roughness"])
 	_refresh_rig_visuals()
 	status_label.text = "Applied livery: %s" % current_tuning.livery_name
+
+
+func apply_wheel_finish(finish_name: String, col: Color) -> void:
+	current_tuning.wheel_rim_color = col
+	_refresh_rig_visuals()
+	status_label.text = "Wheel finish: %s" % finish_name
+
+
+func apply_tyre_compound(compound_id: StringName, label_txt: String) -> void:
+	current_tuning.tyre_compound = compound_id
+	status_label.text = "Tyre compound: %s" % label_txt
 
 
 func save_current_setup() -> bool:
@@ -693,6 +778,8 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 			ub.disabled = profile.credits < cost
 
 	wing_toggle.set_pressed_no_signal(current_tuning.rear_wing_installed)
+	if mudflaps_toggle != null:
+		mudflaps_toggle.set_pressed_no_signal(current_tuning.mudflaps_installed)
 	for prop: Variant in _sliders.keys():
 		var prop_key: String = str(prop)
 		var val: float = float(current_tuning.get(prop_key))

@@ -22,13 +22,20 @@ func test_garage_menu_3d_turntable_livery_and_tuning_persistence() -> String:
 	await _tree.physics_frame
 
 	garage.apply_livery_preset(1) # Nordic Blue
+	garage.apply_wheel_finish("Gold", Color(0.88, 0.70, 0.20))
+	garage.apply_tyre_compound(&"tarmac_soft", "Tarmac Soft")
 	garage.current_tuning.spring_stiffness_scale = 1.20
+	garage.current_tuning.lsd_lock_ratio = 0.75
+	garage.current_tuning.steer_angle_scale = 1.15
 	garage.current_tuning.rear_wing_installed = false
+	garage.current_tuning.mudflaps_installed = false
 	var up_res: Dictionary = garage.buy_upgrade_for_selected("engine_upgrade_level")
 	var specs_updated: bool = garage.car_specs_label.text.contains("ENG:1")
 	garage._refresh_rig_visuals()
 	var saved_ok: bool = garage.save_current_setup()
 	var wing_hidden: bool = not garage.preview_rig.rear_wing.visible
+	var cfg_tuned: VehicleConfig = garage.current_tuning.apply_to_config(VehicleRoster.get_vehicle_by_id(garage.selected_vehicle_id)["config"] as VehicleConfig)
+	var params_applied: bool = is_equal_approx(cfg_tuned.lsd_lock_ratio, 0.75) and cfg_tuned.max_steer_angle_deg > 35.0
 
 	garage.queue_free()
 	await _tree.physics_frame
@@ -42,8 +49,10 @@ func test_garage_menu_3d_turntable_livery_and_tuning_persistence() -> String:
 		if FileAccess.file_exists(test_save + suf):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save + suf))
 
-	if not saved_ok or not wing_hidden or not bool(up_res["ok"]) or not specs_updated:
-		return "Garage save, upgrade, live specs, or wing update failed"
+	if not saved_ok or not wing_hidden or not bool(up_res["ok"]) or not specs_updated or not params_applied:
+		return "Garage save, upgrade, live specs, params, or wing update failed"
 	if persisted_tuning.livery_name != "Nordic Blue" or not is_equal_approx(persisted_tuning.spring_stiffness_scale, 1.20) or persisted_tuning.engine_upgrade_level != 1:
 		return "Garage livery/tuning/upgrade did not persist cleanly (%s, %.2f, eng=%d)" % [persisted_tuning.livery_name, persisted_tuning.spring_stiffness_scale, persisted_tuning.engine_upgrade_level]
+	if not is_equal_approx(persisted_tuning.lsd_lock_ratio, 0.75) or not is_equal_approx(persisted_tuning.steer_angle_scale, 1.15) or persisted_tuning.tyre_compound != &"tarmac_soft" or persisted_tuning.mudflaps_installed:
+		return "New Garage controls (LSD/steer/tyre/mudflaps) did not persist cleanly"
 	return ""
