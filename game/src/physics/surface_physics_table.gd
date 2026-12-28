@@ -1,0 +1,142 @@
+class_name SurfacePhysicsTable
+extends Object
+
+# Per-surface Pacejka & resistance parameters:
+# mu_long, mu_lat, B (stiffness), C (shape), E (curvature), rolling_res, wet_penalty, viscous_drag, hydroplane_sens
+const SURFACE_PARAMS: Dictionary = {
+	RallyEnums.SurfaceType.TARMAC: {
+		"mu_long": 1.18,
+		"mu_lat": 1.15,
+		"b_long": 11.5,
+		"b_lat": 9.5,
+		"c_shape": 1.55,
+		"e_curv": 0.45,
+		"rolling_res": 0.014,
+		"wet_penalty": 0.30,
+		"viscous_drag": 0.0,
+		"hydroplane_sens": 0.14,
+	},
+	RallyEnums.SurfaceType.GRAVEL: {
+		"mu_long": 0.84,
+		"mu_lat": 0.78,
+		"b_long": 6.5,
+		"b_lat": 5.2,
+		"c_shape": 1.32,
+		"e_curv": -0.35,
+		"rolling_res": 0.032,
+		"wet_penalty": 0.16,
+		"viscous_drag": 0.0012,
+		"hydroplane_sens": 0.04,
+	},
+	RallyEnums.SurfaceType.MUD: {
+		"mu_long": 0.62,
+		"mu_lat": 0.56,
+		"b_long": 4.8,
+		"b_lat": 4.0,
+		"c_shape": 1.25,
+		"e_curv": -0.55,
+		"rolling_res": 0.068,
+		"wet_penalty": 0.22,
+		"viscous_drag": 0.0055,
+		"hydroplane_sens": 0.08,
+	},
+	RallyEnums.SurfaceType.SNOW: {
+		"mu_long": 0.54,
+		"mu_lat": 0.50,
+		"b_long": 5.2,
+		"b_lat": 4.2,
+		"c_shape": 1.28,
+		"e_curv": -0.45,
+		"rolling_res": 0.048,
+		"wet_penalty": 0.12,
+		"viscous_drag": 0.0034,
+		"hydroplane_sens": 0.02,
+	},
+	RallyEnums.SurfaceType.ICE: {
+		"mu_long": 0.26,
+		"mu_lat": 0.24,
+		"b_long": 4.0,
+		"b_lat": 3.2,
+		"c_shape": 1.35,
+		"e_curv": 0.20,
+		"rolling_res": 0.012,
+		"wet_penalty": 0.10,
+		"viscous_drag": 0.0,
+		"hydroplane_sens": 0.06,
+	},
+	RallyEnums.SurfaceType.GRASS: {
+		"mu_long": 0.68,
+		"mu_lat": 0.62,
+		"b_long": 5.5,
+		"b_lat": 4.5,
+		"c_shape": 1.30,
+		"e_curv": -0.30,
+		"rolling_res": 0.045,
+		"wet_penalty": 0.25,
+		"viscous_drag": 0.0024,
+		"hydroplane_sens": 0.05,
+	},
+	RallyEnums.SurfaceType.SAND: {
+		"mu_long": 0.66,
+		"mu_lat": 0.60,
+		"b_long": 5.0,
+		"b_lat": 4.1,
+		"c_shape": 1.24,
+		"e_curv": -0.48,
+		"rolling_res": 0.058,
+		"wet_penalty": 0.08,
+		"viscous_drag": 0.0042,
+		"hydroplane_sens": 0.02,
+	},
+	RallyEnums.SurfaceType.VOLCANIC_ASH: {
+		"mu_long": 0.72,
+		"mu_lat": 0.66,
+		"b_long": 5.8,
+		"b_lat": 4.8,
+		"c_shape": 1.28,
+		"e_curv": -0.40,
+		"rolling_res": 0.044,
+		"wet_penalty": 0.20,
+		"viscous_drag": 0.0028,
+		"hydroplane_sens": 0.05,
+	},
+}
+
+
+static func get_params(surface_type: RallyEnums.SurfaceType) -> Dictionary:
+	if SURFACE_PARAMS.has(surface_type):
+		return SURFACE_PARAMS[surface_type] as Dictionary
+	return SURFACE_PARAMS[RallyEnums.SurfaceType.GRAVEL] as Dictionary
+
+
+static func effective_grip(base_mu: float, wetness: float, wet_penalty: float, sample_mult: float) -> float:
+	var wet_factor: float = 1.0 - clampf(wetness, 0.0, 1.0) * clampf(wet_penalty, 0.0, 0.8)
+	return maxf(base_mu * wet_factor * maxf(sample_mult, 0.1), 0.08)
+
+
+static func create_sample(surface_type: RallyEnums.SurfaceType, wetness: float = 0.0) -> SurfaceSample:
+	var params: Dictionary = get_params(surface_type)
+	var sample: SurfaceSample = SurfaceSample.new()
+	sample.surface_type = surface_type
+	sample.wetness = clampf(wetness, 0.0, 1.0)
+	sample.grip_multiplier = 1.0
+	sample.rolling_resistance = float(params["rolling_res"])
+	return sample
+
+
+static func apply_weather_effects(sample: SurfaceSample, weather: WeatherState) -> SurfaceSample:
+	if sample == null or weather == null:
+		return sample
+	sample.wetness = maxf(sample.wetness, clampf(weather.surface_wetness, 0.0, 1.0))
+	var grip_m: float = sample.grip_multiplier
+	# Active snowfall adds slush/powder slip and drag on exposed tarmac/gravel/grass
+	if weather.snow_intensity > 0.15 and sample.surface_type != RallyEnums.SurfaceType.ICE:
+		var snow_t: float = clampf((weather.snow_intensity - 0.15) / 0.85, 0.0, 1.0)
+		grip_m *= lerpf(1.0, 0.80, snow_t)
+		sample.rolling_resistance += 0.012 * snow_t
+	# Heavy dust storm coats roadbed with fine loose grit
+	if weather.dust_intensity > 0.25 and sample.surface_type == RallyEnums.SurfaceType.TARMAC:
+		var dust_t: float = clampf((weather.dust_intensity - 0.25) / 0.75, 0.0, 1.0)
+		grip_m *= lerpf(1.0, 0.88, dust_t)
+	sample.grip_multiplier = clampf(grip_m, 0.25, 1.2)
+	return sample

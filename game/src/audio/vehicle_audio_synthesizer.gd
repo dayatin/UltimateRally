@@ -1,0 +1,244 @@
+class_name VehicleAudioSynthesizer
+extends Node3D
+
+var engine_player: AudioStreamPlayer3D
+var surface_player: AudioStreamPlayer3D
+var ambience_player: AudioStreamPlayer3D
+
+var last_mix: Dictionary = {}
+var _phase_engine: float = 0.0
+var _phase_turbo: float = 0.0
+var _phase_gear: float = 0.0
+var _phase_bov: float = 0.0
+var _phase_wind_lfo: float = 0.0
+var _surf_lp_state: float = 0.0
+var _amb_lp_state: float = 0.0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	AudioBusBootstrap.ensure_buses()
+	_rng.seed = 44100
+	engine_player = _make_generator_player("EngineAudio3D", &"Engine", 22050.0)
+	surface_player = _make_generator_player("SurfaceAudio3D", &"Surface", 22050.0)
+	ambience_player = _make_generator_player("AmbienceAudio3D", &"Ambience", 22050.0)
+
+
+func _ready() -> void:
+	start_playback()
+
+
+func start_playback() -> void:
+	if engine_player != null and not engine_player.playing:
+		engine_player.play()
+	if surface_player != null and not surface_player.playing:
+		surface_player.play()
+	if ambience_player != null and not ambience_player.playing:
+		ambience_player.play()
+
+
+static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState = null) -> Dictionary:
+	var rpm: float = clampf(telemetry.rpm, 800.0, 9000.0)
+	# 4-cylinder firing frequency (2 ignitions per revolution)
+	var engine_hz: float = (rpm / 60.0) * 2.0
+	var engine_gain: float = clampf(0.28 + telemetry.throttle_load * 0.55 + (rpm / 8500.0) * 0.25, 0.1, 1.0)
+
+	var turbo_norm: float = clampf(telemetry.boost_bar / 1.8, 0.0, 1.0)
+	var turbo_hz: float = lerpf(900.0, 3400.0, turbo_norm)
+	var turbo_gain: float = clampf(turbo_norm * 0.45, 0.0, 0.6)
+
+	# Straight-cut sequential rally gearbox whine (scales with speed and lower gear ratio)
+	var abs_gear: int = maxi(absi(telemetry.gear), 1)
+	var gear_speed_norm: float = clampf(telemetry.speed_mps / 45.0, 0.0, 1.0)
+	var gear_whine_hz: float = lerpf(320.0, 1650.0, gear_speed_norm) * (1.25 if telemetry.gear < 0 else (1.12 - float(mini(abs_gear, 6)) * 0.06))
+	var gear_whine_gain: float = clampf(gear_speed_norm * (0.14 + telemetry.throttle_load * 0.16), 0.0, 0.35) if telemetry.gear != 0 else 0.0
+
+	# Lift-off wastegate / blow-off valve flutter when dropping throttle on boost
+	var bov_gain: float = clampf(turbo_norm * 0.55, 0.0, 0.55) if (telemetry.throttle_load < 0.15 and telemetry.boost_bar > 0.30 and rpm > 3200.0) else 0.0
+
+	var max_tarmac_slip: float = 0.0
+	var max_loose_intensity: float = 0.0
+	var speed_norm: float = clampf(telemetry.speed_mps / 40.0, 0.0, 1.0)
+	for wt: WheelTelemetry in telemetry.wheel_states:
+		if not wt.grounded:
+			continue
+		var slip: float = maxf(absf(wt.slip_ratio), absf(sin(wt.slip_angle_rad)))
+		if wt.surface_type == RallyEnums.SurfaceType.TARMAC or wt.surface_type == RallyEnums.SurfaceType.ICE:
+			max_tarmac_slip = maxf(max_tarmac_slip, slip * speed_norm)
+		else:
+			max_loose_intensity = maxf(max_loose_intensity, clampf(speed_norm * 0.55 + slip * 0.65, 0.0, 1.0))
+
+	var rain: float = weather.rain_intensity if weather != null else 0.0
+	var snow: float = weather.snow_intensity if weather != null else 0.0
+	var dust: float = weather.dust_intensity if weather != null else 0.0
+	var wind_speed_mps: float = weather.wind_vector.length() if weather != null else 0.0
+	var wind_norm: float = clampf(wind_speed_mps / 18.0, 0.0, 1.0)
+
+	var rain_patter_gain: float = clampf(rain * 0.85, 0.0, 1.0)
+	var snow_hush_gain: float = clampf(snow * 0.38, 0.0, 0.6)
+	var dust_hiss_gain: float = clampf(dust * 0.72, 0.0, 0.9)
+	var wind_gust_gain: float = clampf(speed_norm * 0.40 + wind_norm * 0.60, 0.02, 1.0)
+	var wind_rain_gain: float = clampf(maxf(wind_gust_gain, maxf(rain_patter_gain, maxf(dust_hiss_gain, snow_hush_gain))), 0.02, 1.0)
+	var impact_gain: float = clampf((telemetry.impact_impulse - 1200.0) / 14000.0, 0.0, 1.0)
+
+	return {
+		"engine_hz": engine_hz,
+		"engine_gain": engine_gain,
+		"turbo_hz": turbo_hz,
+		"turbo_gain": turbo_gain,
+		"gear_whine_hz": gear_whine_hz,
+		"gear_whine_gain": gear_whine_gain,
+		"bov_gain": bov_gain,
+		"skid_gain": clampf(max_tarmac_slip, 0.0, 1.0),
+		"gravel_gain": clampf(max_loose_intensity, 0.0, 1.0),
+		"wind_gust_gain": wind_gust_gain,
+		"rain_patter_gain": rain_patter_gain,
+		"snow_hush_gain": snow_hush_gain,
+		"dust_hiss_gain": dust_hiss_gain,
+		"wind_rain_gain": wind_rain_gain,
+		"impact_gain": impact_gain,
+	}
+
+
+func update_from_telemetry(telemetry: VehicleTelemetry, weather: WeatherState = null) -> Dictionary:
+	last_mix = compute_audio_mix(telemetry, weather)
+
+	engine_player.volume_db = linear_to_db(maxf(float(last_mix["engine_gain"]), 0.001))
+	var surf_gain: float = maxf(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]))
+	surface_player.volume_db = linear_to_db(maxf(surf_gain, 0.001))
+	ambience_player.volume_db = linear_to_db(maxf(float(last_mix["wind_rain_gain"]), 0.001))
+
+	_fill_engine_buffer(
+		float(last_mix["engine_hz"]),
+		float(last_mix["turbo_hz"]),
+		float(last_mix["turbo_gain"]),
+		float(last_mix["gear_whine_hz"]),
+		float(last_mix["gear_whine_gain"]),
+		float(last_mix["bov_gain"]),
+		clampf(telemetry.throttle_load, 0.0, 1.0)
+	)
+	_fill_surface_buffer(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]))
+	_fill_ambience_buffer(
+		float(last_mix["wind_gust_gain"]),
+		float(last_mix["rain_patter_gain"]),
+		float(last_mix["snow_hush_gain"]),
+		float(last_mix["dust_hiss_gain"])
+	)
+	return last_mix
+
+
+func _fill_engine_buffer(
+	engine_hz: float,
+	turbo_hz: float,
+	turbo_gain: float,
+	gear_hz: float = 0.0,
+	gear_gain: float = 0.0,
+	bov_gain: float = 0.0,
+	throttle_load: float = 0.5
+) -> void:
+	if not engine_player.playing:
+		return
+	var pb: AudioStreamGeneratorPlayback = engine_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb == null:
+		return
+	var sr: float = 22050.0
+	var frames: int = mini(pb.get_frames_available(), 512)
+	var drive: float = 1.0 + throttle_load * 0.95
+	for _i: int in range(frames):
+		_phase_engine = fposmod(_phase_engine + engine_hz / sr, 1.0)
+		_phase_turbo = fposmod(_phase_turbo + turbo_hz / sr, 1.0)
+		_phase_gear = fposmod(_phase_gear + gear_hz / sr, 1.0)
+		_phase_bov = fposmod(_phase_bov + 14.0 / sr, 1.0)
+		# Rich rally inline-4/boxer combustion harmonics + sub-octave exhaust rumble
+		var raw_eng: float = (
+			0.22 * sin(_phase_engine * TAU * 0.5)
+			+ 0.48 * sin(_phase_engine * TAU)
+			+ 0.28 * sin(_phase_engine * TAU * 2.0)
+			+ 0.14 * sin(_phase_engine * TAU * 3.0)
+			+ 0.08 * sin(_phase_engine * TAU * 4.0)
+		)
+		# Soft-clipped exhaust saturation driven by throttle load
+		var eng_sat: float = tanh(raw_eng * drive)
+		# Lift-off turbo blow-off valve flutter (stu-tu-tu) + sparse exhaust crackle pops
+		var bov_env: float = maxf(0.0, sin(_phase_bov * TAU))
+		var bov_sig: float = bov_gain * bov_env * 0.32 * sin(_phase_turbo * TAU * 0.85)
+		var pop: float = 0.0
+		if bov_gain > 0.05 and _rng.randf() < 0.0028:
+			pop = _rng.randf_range(-0.65, 0.65) * bov_gain
+		var sig: float = (
+			eng_sat * 0.72
+			+ turbo_gain * 0.24 * sin(_phase_turbo * TAU)
+			+ gear_gain * 0.18 * sin(_phase_gear * TAU)
+			+ bov_sig
+			+ pop
+		)
+		var s: float = clampf(sig * 0.46, -0.95, 0.95)
+		pb.push_frame(Vector2(s, s))
+
+
+func _fill_surface_buffer(skid_gain: float, gravel_gain: float) -> void:
+	if not surface_player.playing:
+		return
+	var pb: AudioStreamGeneratorPlayback = surface_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb == null:
+		return
+	var frames: int = mini(pb.get_frames_available(), 512)
+	for _i: int in range(frames):
+		var raw: float = _rng.randf_range(-1.0, 1.0)
+		# Low-passed rolling earth bed + occasional wheel-well stone ping impulses
+		_surf_lp_state = lerpf(_surf_lp_state, raw, 0.14)
+		var pebble: float = _rng.randf_range(-0.9, 0.9) if (gravel_gain > 0.12 and _rng.randf() < 0.0065) else 0.0
+		var loose_sig: float = (_surf_lp_state * 0.55 + pebble * 0.45) * gravel_gain
+		# High-frequency tarmac/ice slip scrub
+		var scrub_sig: float = (raw - _surf_lp_state) * 0.42 * skid_gain
+		var s: float = clampf((loose_sig + scrub_sig) * 0.45, -0.95, 0.95)
+		pb.push_frame(Vector2(s, s))
+
+
+func _fill_ambience_buffer(wind_gain: float, rain_gain: float, snow_gain: float, dust_gain: float) -> void:
+	if not ambience_player.playing:
+		return
+	var pb: AudioStreamGeneratorPlayback = ambience_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb == null:
+		return
+	var sr: float = 22050.0
+	var frames: int = mini(pb.get_frames_available(), 512)
+	for _i: int in range(frames):
+		_phase_wind_lfo = fposmod(_phase_wind_lfo + 0.35 / sr, 1.0)
+		var raw: float = _rng.randf_range(-1.0, 1.0)
+		# Smooth low-passed wind & snow rush with gentle gust LFO
+		_amb_lp_state = lerpf(_amb_lp_state, raw, 0.06)
+		var gust: float = 0.72 + 0.28 * sin(_phase_wind_lfo * TAU)
+		var wind_sig: float = _amb_lp_state * wind_gain * gust * 0.55
+		var snow_sig: float = _amb_lp_state * snow_gain * 0.35
+		# Crisp high-frequency rain droplet patter & fine dust hiss
+		var drop: float = _rng.randf_range(-0.85, 0.85) if (rain_gain > 0.10 and _rng.randf() < 0.012 * rain_gain) else 0.0
+		var rain_sig: float = ((raw - _amb_lp_state) * 0.30 + drop * 0.50) * rain_gain
+		var dust_sig: float = (raw - _amb_lp_state) * 0.22 * dust_gain
+		var s: float = clampf((wind_sig + snow_sig + rain_sig + dust_sig) * 0.35, -0.95, 0.95)
+		pb.push_frame(Vector2(s, s))
+
+
+func _fill_noise_buffer(player: AudioStreamPlayer3D, gain: float) -> void:
+	if not player.playing:
+		return
+	var pb: AudioStreamGeneratorPlayback = player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb == null:
+		return
+	var frames: int = mini(pb.get_frames_available(), 512)
+	for _i: int in range(frames):
+		var n: float = _rng.randf_range(-1.0, 1.0) * gain * 0.35
+		pb.push_frame(Vector2(n, n))
+
+
+func _make_generator_player(node_name: String, bus_name: StringName, mix_rate: float) -> AudioStreamPlayer3D:
+	var p: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	p.name = node_name
+	p.bus = bus_name
+	p.max_distance = 85.0
+	var gen: AudioStreamGenerator = AudioStreamGenerator.new()
+	gen.mix_rate = mix_rate
+	gen.buffer_length = 0.08
+	p.stream = gen
+	add_child(p)
+	return p

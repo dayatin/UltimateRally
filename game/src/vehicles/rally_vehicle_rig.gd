@@ -1,0 +1,852 @@
+class_name RallyVehicleRig
+extends Node3D
+
+const MAX_STEERING_WHEEL_RAD: float = deg_to_rad(450.0)
+const WIPER_SWEEP_RAD: float = deg_to_rad(78.0)
+
+var config: VehicleConfig = VehicleConfig.new()
+
+var body_root: Node3D
+var paint_material: StandardMaterial3D
+var secondary_paint_material: StandardMaterial3D
+var carbon_material: StandardMaterial3D
+var brake_light_material: StandardMaterial3D
+var reverse_light_material: StandardMaterial3D
+var headlight_lens_material: StandardMaterial3D
+var indicator_left_material: StandardMaterial3D
+var indicator_right_material: StandardMaterial3D
+var rain_fog_light_material: StandardMaterial3D
+var exhaust_flame_material: StandardMaterial3D
+var exhaust_flames: Array[MeshInstance3D] = []
+
+var wheel_pivots: Array[Node3D] = []
+var wheel_spindles: Array[Node3D] = []
+var suspension_arms: Array[Node3D] = []
+var headlights: Array[SpotLight3D] = []
+var steering_wheel: Node3D
+var driver_head: Node3D
+var codriver_head: Node3D
+var handbrake_lever: Node3D
+var dash_shift_material: StandardMaterial3D
+var wiper_left: Node3D
+var wiper_right: Node3D
+var rear_wing: Node3D
+var far_lod_proxy: MeshInstance3D
+var contact_shadow_quad: MeshInstance3D
+var lod_config: LodChainConfig = LodChainConfig.new()
+
+var _lod_micro_nodes: Array[GeometryInstance3D] = []
+var _lod_mid_nodes: Array[GeometryInstance3D] = []
+var _lod_core_nodes: Array[GeometryInstance3D] = []
+var _is_player_rig: bool = true
+var _lod_tier: RallyEnums.QualityTier = RallyEnums.QualityTier.HIGH
+
+var _wheel_spin_angles: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _wiper_phase: float = 0.0
+var _indicator_phase: float = 0.0
+var _engine_vib_phase: float = 0.0
+var _backfire_timer: float = 0.0
+var _prev_throttle: float = 0.0
+var _flicker_phase: float = 0.0
+var _damage_tilt: Vector2 = Vector2.ZERO
+var _dirt_wear: float = 0.0
+var _edge_wear: float = 0.0
+var _base_paint_color: Color = Color(0.84, 0.08, 0.06)
+var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
+var _headlights_enabled: bool = false
+
+
+func _init(vehicle_config: VehicleConfig = null) -> void:
+	config = vehicle_config if vehicle_config != null else VehicleConfig.new()
+	_build_rig()
+	_collect_lod_groups()
+	apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
+
+
+func _build_rig() -> void:
+	paint_material = PbrMaterialFactory.create_vehicle_paint_material(Color(0.80, 0.11, 0.09), 0.62, 0.19, 0.98)
+	secondary_paint_material = PbrMaterialFactory.create_vehicle_paint_material(Color(0.11, 0.13, 0.16), 0.40, 0.26, 0.78)
+	carbon_material = PbrMaterialFactory.create_carbon_fiber_material()
+
+	brake_light_material = StandardMaterial3D.new()
+	brake_light_material.albedo_color = Color(0.55, 0.04, 0.04)
+	brake_light_material.emission_enabled = true
+	brake_light_material.emission = Color(1.0, 0.08, 0.04)
+	brake_light_material.emission_energy_multiplier = 0.35
+
+	reverse_light_material = StandardMaterial3D.new()
+	reverse_light_material.albedo_color = Color(0.75, 0.75, 0.78)
+	reverse_light_material.emission_enabled = true
+	reverse_light_material.emission = Color(1.0, 0.98, 0.92)
+	reverse_light_material.emission_energy_multiplier = 0.0
+
+	headlight_lens_material = StandardMaterial3D.new()
+	headlight_lens_material.albedo_color = Color(0.88, 0.92, 0.96)
+	headlight_lens_material.emission_enabled = true
+	headlight_lens_material.emission = Color(1.0, 0.96, 0.86)
+	headlight_lens_material.emission_energy_multiplier = 0.6
+
+	indicator_left_material = StandardMaterial3D.new()
+	indicator_left_material.albedo_color = Color(0.85, 0.45, 0.05)
+	indicator_left_material.emission_enabled = true
+	indicator_left_material.emission = Color(1.0, 0.56, 0.06)
+	indicator_left_material.emission_energy_multiplier = 0.0
+
+	indicator_right_material = indicator_left_material.duplicate() as StandardMaterial3D
+
+	rain_fog_light_material = StandardMaterial3D.new()
+	rain_fog_light_material.albedo_color = Color(0.65, 0.04, 0.04)
+	rain_fog_light_material.emission_enabled = true
+	rain_fog_light_material.emission = Color(1.0, 0.05, 0.02)
+	rain_fog_light_material.emission_energy_multiplier = 0.0
+
+	var chrome_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.84, 0.86, 0.88), 0.18)
+	var caliper_mat: StandardMaterial3D = PbrMaterialFactory.create_anodized_metal_material(Color(0.86, 0.12, 0.08))
+	var mudflap_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.76, 0.10, 0.08))
+
+	body_root = Node3D.new()
+	body_root.name = "BodyShell"
+	add_child(body_root)
+
+	# 1. Sculpted WRC Rally1 widebody chassis + reflective greenhouse glass (shared cached meshes)
+	var chassis_mi: MeshInstance3D = MeshInstance3D.new()
+	chassis_mi.name = "SculptedChassis"
+	chassis_mi.mesh = RallyCarMeshBuilder.build_sculpted_chassis_mesh()
+	chassis_mi.set_surface_override_material(0, paint_material)
+	body_root.add_child(chassis_mi)
+
+	var glass_mi: MeshInstance3D = MeshInstance3D.new()
+	glass_mi.name = "GreenhouseGlass"
+	glass_mi.mesh = RallyCarMeshBuilder.build_glass_greenhouse_mesh()
+	body_root.add_child(glass_mi)
+
+	# Far-distance low-poly silhouette proxy for distant AI vehicles beyond lod2_end_m
+	far_lod_proxy = MeshInstance3D.new()
+	far_lod_proxy.name = "FarLodProxy"
+	far_lod_proxy.mesh = RallyCarMeshBuilder.build_far_lod_proxy_mesh()
+	far_lod_proxy.set_surface_override_material(0, paint_material)
+	far_lod_proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far_lod_proxy.visible = false
+	body_root.add_child(far_lod_proxy)
+
+	# 2. Carbon aero trim: front splitter, radiator grille, side skirts, roof intake, rear diffuser
+	_add_box(body_root, "FrontSplitter", Vector3(1.88, 0.05, 0.26), Vector3(0.0, -0.10, -2.10), carbon_material)
+	_add_box(body_root, "FrontGrille", Vector3(1.12, 0.19, 0.06), Vector3(0.0, 0.12, -2.135), carbon_material)
+	_add_box(body_root, "HoodVentL", Vector3(0.28, 0.03, 0.36), Vector3(-0.34, 0.53, -1.30), carbon_material)
+	_add_box(body_root, "HoodVentR", Vector3(0.28, 0.03, 0.36), Vector3(0.34, 0.53, -1.30), carbon_material)
+	_add_box(body_root, "RoofAirScoop", Vector3(0.32, 0.08, 0.42), Vector3(0.0, 1.03, 0.08), carbon_material)
+	# Side skirts (trimmed cleanly between front & rear wheel arches so tyres remain fully open)
+	_add_box(body_root, "SideSkirtL", Vector3(0.08, 0.08, 1.72), Vector3(-0.92, -0.10, 0.0), carbon_material)
+	_add_box(body_root, "SideSkirtR", Vector3(0.08, 0.08, 1.72), Vector3(0.92, -0.10, 0.0), carbon_material)
+	_add_box(body_root, "RearDiffuser", Vector3(1.56, 0.16, 0.16), Vector3(0.0, -0.02, 2.04), carbon_material)
+
+	# Racing stripe livery accent along hood & roof
+	_add_box(body_root, "LiveryStripeHood", Vector3(0.24, 0.014, 1.12), Vector3(0.0, 0.56, -1.35), secondary_paint_material)
+	_add_box(body_root, "LiveryStripeRoof", Vector3(0.24, 0.014, 1.10), Vector3(0.0, 1.055, 0.36), secondary_paint_material)
+
+	# Side mirrors
+	for side: float in [-1.0, 1.0]:
+		_add_box(body_root, "Mirror_%s" % ("L" if side < 0.0 else "R"), Vector3(0.18, 0.09, 0.12), Vector3(side * 0.96, 0.62, -0.52), carbon_material)
+
+	# Curved recessed wheel-well liners, underbody skid plate, exhaust tunnel, subframes & rear diff (R01.2.2)
+	var mounts: Array[Vector3] = config.get_wheel_local_positions()
+	RallyCarMeshBuilder.build_underbody_and_arch_liners(body_root, carbon_material, chrome_mat, mounts)
+	for i: int in range(4):
+		var side_sign: float = -1.0 if (i % 2) == 0 else 1.0
+		_add_box(body_root, "Mudflap_%d" % i, Vector3(0.28, 0.24, 0.025), Vector3(side_sign * 0.86, -0.14, mounts[i].z + 0.38), mudflap_mat)
+		RallyCarMeshBuilder.build_coilover_strut(body_root, side_sign, mounts[i].z, chrome_mat)
+
+	# Twin titanium exhaust tips + anti-lag backfire flame cones
+	exhaust_flame_material = StandardMaterial3D.new()
+	exhaust_flame_material.albedo_color = Color(1.0, 0.56, 0.14)
+	exhaust_flame_material.emission_enabled = true
+	exhaust_flame_material.emission = Color(1.0, 0.45, 0.08)
+	exhaust_flame_material.emission_energy_multiplier = 4.8
+	exhaust_flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for ex_side: float in [-0.36, 0.36]:
+		var ex: MeshInstance3D = MeshInstance3D.new()
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.top_radius = 0.048
+		cyl.bottom_radius = 0.048
+		cyl.height = 0.18
+		cyl.material = chrome_mat
+		ex.mesh = cyl
+		ex.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		ex.position = Vector3(ex_side, -0.04, 2.11)
+		body_root.add_child(ex)
+
+		var flame: MeshInstance3D = MeshInstance3D.new()
+		flame.name = "ExhaustFlame_%s" % ("L" if ex_side < 0.0 else "R")
+		var f_cone: CylinderMesh = CylinderMesh.new()
+		f_cone.top_radius = 0.008
+		f_cone.bottom_radius = 0.042
+		f_cone.height = 0.24
+		f_cone.material = exhaust_flame_material
+		flame.mesh = f_cone
+		flame.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		flame.position = Vector3(ex_side, -0.04, 2.26)
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.visible = false
+		body_root.add_child(flame)
+		exhaust_flames.append(flame)
+
+	# 3. Sculpted curved airfoil swan-neck WRC Rear Wing
+	rear_wing = Node3D.new()
+	rear_wing.name = "RearWing"
+	rear_wing.position = Vector3(0.0, 1.00, 1.88)
+	var wing_mi: MeshInstance3D = MeshInstance3D.new()
+	wing_mi.name = "WingAeroMesh"
+	wing_mi.mesh = RallyCarMeshBuilder.build_aero_wing_mesh()
+	wing_mi.set_surface_override_material(0, carbon_material)
+	wing_mi.set_surface_override_material(1, paint_material)
+	rear_wing.add_child(wing_mi)
+	body_root.add_child(rear_wing)
+
+	# 4. Detailed exterior panels, bezels, LED lights, diffuser fins, vortex generators, light pod & trim (R01.1.3)
+	RallyCarMeshBuilder.build_exterior_trim(
+		body_root, paint_material, carbon_material, chrome_mat,
+		brake_light_material, reverse_light_material, headlight_lens_material
+	)
+	RallyCarMeshBuilder.build_panel_seams_and_decals(body_root, chrome_mat)
+	_build_rear_aero_and_fasteners(body_root, rear_wing, carbon_material, chrome_mat, mudflap_mat)
+	_add_box(body_root, "ThirdBrakeLight", Vector3(0.36, 0.036, 0.04), Vector3(0.0, 0.99, 0.97), brake_light_material)
+	_add_box(body_root, "ReverseLight", Vector3(0.24, 0.045, 0.04), Vector3(0.0, 0.43, 2.065), reverse_light_material)
+	# FIA central rear rain/fog light & front/rear amber turn indicators
+	_add_box(body_root, "RainFogLight", Vector3(0.08, 0.075, 0.035), Vector3(0.0, 0.09, 2.09), rain_fog_light_material)
+	_add_box(body_root, "IndicatorRearL", Vector3(0.14, 0.042, 0.035), Vector3(-0.76, 0.43, 2.06), indicator_left_material)
+	_add_box(body_root, "IndicatorRearR", Vector3(0.14, 0.042, 0.035), Vector3(0.76, 0.43, 2.06), indicator_right_material)
+	_add_box(body_root, "IndicatorFrontL", Vector3(0.12, 0.035, 0.035), Vector3(-0.70, 0.24, -2.165), indicator_left_material)
+	_add_box(body_root, "IndicatorFrontR", Vector3(0.12, 0.035, 0.035), Vector3(0.70, 0.24, -2.165), indicator_right_material)
+
+	# 5. Headlights + SpotLight3D beams (seated flush on front bumper curve)
+	for side: float in [-1.0, 1.0]:
+		_add_box(body_root, "HeadlightLens_%s" % ("L" if side < 0.0 else "R"), Vector3(0.28, 0.08, 0.045), Vector3(side * 0.52, 0.24, -2.16), headlight_lens_material)
+		var spot: SpotLight3D = SpotLight3D.new()
+		spot.name = "HeadlightSpot_%s" % ("L" if side < 0.0 else "R")
+		spot.position = Vector3(side * 0.64, 0.42, -2.14)
+		spot.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
+		spot.spot_range = 85.0
+		spot.spot_angle = 38.0
+		spot.spot_attenuation = 1.15
+		spot.light_energy = 0.0
+		spot.light_color = Color(1.0, 0.95, 0.85)
+		body_root.add_child(spot)
+		headlights.append(spot)
+
+	# 6. Interior cockpit (dash, FIA roll cage, bucket seats, animated driver/hands, co-driver, shifter & handbrake — resolves ISS-002)
+	var dash_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.08, 0.09, 0.10))
+	var suit_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.14, 0.16, 0.22))
+	var helmet_mat: StandardMaterial3D = PbrMaterialFactory.create_vehicle_paint_material(Color(0.86, 0.87, 0.88), 0.15, 0.18, 0.90)
+	var visor_mat: StandardMaterial3D = PbrMaterialFactory.create_vehicle_paint_material(Color(0.05, 0.06, 0.08), 0.85, 0.08, 1.0)
+	var glove_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.82, 0.12, 0.10))
+
+	_add_box(body_root, "DashboardCowl", Vector3(1.42, 0.24, 0.38), Vector3(0.0, 0.56, -0.58), dash_mat)
+	dash_shift_material = StandardMaterial3D.new()
+	dash_shift_material.albedo_color = Color(0.12, 0.85, 0.24)
+	dash_shift_material.emission_enabled = true
+	dash_shift_material.emission = Color(0.12, 0.85, 0.24)
+	dash_shift_material.emission_energy_multiplier = 0.8
+	_add_box(body_root, "DashShiftBar", Vector3(0.24, 0.032, 0.03), Vector3(-0.34, 0.70, -0.44), dash_shift_material)
+
+	# FIA Roll cage main hoop & roof crossbar
+	_add_box(body_root, "RollCageRearL", Vector3(0.05, 0.72, 0.05), Vector3(-0.58, 0.62, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageRearR", Vector3(0.05, 0.72, 0.05), Vector3(0.58, 0.62, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageTopBar", Vector3(1.20, 0.05, 0.05), Vector3(0.0, 0.96, 0.42), chrome_mat)
+	_add_box(body_root, "RollCageCross", Vector3(1.16, 0.04, 0.04), Vector3(0.0, 0.58, 0.42), chrome_mat)
+
+	# Twin FIA bucket seats + racing harnesses
+	for side_x: float in [-0.34, 0.34]:
+		var s_tag: String = "Driver" if side_x < 0.0 else "CoDriver"
+		_add_box(body_root, "%sSeatBase" % s_tag, Vector3(0.42, 0.12, 0.46), Vector3(side_x, 0.24, 0.08), dash_mat)
+		_add_box(body_root, "%sSeatBack" % s_tag, Vector3(0.42, 0.62, 0.10), Vector3(side_x, 0.56, 0.28), dash_mat)
+		_add_box(body_root, "%sTorso" % s_tag, Vector3(0.32, 0.38, 0.20), Vector3(side_x, 0.50, 0.14), suit_mat)
+
+	# Animated Driver & Co-Driver helmets
+	driver_head = Node3D.new()
+	driver_head.name = "DriverHead"
+	driver_head.position = Vector3(-0.34, 0.78, 0.12)
+	var d_helm: MeshInstance3D = MeshInstance3D.new()
+	var d_sph: SphereMesh = SphereMesh.new()
+	d_sph.radius = 0.115
+	d_sph.height = 0.24
+	d_sph.material = helmet_mat
+	d_helm.mesh = d_sph
+	driver_head.add_child(d_helm)
+	_add_box(driver_head, "DriverVisor", Vector3(0.16, 0.06, 0.05), Vector3(0.0, 0.01, -0.105), visor_mat)
+	body_root.add_child(driver_head)
+
+	codriver_head = Node3D.new()
+	codriver_head.name = "CoDriverHead"
+	codriver_head.position = Vector3(0.34, 0.78, 0.12)
+	var c_helm: MeshInstance3D = MeshInstance3D.new()
+	var c_sph: SphereMesh = SphereMesh.new()
+	c_sph.radius = 0.115
+	c_sph.height = 0.24
+	c_sph.material = helmet_mat
+	c_helm.mesh = c_sph
+	codriver_head.add_child(c_helm)
+	_add_box(codriver_head, "CoDriverVisor", Vector3(0.16, 0.06, 0.05), Vector3(0.0, 0.01, -0.105), visor_mat)
+	body_root.add_child(codriver_head)
+	_add_box(body_root, "PaceNoteBinder", Vector3(0.22, 0.02, 0.18), Vector3(0.34, 0.42, -0.16), helmet_mat)
+
+	# Sequential shifter & articulated hydraulic handbrake lever
+	_add_box(body_root, "SequentialShifter", Vector3(0.03, 0.28, 0.03), Vector3(-0.06, 0.48, -0.18), chrome_mat)
+	handbrake_lever = Node3D.new()
+	handbrake_lever.name = "HandbrakeLever"
+	handbrake_lever.position = Vector3(0.06, 0.34, -0.16)
+	_add_box(handbrake_lever, "HandbrakeShaft", Vector3(0.028, 0.32, 0.028), Vector3(0.0, 0.16, 0.0), chrome_mat)
+	body_root.add_child(handbrake_lever)
+
+	steering_wheel = Node3D.new()
+	steering_wheel.name = "SteeringWheel"
+	steering_wheel.position = Vector3(-0.34, 0.66, -0.32)
+	var rim: TorusMesh = TorusMesh.new()
+	rim.inner_radius = 0.13
+	rim.outer_radius = 0.165
+	var rim_mi: MeshInstance3D = MeshInstance3D.new()
+	rim_mi.mesh = rim
+	rim_mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	steering_wheel.add_child(rim_mi)
+	# Gloved driver hands mounted to wheel rim so they track steering & countersteer automatically
+	_add_box(steering_wheel, "DriverHandL", Vector3(0.065, 0.085, 0.065), Vector3(-0.145, 0.01, 0.02), glove_mat)
+	_add_box(steering_wheel, "DriverHandR", Vector3(0.065, 0.085, 0.065), Vector3(0.145, 0.01, 0.02), glove_mat)
+	body_root.add_child(steering_wheel)
+
+	# 7. Windshield wipers
+	wiper_left = Node3D.new()
+	wiper_left.name = "WiperLeft"
+	wiper_left.position = Vector3(-0.38, 0.60, -0.74)
+	_add_box(wiper_left, "BladeL", Vector3(0.42, 0.02, 0.025), Vector3(0.21, 0.0, 0.0), carbon_material)
+	body_root.add_child(wiper_left)
+
+	wiper_right = Node3D.new()
+	wiper_right.name = "WiperRight"
+	wiper_right.position = Vector3(0.12, 0.60, -0.74)
+	_add_box(wiper_right, "BladeR", Vector3(0.42, 0.02, 0.025), Vector3(0.21, 0.0, 0.0), carbon_material)
+	body_root.add_child(wiper_right)
+
+	# 8. Articulated treaded rally wheels, 10-spoke rims, brake discs, calipers & suspension arms
+	var tyre_mat: StandardMaterial3D = RallyCarMeshBuilder.create_treaded_tyre_material()
+	var alloy_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.86, 0.86, 0.84), 0.24)
+	for i: int in range(4):
+		var is_left: bool = (i % 2) == 0
+		var pivot: Node3D = Node3D.new()
+		pivot.name = "WheelPivot_%d" % i
+		pivot.position = mounts[i]
+		add_child(pivot)
+		wheel_pivots.append(pivot)
+
+		var spindle: Node3D = Node3D.new()
+		spindle.name = "WheelSpindle_%d" % i
+		pivot.add_child(spindle)
+		wheel_spindles.append(spindle)
+
+		RallyCarMeshBuilder.build_rally_wheel_visuals(
+			spindle, pivot, config.wheel_radius_m, tyre_mat, alloy_mat, chrome_mat, caliper_mat, is_left
+		)
+		# 5 chrome wheel lug nuts rotating with the spindle
+		var lug_side_x: float = -0.118 if is_left else 0.118
+		for ln: int in range(5):
+			var l_ang: float = (TAU / 5.0) * float(ln)
+			_add_box(spindle, "LugNut_%d_%d" % [i, ln], Vector3(0.018, 0.018, 0.018), Vector3(lug_side_x, sin(l_ang) * 0.068, cos(l_ang) * 0.068), chrome_mat)
+
+		var arm: Node3D = Node3D.new()
+		arm.name = "SuspensionArm_%d" % i
+		var side_sign: float = -1.0 if is_left else 1.0
+		arm.position = Vector3(side_sign * 0.28, -0.10, mounts[i].z)
+		_add_box(arm, "ArmBar", Vector3(0.55, 0.045, 0.07), Vector3(side_sign * 0.27, 0.0, 0.0), carbon_material)
+		# Motorsport A-arm rear wishbone leg, sway-bar endlink, and anodized coilover damper/spring
+		var rear_link: MeshInstance3D = _add_box(arm, "RearWishboneLeg", Vector3(0.54, 0.036, 0.055), Vector3(side_sign * 0.26, 0.0, 0.11), carbon_material)
+		rear_link.rotation_degrees.y = side_sign * -18.0
+		_add_box(arm, "SwayEndlink", Vector3(0.022, 0.18, 0.022), Vector3(side_sign * 0.42, 0.09, -0.05), chrome_mat)
+		var coilover_cyl: MeshInstance3D = MeshInstance3D.new()
+		coilover_cyl.name = "CoiloverDamper"
+		var c_mesh: CylinderMesh = CylinderMesh.new()
+		c_mesh.top_radius = 0.026
+		c_mesh.bottom_radius = 0.024
+		c_mesh.height = 0.34
+		c_mesh.radial_segments = 8
+		c_mesh.material = chrome_mat
+		coilover_cyl.mesh = c_mesh
+		coilover_cyl.position = Vector3(side_sign * 0.44, 0.17, 0.0)
+		coilover_cyl.rotation_degrees.z = side_sign * -8.0
+		arm.add_child(coilover_cyl)
+		for sr: int in range(3):
+			_add_box(arm, "CoilSpringRing_%d" % sr, Vector3(0.072, 0.018, 0.072), Vector3(side_sign * 0.435, 0.12 + float(sr) * 0.055, 0.0), caliper_mat)
+		add_child(arm)
+		suspension_arms.append(arm)
+
+	# 9. Cross-platform soft contact shadow under chassis (grounded AO on OpenGL3, mobile, and overcast dusk)
+	contact_shadow_quad = MeshInstance3D.new()
+	contact_shadow_quad.name = "ContactShadowQuad"
+	var cs_quad: QuadMesh = QuadMesh.new()
+	cs_quad.size = Vector2(2.45, 4.90)
+	var cs_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cs_mat.albedo_texture = _get_contact_shadow_texture()
+	cs_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.52)
+	cs_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cs_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cs_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cs_mat.render_priority = -1
+	cs_quad.material = cs_mat
+	contact_shadow_quad.mesh = cs_quad
+	contact_shadow_quad.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	contact_shadow_quad.position = Vector3(0.0, -(config.suspension_rest_length_m * 0.65 + config.wheel_radius_m) + 0.03, 0.0)
+	contact_shadow_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(contact_shadow_quad)
+
+
+func update_from_telemetry(
+	telemetry: VehicleTelemetry,
+	input: InputState,
+	weather: WeatherState,
+	damage: DamageState,
+	headlights_on: bool,
+	delta: float
+) -> void:
+	var dt: float = maxf(delta, 0.0)
+	var mounts: Array[Vector3] = config.get_wheel_local_positions()
+
+	var grounded_wheels: int = 0
+	var avg_drop_m: float = 0.0
+	for i: int in range(mini(telemetry.wheel_states.size(), 4)):
+		var wt: WheelTelemetry = telemetry.wheel_states[i]
+		var comp_m: float = clampf(wt.compression, 0.0, 1.0) * config.suspension_travel_m
+		var drop_m: float = config.suspension_rest_length_m - comp_m
+		avg_drop_m += drop_m
+		if wt.grounded:
+			grounded_wheels += 1
+		var side_sign: float = -1.0 if (i % 2) == 0 else 1.0
+		var camber_rad: float = side_sign * clampf((wt.compression - 0.35) * 0.055, -0.025, 0.055)
+		wheel_pivots[i].position = mounts[i] - Vector3(0.0, drop_m, 0.0)
+		wheel_pivots[i].rotation = Vector3(0.0, wt.steer_angle_rad, camber_rad)
+
+		_wheel_spin_angles[i] = fposmod(_wheel_spin_angles[i] - wt.angular_vel_rad_s * dt, TAU)
+		wheel_spindles[i].rotation = Vector3(_wheel_spin_angles[i], 0.0, 0.0)
+
+		var arm_tilt: float = atan2(-drop_m, 0.55)
+		suspension_arms[i].rotation = Vector3(0.0, 0.0, -side_sign * arm_tilt)
+
+	if contact_shadow_quad != null:
+		var mean_drop: float = avg_drop_m * 0.25
+		contact_shadow_quad.position.y = -(mean_drop + config.wheel_radius_m) + 0.03
+		var cs_mat: StandardMaterial3D = (contact_shadow_quad.mesh as QuadMesh).material as StandardMaterial3D
+		if cs_mat != null:
+			var g_alpha: float = clampf(float(grounded_wheels) / 4.0, 0.0, 1.0)
+			cs_mat.albedo_color.a = lerpf(0.14, 0.58, g_alpha)
+
+	# Secondary damped chassis roll, pitch (brake dive / accel squat), and heave articulation
+	if body_root != null and telemetry.wheel_states.size() >= 4:
+		var c_fl: float = clampf(telemetry.wheel_states[0].compression, 0.0, 1.0)
+		var c_fr: float = clampf(telemetry.wheel_states[1].compression, 0.0, 1.0)
+		var c_rl: float = clampf(telemetry.wheel_states[2].compression, 0.0, 1.0)
+		var c_rr: float = clampf(telemetry.wheel_states[3].compression, 0.0, 1.0)
+		var front_c: float = 0.5 * (c_fl + c_fr)
+		var rear_c: float = 0.5 * (c_rl + c_rr)
+		var left_c: float = 0.5 * (c_fl + c_rl)
+		var right_c: float = 0.5 * (c_fr + c_rr)
+		var target_pitch: float = clampf((rear_c - front_c) * 0.08 + (input.throttle * 0.018 - input.brake * 0.024), -0.055, 0.055)
+		var slip_roll: float = clampf(-telemetry.slip_angle_rad * 0.045, -0.025, 0.025) * clampf(telemetry.speed_mps / 18.0, 0.0, 1.0)
+		var target_roll: float = clampf((left_c - right_c) * 0.11 + slip_roll, -0.068, 0.068)
+		var target_heave: float = clampf(-(front_c + rear_c - 0.8) * 0.03, -0.03, 0.03)
+		var body_blend: float = clampf(dt * 14.0, 0.0, 1.0)
+		var rpm_n: float = clampf((telemetry.rpm - config.idle_rpm) / maxf(config.redline_rpm - config.idle_rpm, 1.0), 0.0, 1.0)
+		_engine_vib_phase = fposmod(_engine_vib_phase + dt * lerpf(16.0, 58.0, rpm_n) * TAU, TAU)
+		var vib_amp: float = lerpf(0.0012, 0.0038, rpm_n) * (0.65 + 0.35 * input.throttle)
+		var vib_y: float = sin(_engine_vib_phase) * vib_amp
+		body_root.rotation.x = lerpf(body_root.rotation.x, target_pitch + _damage_tilt.x, body_blend)
+		body_root.rotation.z = lerpf(body_root.rotation.z, target_roll + _damage_tilt.y, body_blend)
+		body_root.position.y = lerpf(body_root.position.y, target_heave + vib_y, body_blend)
+
+	# Accumulate progressive surface-matched grime, dust, brake dust & edge wear on bodywork
+	if telemetry.speed_mps > 3.0 and dt > 0.0:
+		var has_grounded_wheel: bool = false
+		var dominant_surface: RallyEnums.SurfaceType = RallyEnums.SurfaceType.GRAVEL
+		var dirt_rate: float = 0.0012
+		for wt_d: WheelTelemetry in telemetry.wheel_states:
+			if wt_d.grounded:
+				has_grounded_wheel = true
+				dominant_surface = wt_d.surface_type
+				if wt_d.surface_type == RallyEnums.SurfaceType.MUD:
+					dirt_rate = maxf(dirt_rate, 0.012)
+				elif wt_d.surface_type == RallyEnums.SurfaceType.SAND or wt_d.surface_type == RallyEnums.SurfaceType.VOLCANIC_ASH:
+					dirt_rate = maxf(dirt_rate, 0.009)
+				elif wt_d.surface_type == RallyEnums.SurfaceType.SNOW:
+					dirt_rate = maxf(dirt_rate, 0.007)
+				elif wt_d.surface_type != RallyEnums.SurfaceType.TARMAC:
+					dirt_rate = maxf(dirt_rate, 0.005)
+				elif input.brake > 0.4:
+					dirt_rate = maxf(dirt_rate, 0.0025)
+		if has_grounded_wheel:
+			_dirt_wear = clampf(_dirt_wear + dt * dirt_rate, 0.0, 1.0)
+			var target_tint: Color = PbrMaterialFactory.get_surface_dirt_color(dominant_surface)
+			_dirt_tint = _dirt_tint.lerp(target_tint, clampf(dt * 0.85, 0.0, 1.0))
+			var dmg_f: float = (1.0 - damage.overall_integrity()) if damage != null else 0.0
+			_edge_wear = maxf(_edge_wear, dmg_f)
+			apply_wear_state(_dirt_wear, _edge_wear, _dirt_tint)
+
+	# Exhaust anti-lag backfire flame pulse on high-RPM throttle lift-off
+	if telemetry.rpm > 5000.0 and _prev_throttle > 0.65 and input.throttle < 0.25:
+		_backfire_timer = 0.14
+	_prev_throttle = input.throttle
+	if _backfire_timer > 0.0:
+		_backfire_timer = maxf(_backfire_timer - dt, 0.0)
+	var flame_on: bool = _backfire_timer > 0.01
+	var flame_scale: float = clampf(_backfire_timer / 0.14, 0.2, 1.0)
+	for flame: MeshInstance3D in exhaust_flames:
+		flame.visible = flame_on
+		flame.scale = Vector3(1.0, flame_scale, 1.0)
+
+	# Sync interior steering wheel to actual front wheel knuckle angle (reflects Ackermann + countersteer)
+	var avg_knuckle_rad: float = 0.0
+	if telemetry.wheel_states.size() >= 2:
+		avg_knuckle_rad = 0.5 * (telemetry.wheel_states[0].steer_angle_rad + telemetry.wheel_states[1].steer_angle_rad)
+	var max_steer_rad: float = maxf(deg_to_rad(config.max_steer_angle_deg), 0.1)
+	var steer_norm: float = clampf(-avg_knuckle_rad / max_steer_rad, -1.0, 1.0)
+	if absf(avg_knuckle_rad) < 0.001:
+		steer_norm = clampf(input.steer, -1.0, 1.0)
+	var target_sw_rot: float = -steer_norm * MAX_STEERING_WHEEL_RAD
+	steering_wheel.rotation.z = lerpf(steering_wheel.rotation.z, target_sw_rot, clampf(dt * 18.0, 0.0, 1.0))
+
+	# Animated driver/co-driver head anticipation, brake/accel pitch nod, handbrake lever pull, and dash shift light bar
+	if driver_head != null:
+		var target_yaw: float = -steer_norm * 0.28
+		var target_lean: float = clampf(-telemetry.slip_angle_rad * 0.25, -0.18, 0.18)
+		var target_pitch_nod: float = clampf((input.brake - input.throttle * 0.45) * 0.10, -0.06, 0.12)
+		driver_head.rotation.y = lerpf(driver_head.rotation.y, target_yaw, clampf(dt * 10.0, 0.0, 1.0))
+		driver_head.rotation.z = lerpf(driver_head.rotation.z, target_lean, clampf(dt * 10.0, 0.0, 1.0))
+		driver_head.rotation.x = lerpf(driver_head.rotation.x, target_pitch_nod, clampf(dt * 10.0, 0.0, 1.0))
+	if codriver_head != null:
+		var co_lean: float = clampf(-telemetry.slip_angle_rad * 0.20, -0.14, 0.14)
+		codriver_head.rotation.x = lerpf(codriver_head.rotation.x, -0.16, clampf(dt * 6.0, 0.0, 1.0)) # Looking at pace notes
+		codriver_head.rotation.z = lerpf(codriver_head.rotation.z, co_lean, clampf(dt * 8.0, 0.0, 1.0))
+	if handbrake_lever != null:
+		var target_hb: float = clampf(input.handbrake, 0.0, 1.0) * 0.58
+		handbrake_lever.rotation.x = lerpf(handbrake_lever.rotation.x, target_hb, clampf(dt * 20.0, 0.0, 1.0))
+	if dash_shift_material != null:
+		var rpm_ratio: float = clampf((telemetry.rpm - config.idle_rpm) / maxf(config.redline_rpm - config.idle_rpm, 1.0), 0.0, 1.0)
+		var shift_col: Color = Color(0.12, 0.85, 0.24)
+		if rpm_ratio > 0.86:
+			shift_col = Color(0.95, 0.12, 0.08)
+		elif rpm_ratio > 0.68:
+			shift_col = Color(0.95, 0.68, 0.10)
+		dash_shift_material.albedo_color = shift_col
+		dash_shift_material.emission = shift_col
+		dash_shift_material.emission_energy_multiplier = lerpf(0.6, 2.8, rpm_ratio)
+
+	var precip: float = maxf(weather.rain_intensity, weather.snow_intensity) if weather != null else 0.0
+	if precip > 0.12:
+		var speed_hz: float = lerpf(1.2, 2.8, precip)
+		_wiper_phase = fposmod(_wiper_phase + dt * speed_hz * TAU, TAU)
+		var sweep: float = (0.5 - 0.5 * cos(_wiper_phase)) * WIPER_SWEEP_RAD
+		wiper_left.rotation = Vector3(0.0, 0.0, sweep)
+		wiper_right.rotation = Vector3(0.0, 0.0, sweep)
+	else:
+		wiper_left.rotation.z = move_toward(wiper_left.rotation.z, 0.0, 4.0 * dt)
+		wiper_right.rotation.z = move_toward(wiper_right.rotation.z, 0.0, 4.0 * dt)
+
+	_indicator_phase = fposmod(_indicator_phase + dt * 1.8 * TAU, TAU)
+	var blink_on: bool = sin(_indicator_phase) >= 0.0
+	var emergency_brake: bool = input.brake > 0.85 and telemetry.speed_mps > 12.0
+	brake_light_material.emission_energy_multiplier = (
+		(5.0 if blink_on else 2.2) if emergency_brake
+		else (3.8 if input.brake > 0.08 else 0.35)
+	)
+	reverse_light_material.emission_energy_multiplier = 2.8 if telemetry.gear == -1 else 0.0
+
+	var ind_l_active: bool = emergency_brake or input.steer < -0.55
+	var ind_r_active: bool = emergency_brake or input.steer > 0.55
+	indicator_left_material.emission_energy_multiplier = 3.6 if (ind_l_active and blink_on) else 0.0
+	indicator_right_material.emission_energy_multiplier = 3.6 if (ind_r_active and blink_on) else 0.0
+
+	var need_fog_light: bool = weather != null and (weather.rain_intensity > 0.35 or weather.fog_density_mult > 2.5)
+	rain_fog_light_material.emission_energy_multiplier = 4.2 if need_fog_light else 0.0
+
+	_headlights_enabled = headlights_on
+	var hl_health: float = damage.headlights if damage != null else 1.0
+	var hl_energy: float = (12.0 * hl_health) if (_headlights_enabled and hl_health > 0.15) else 0.0
+	if _headlights_enabled and hl_health > 0.15 and hl_health < 0.65:
+		_flicker_phase = fposmod(_flicker_phase + dt * 19.0 * TAU, TAU)
+		if sin(_flicker_phase) * cos(_flicker_phase * 2.3) > 0.45:
+			hl_energy *= 0.25
+	headlight_lens_material.emission_energy_multiplier = 4.0 if hl_energy > 0.1 else 0.5
+	for spot: SpotLight3D in headlights:
+		spot.light_energy = hl_energy
+
+
+func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.58, roughness: float = 0.20) -> void:
+	_base_paint_color = PbrMaterialFactory.clamp_pbr_albedo(primary)
+	paint_material.albedo_color = _base_paint_color
+	paint_material.metallic = clampf(metallic, 0.0, 1.0)
+	paint_material.roughness = clampf(roughness, 0.08, 0.92)
+	secondary_paint_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(secondary)
+
+
+func apply_wear_state(dirt_amount: float, edge_wear_amount: float, dirt_color: Color = Color(0.42, 0.34, 0.24)) -> void:
+	_dirt_wear = clampf(dirt_amount, 0.0, 1.0)
+	_edge_wear = clampf(edge_wear_amount, 0.0, 1.0)
+	_dirt_tint = dirt_color
+	if paint_material == null:
+		return
+	var wear_f: float = clampf(maxf(_edge_wear, _dirt_wear * 0.65), 0.0, 1.0)
+	paint_material.clearcoat = lerpf(0.98, 0.40, wear_f)
+	paint_material.clearcoat_roughness = lerpf(0.04, 0.48, wear_f)
+	paint_material.roughness = clampf(lerpf(0.22, 0.72, wear_f), 0.15, 0.85)
+	paint_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(
+		_base_paint_color.lerp(_dirt_tint, _dirt_wear * 0.38).lerp(Color(0.32, 0.19, 0.14), _edge_wear * 0.22)
+	)
+	if wear_f > 0.08:
+		paint_material.detail_enabled = true
+		paint_material.detail_albedo = PbrMaterialFactory.get_edge_wear_grime_texture()
+		paint_material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		paint_material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+	else:
+		paint_material.detail_enabled = false
+
+
+func get_dirt_wear() -> float:
+	return _dirt_wear
+
+
+func get_edge_wear() -> float:
+	return _edge_wear
+
+
+func set_damage_tilt(pitch_rad: float, roll_rad: float) -> void:
+	_damage_tilt = Vector2(clampf(pitch_rad, -0.06, 0.06), clampf(roll_rad, -0.06, 0.06))
+
+
+func reset_wear() -> void:
+	_dirt_wear = 0.0
+	_edge_wear = 0.0
+	_dirt_tint = Color(0.42, 0.34, 0.24)
+	_damage_tilt = Vector2.ZERO
+	if paint_material != null:
+		paint_material.albedo_color = _base_paint_color
+		paint_material.roughness = 0.22
+		paint_material.clearcoat = 0.98
+		paint_material.clearcoat_roughness = 0.04
+		paint_material.detail_enabled = false
+
+
+func _collect_lod_groups() -> void:
+	_lod_micro_nodes.clear()
+	_lod_mid_nodes.clear()
+	_lod_core_nodes.clear()
+	_classify_lod_subtree(self)
+
+
+func _classify_lod_subtree(node: Node) -> void:
+	if node == far_lod_proxy or node == contact_shadow_quad:
+		return
+	var gi: GeometryInstance3D = node as GeometryInstance3D
+	if gi != null:
+		var nm: String = String(node.name)
+		var parent_nm: String = String(node.get_parent().name) if node.get_parent() != null else ""
+		if (
+			parent_nm == "PanelSeamsAndDecals"
+			or parent_nm == "WiperLeft"
+			or parent_nm == "WiperRight"
+			or nm.begins_with("RimSpoke_")
+			or nm.begins_with("LugNut_")
+			or nm.begins_with("Coilover")
+			or nm.begins_with("CoilSpringRing_")
+			or nm.begins_with("FlareRivet_")
+			or nm.begins_with("RearLouver_")
+			or nm.begins_with("MudflapBar_")
+			or nm == "SwayEndlink"
+			or nm == "RearHatchSeam"
+			or nm == "RearTowStrap"
+			or nm == "BrakeRotorHat"
+			or nm == "RoofAntenna"
+			or nm.begins_with("Mirror_")
+		):
+			_lod_micro_nodes.append(gi)
+		elif (
+			parent_nm == "ExteriorTrim"
+			or parent_nm == "UnderbodyAndLiners"
+			or parent_nm == "SteeringWheel"
+			or nm == "BrakeDisc"
+			or nm == "BrakeCaliper"
+			or nm.begins_with("Mudflap_")
+			or nm.begins_with("DiffuserFin_")
+			or nm.begins_with("WingCenterMount")
+			or nm == "WingGurneyFlap"
+			or nm == "RearWishboneLeg"
+			or nm.begins_with("SideSkirt")
+			or nm.begins_with("HoodVent")
+			or nm == "FrontSplitter"
+			or nm == "FrontGrille"
+			or nm == "RoofAirScoop"
+			or nm == "RearDiffuser"
+		):
+			_lod_mid_nodes.append(gi)
+		else:
+			_lod_core_nodes.append(gi)
+	for child: Node in node.get_children():
+		_classify_lod_subtree(child)
+
+
+func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = false) -> void:
+	_lod_tier = tier
+	_is_player_rig = is_player
+	lod_config = LodChainConfig.new().scaled_for_tier(tier)
+
+	if is_player:
+		for g_list: Array[GeometryInstance3D] in [_lod_micro_nodes, _lod_mid_nodes, _lod_core_nodes]:
+			var s_mode: GeometryInstance3D.ShadowCastingSetting = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if g_list == _lod_micro_nodes
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			)
+			for gi: GeometryInstance3D in g_list:
+				gi.visibility_range_begin = 0.0
+				gi.visibility_range_end = 0.0
+				gi.visibility_range_begin_margin = 0.0
+				gi.visibility_range_end_margin = 0.0
+				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+				gi.cast_shadow = s_mode
+		if far_lod_proxy != null:
+			far_lod_proxy.visible = false
+		return
+
+	var mid_shadow: GeometryInstance3D.ShadowCastingSetting = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if tier == RallyEnums.QualityTier.LOW or tier == RallyEnums.QualityTier.MEDIUM
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	)
+	_apply_vis_range(_lod_micro_nodes, 0.0, lod_config.lod0_end_m, lod_config.fade_margin_m, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_apply_vis_range(_lod_mid_nodes, 0.0, lod_config.lod1_end_m, lod_config.fade_margin_m, mid_shadow)
+	_apply_vis_range(_lod_core_nodes, 0.0, lod_config.lod2_end_m, lod_config.fade_margin_m, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+	if far_lod_proxy != null:
+		far_lod_proxy.visible = true
+		far_lod_proxy.visibility_range_begin = lod_config.lod2_end_m
+		far_lod_proxy.visibility_range_end = lod_config.lod3_end_m
+		far_lod_proxy.visibility_range_begin_margin = lod_config.fade_margin_m
+		far_lod_proxy.visibility_range_end_margin = lod_config.fade_margin_m
+		far_lod_proxy.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		far_lod_proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _apply_vis_range(
+	nodes: Array[GeometryInstance3D],
+	range_begin: float,
+	range_end: float,
+	margin: float,
+	shadow_mode: GeometryInstance3D.ShadowCastingSetting
+) -> void:
+	for gi: GeometryInstance3D in nodes:
+		gi.visibility_range_begin = range_begin
+		gi.visibility_range_end = range_end
+		gi.visibility_range_begin_margin = margin if range_begin > 0.0 else 0.0
+		gi.visibility_range_end_margin = margin
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		gi.cast_shadow = shadow_mode
+
+
+func get_lod_stats() -> Dictionary:
+	return {
+		"is_player": _is_player_rig,
+		"tier": int(_lod_tier),
+		"micro_nodes": _lod_micro_nodes.size(),
+		"mid_nodes": _lod_mid_nodes.size(),
+		"core_nodes": _lod_core_nodes.size(),
+		"lod0_end_m": lod_config.lod0_end_m,
+		"lod1_end_m": lod_config.lod1_end_m,
+		"lod2_end_m": lod_config.lod2_end_m,
+		"lod3_end_m": lod_config.lod3_end_m,
+		"mesh_cache": RallyCarMeshBuilder.get_cache_stats(),
+	}
+
+
+static func _get_contact_shadow_texture() -> Texture2D:
+	var key: String = "__car_contact_shadow_v2"
+	if PbrMaterialFactory._tex_cache.has(key):
+		return PbrMaterialFactory._tex_cache[key] as Texture2D
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var tyre_uvs: Array[Vector2] = [
+		Vector2(-0.62, -0.56),
+		Vector2( 0.62, -0.56),
+		Vector2(-0.62,  0.56),
+		Vector2( 0.62,  0.56),
+	]
+	for py: int in range(sz):
+		var v: float = (float(py) + 0.5) / float(sz) * 2.0 - 1.0
+		for px: int in range(sz):
+			var u: float = (float(px) + 0.5) / float(sz) * 2.0 - 1.0
+			# Soft diffused underbody occlusion matching WRC car footprint
+			var dx: float = maxf(absf(u) - 0.36, 0.0) / 0.64
+			var dy: float = maxf(absf(v) - 0.42, 0.0) / 0.58
+			var d: float = sqrt(dx * dx + dy * dy)
+			var body_a: float = clampf(1.0 - d, 0.0, 1.0)
+			var alpha: float = body_a * body_a * 0.88
+			# Sharp dark tyre contact-patch AO lobes anchoring all four wheels to the road
+			for t_uv: Vector2 in tyre_uvs:
+				var tu: float = (u - t_uv.x) / 0.22
+				var tv: float = (v - t_uv.y) / 0.24
+				var td: float = tu * tu + tv * tv
+				if td < 1.0:
+					var ta: float = (1.0 - td)
+					alpha = maxf(alpha, ta * ta * 0.98)
+			img.set_pixel(px, py, Color(0.0, 0.0, 0.0, clampf(alpha, 0.0, 1.0)))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	PbrMaterialFactory._tex_cache[key] = tex
+	return tex
+
+
+static func _build_rear_aero_and_fasteners(
+	parent: Node3D,
+	wing_node: Node3D,
+	carbon_mat: Material,
+	metal_mat: Material,
+	accent_mat: Material
+) -> void:
+	# 6 vertical carbon diffuser strakes visible from chase camera
+	var fin_xs: Array[float] = [-0.58, -0.36, -0.14, 0.14, 0.36, 0.58]
+	for fi: int in range(fin_xs.size()):
+		var fx: float = fin_xs[fi]
+		var fin: MeshInstance3D = _add_box(parent, "DiffuserFin_%d" % fi, Vector3(0.018, 0.14, 0.18), Vector3(fx, -0.025, 2.09), carbon_mat)
+		fin.rotation_degrees.x = -10.0
+
+	# Upper trailing-edge Gurney flap & metal stanchion mounts on rear wing
+	if wing_node != null:
+		_add_box(wing_node, "WingGurneyFlap", Vector3(1.52, 0.036, 0.024), Vector3(0.0, 0.085, 0.24), carbon_mat)
+		_add_box(wing_node, "WingCenterMountL", Vector3(0.028, 0.24, 0.08), Vector3(-0.32, -0.11, 0.04), metal_mat)
+		_add_box(wing_node, "WingCenterMountR", Vector3(0.028, 0.24, 0.08), Vector3(0.32, -0.11, 0.04), metal_mat)
+
+	# Rear bumper aero louver vents & widebody arch fastener rivets (L/R)
+	for side: float in [-1.0, 1.0]:
+		var tag: String = "L" if side < 0.0 else "R"
+		for lv: int in range(3):
+			var slat: MeshInstance3D = _add_box(
+				parent,
+				"RearLouver_%s_%d" % [tag, lv],
+				Vector3(0.14, 0.018, 0.035),
+				Vector3(side * 0.72, 0.18 + float(lv) * 0.045, 2.055),
+				carbon_mat
+			)
+			slat.rotation_degrees.z = side * -6.0
+		_add_box(parent, "MudflapBar_%s" % tag, Vector3(0.28, 0.022, 0.034), Vector3(side * 0.86, -0.055, 1.66), metal_mat)
+		for ri: int in range(5):
+			var ang: float = lerpf(0.35, 2.79, float(ri) / 4.0)
+			var rz: float = RallyCarMeshBuilder.REAR_AXLE_Z + cos(ang) * 0.45
+			var ry: float = 0.02 + sin(ang) * 0.42
+			_add_box(parent, "FlareRivet_%s_%d" % [tag, ri], Vector3(0.018, 0.018, 0.018), Vector3(side * 0.995, ry, rz), metal_mat)
+
+	# Recessed rear hatch seam & motorsport tow strap loop
+	_add_box(parent, "RearHatchSeam", Vector3(1.18, 0.012, 0.022), Vector3(0.0, 0.56, 1.98), carbon_mat)
+	_add_box(parent, "RearTowStrap", Vector3(0.055, 0.095, 0.02), Vector3(0.34, 0.02, 2.13), accent_mat)
+
+
+static func _add_box(parent: Node3D, node_name: String, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	box.material = mat
+	mi.mesh = box
+	mi.position = pos
+	parent.add_child(mi)
+	return mi

@@ -1,0 +1,446 @@
+extends RefCounted
+
+var _tree: SceneTree
+
+
+func set_scene_tree(tree: SceneTree) -> void:
+	_tree = tree
+
+
+func test_main_menu_and_touch_overlay_and_hud() -> String:
+	var menu_packed: PackedScene = load("res://scenes/main_menu/main_menu.tscn") as PackedScene
+	if menu_packed == null:
+		return "Failed to load main_menu.tscn"
+	var menu: Control = menu_packed.instantiate() as Control
+	_tree.root.add_child(menu)
+	await _tree.physics_frame
+	var has_title_credits: bool = menu.credits_label != null and not menu.credits_label.text.is_empty()
+	var grid: GridContainer = menu.find_child("MenuButtonGrid", true, false) as GridContainer
+	var has_grid: bool = grid != null and grid.columns == 3 and grid.get_child_count() == 6
+	menu.queue_free()
+	await _tree.physics_frame
+
+	var touch: TouchControlsOverlay = TouchControlsOverlay.new()
+	touch.set_virtual_state(false, true, true, false, false)
+	var polled: InputState = RallyInput.poll_input(0.0, 0.016)
+	touch.set_virtual_state(false, false, false, false, false)
+	touch.free()
+
+	if not has_title_credits or not has_grid:
+		return "MainMenu failed layout/credits check (credits=%s, grid=%s)" % [str(has_title_credits), str(has_grid)]
+	if polled.steer <= 0.5 or polled.throttle <= 0.5:
+		return "TouchControlsOverlay failed to inject steer/throttle into RallyInput"
+	return ""
+
+
+func test_hud_speedometer_rpm_gear_and_shift_light() -> String:
+	var hud: RallyHud = RallyHud.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 35.0 # 126 km/h
+	tel.rpm = 7200.0 # Above 6800 redline
+	tel.gear = 4
+	tel.boost_bar = 1.45
+	tel.wheel_states[0].slip_ratio = 0.32
+	tel.wheel_states[2].slip_ratio = 0.35
+	var dmg: DamageState = DamageState.new()
+	hud.update_telemetry(tel, null, dmg, 2, 4)
+
+	var ok_vals: bool = (
+		hud.tachometer.speed_kmh == 126
+		and hud.tachometer.gear == 4
+		and is_equal_approx(hud.tachometer.boost_bar, 1.45)
+		and hud.tachometer.shift_light_on
+		and hud.tachometer.abs_active
+		and hud.tachometer.tc_active
+		and hud.speed_label.text == "126 km/h"
+		and hud.gear_label.text == "GEAR 4"
+	)
+	hud.free()
+	if not ok_vals:
+		return "HUD/TachometerDial failed to bind telemetry, shift light, or ABS/TC badges"
+	return ""
+
+
+func test_hud_race_timing_modes_penalties_and_sectors() -> String:
+	var hud: RallyHud = RallyHud.new()
+	var ctrl: RaceModeController = RaceModeController.new()
+	ctrl.configure_race(RaceModeController.RaceMode.TIME_TRIAL, 3000.0, &"tt_hud")
+	ctrl.start_countdown()
+	ctrl.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 3.1)
+	ctrl.step_race(1050.0, Vector3(0.0, 0.0, -1050.0), 0.0, 0.0, 28.0, 32.5)
+	ctrl.add_time_penalty(2.5)
+	hud.update_telemetry(null, ctrl, null, 1, 4)
+
+	var ok_tt: bool = (
+		hud.timer_label.text.contains("(+2.5s)")
+		and hud.sector_label.visible
+		and hud.sector_label.text.contains("CP 1")
+		and hud.distance_label.text == "1.05 km"
+	)
+
+	ctrl.configure_race(RaceModeController.RaceMode.DRIFT_ATTACK, 2000.0, &"drift_hud")
+	ctrl.start_countdown()
+	ctrl.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 3.1)
+	ctrl.step_race(300.0, Vector3(0.0, 0.0, -300.0), 0.0, 0.5, 22.0, 2.0)
+	hud.update_telemetry(null, ctrl, null, 1, 1)
+	var ok_drift: bool = hud.position_label.text.begins_with("DRIFT ")
+
+	ctrl.free()
+	hud.free()
+	if not ok_tt or not ok_drift:
+		return "HUD mode/penalty/sector binding failed (tt=%s, drift=%s)" % [str(ok_tt), str(ok_drift)]
+	return ""
+
+
+func test_minimap_danger_markers_and_pacenote_severity_colors() -> String:
+	var spline: RoadSplineGenerator = RoadSplineGenerator.new(2026)
+	var hud: RallyHud = RallyHud.new()
+	var s: SplineSample = spline.sample_at_distance(200.0)
+	hud.update_minimap(spline, 200.0, s.position, s.forward, [])
+
+	var note: PaceNoteEvent = PaceNoteEvent.new()
+	note.severity = 2
+	hud.show_pace_note("HARD LEFT 2", note)
+
+	var ok_map: bool = hud.minimap.get_track_point_count() >= 18 and not hud.minimap.get_surface_label().is_empty()
+	var ok_note: bool = hud.pacenote_panel.visible and hud.pacenote_label.text == "HARD LEFT 2"
+	hud.show_pace_note("")
+	var ok_clear: bool = not hud.pacenote_panel.visible
+	hud.free()
+
+	if not ok_map or not ok_note or not ok_clear:
+		return "Minimap/pace-note validation failed (map=%s, note=%s, clear=%s)" % [str(ok_map), str(ok_note), str(ok_clear)]
+	return ""
+
+
+func test_pause_overlay_graphics_audio_and_control_settings() -> String:
+	var overlay: PauseSettingsOverlay = PauseSettingsOverlay.new()
+	_tree.root.add_child(overlay)
+	await _tree.physics_frame
+
+	var seen_vol: Array[float] = []
+	var seen_sens: Array[float] = []
+	overlay.master_volume_changed.connect(func(v: float) -> void: seen_vol.append(v))
+	overlay.steer_sensitivity_changed.connect(func(s: float) -> void: seen_sens.append(s))
+
+	overlay.master_volume_slider.value = 0.65
+	overlay.steer_sens_slider.value = 1.25
+	await _tree.physics_frame
+
+	var ok_gfx: bool = overlay.quality_option != null and overlay.quality_option.item_count == 4
+	var ok_audio: bool = seen_vol.size() >= 1 and is_equal_approx(seen_vol[seen_vol.size() - 1], 0.65)
+	var ok_ctrl: bool = seen_sens.size() >= 1 and is_equal_approx(seen_sens[seen_sens.size() - 1], 1.25)
+	overlay.queue_free()
+	await _tree.physics_frame
+
+	if not ok_gfx or not ok_audio or not ok_ctrl:
+		return "Pause settings check failed (gfx=%s, audio=%s, ctrl=%s)" % [str(ok_gfx), str(ok_audio), str(ok_ctrl)]
+	return ""
+
+
+func test_responsive_landscape_hud_layouts() -> String:
+	var hud: RallyHud = RallyHud.new()
+	var sizes: Array[Vector2] = [
+		Vector2(1024.0, 768.0), # Tablet 4:3
+		Vector2(1280.0, 720.0), # HD 16:9
+		Vector2(2400.0, 1080.0), # Ultra-wide phone 20:9
+		Vector2(3840.0, 2160.0), # 4K desktop
+	]
+	for sz: Vector2 in sizes:
+		hud.apply_responsive_layout(sz)
+		var map_w: float = hud.minimap.offset_right - hud.minimap.offset_left
+		var tacho_w: float = hud.tachometer.offset_right - hud.tachometer.offset_left
+		var aspect: float = sz.x / sz.y
+		if map_w < 120.0 or tacho_w < 160.0:
+			hud.free()
+			return "HUD collapsed on %s (map=%.0f, tacho=%.0f)" % [str(sz), map_w, tacho_w]
+		if map_w + tacho_w + 80.0 > sz.x:
+			hud.free()
+			return "HUD bottom elements overlap on %s" % str(sz)
+		if aspect > 2.0 and hud.minimap.offset_left < 40.0:
+			hud.free()
+			return "Ultra-wide safe margin missing on %s" % str(sz)
+	hud.free()
+	return ""
+
+
+func test_hud_accessibility_high_contrast_and_scaling() -> String:
+	var hud: RallyHud = RallyHud.new()
+	hud.apply_accessibility(1.25, true)
+	var ok_scale: bool = is_equal_approx(hud.hud_scale, 1.25) and is_equal_approx(hud.tachometer.scale.x, 1.25) and is_equal_approx(hud.minimap.scale.x, 1.25)
+	var ok_hc: bool = hud.high_contrast_mode and hud.tachometer.high_contrast
+	hud.apply_accessibility(2.5, false) # Must clamp to 1.35
+	var ok_clamp: bool = is_equal_approx(hud.hud_scale, 1.35) and not hud.high_contrast_mode
+	hud.free()
+	if not ok_scale or not ok_hc or not ok_clamp:
+		return "Accessibility scaling/contrast check failed (scale=%s, hc=%s, clamp=%s)" % [str(ok_scale), str(ok_hc), str(ok_clamp)]
+	return ""
+
+
+func test_full_end_to_end_rally_stage_scene_runs_cleanly() -> String:
+	var stage_packed: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	if stage_packed == null:
+		return "Failed to load rally_stage.tscn"
+	var stage: Node3D = stage_packed.instantiate() as Node3D
+	_tree.root.add_child(stage)
+
+	for _i: int in range(20):
+		await _tree.physics_frame
+
+	var ok_car: bool = stage.player_vehicle != null and not is_nan(stage.player_vehicle.global_position.y) and stage.player_vehicle.continuous_cd
+	var ok_hud: bool = stage.hud != null and stage.hud.speed_label != null and stage.hud.tachometer != null and stage.hud.minimap != null
+	var ok_chunks: bool = stage.streamer != null and int(stage.streamer.get_metrics()["active_chunks"]) > 0
+	var ok_ai: bool = stage.ai_vehicles.size() == 3 and stage.ai_coordinator != null
+	stage.player_vehicle.set_damage_modifiers(stage.damage_ctrl.compute_mechanical_modifiers())
+	var ok_dmg: bool = stage.player_vehicle.damage_modifiers.has("engine_power_mult")
+
+	# R00.2.1: Verify high-drop landing containment AND below-terrain safety recovery
+	stage.player_vehicle.global_position += Vector3(0.0, 3.5, 0.0)
+	var min_y_drop: float = 999.0
+	for _d: int in range(140):
+		await _tree.physics_frame
+		min_y_drop = minf(min_y_drop, stage.player_vehicle.global_position.y)
+	var ok_drop: bool = min_y_drop > -0.5
+
+	stage.player_vehicle.global_position = Vector3(stage.player_vehicle.global_position.x, -25.0, stage.player_vehicle.global_position.z)
+	await _tree.physics_frame
+	var ok_recovery: bool = stage.player_vehicle.global_position.y > -1.0
+
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+
+	# Also verify career_menu.tscn instantiates with all 10 championship events
+	var career_packed: PackedScene = load("res://scenes/career/career_menu.tscn") as PackedScene
+	var ok_career: bool = false
+	if career_packed != null:
+		var cm: Control = career_packed.instantiate() as Control
+		_tree.root.add_child(cm)
+		await _tree.physics_frame
+		ok_career = cm.event_buttons.size() == 10
+		cm.queue_free()
+		await _tree.physics_frame
+
+	if not ok_car or not ok_hud or not ok_chunks or not ok_ai or not ok_dmg or not ok_career or not ok_drop or not ok_recovery:
+		return "Full rally_stage failed end-to-end check (car=%s, hud=%s, chunks=%s, ai=%s, dmg=%s, career=%s, drop=%.2f, rec=%s)" % [
+			str(ok_car), str(ok_hud), str(ok_chunks), str(ok_ai), str(ok_dmg), str(ok_career), min_y_drop, str(ok_recovery)
+		]
+	return ""
+
+
+func test_multi_chunk_driving_and_collision_alignment() -> String:
+	var stage_packed: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	if stage_packed == null:
+		return "Failed to load rally_stage.tscn"
+	var stage: Node3D = stage_packed.instantiate() as Node3D
+	_tree.root.add_child(stage)
+	stage.race_ctrl.state = RallyEnums.RaceState.RACING
+	stage.player_vehicle.use_rally_input_autoload = false
+	# Use AWD Rally1 config to cross the 100m chunk seam rapidly
+	stage.player_vehicle.config = VehicleRoster.get_vehicle_by_id(&"rally_awd_wrc")["config"] as VehicleConfig
+	stage.player_vehicle._initialize_vehicle()
+
+	# 1. Raycast verify terrain collision alignment at chunk seams (10m, 50m, 100m, 150m, 200m)
+	await _tree.physics_frame
+	var space: PhysicsDirectSpaceState3D = stage.get_world_3d().direct_space_state
+	var car_rids: Array[RID] = [stage.player_vehicle.get_rid()]
+	for av: RallyVehicleBody in stage.ai_vehicles:
+		car_rids.append(av.get_rid())
+	for check_d: float in [10.0, 50.0, 100.0, 150.0, 200.0]:
+		var sp: SplineSample = stage.streamer.spline.sample_at_distance(check_d)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			sp.position + Vector3(0.0, 10.0, 0.0),
+			sp.position - Vector3(0.0, 10.0, 0.0),
+			1,
+			car_rids
+		)
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Missing terrain collision ray hit at spline dist=%.1fm" % check_d
+		var err_y: float = absf((hit["position"] as Vector3).y - (sp.position.y + 0.03))
+		if err_y > 0.15:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Terrain collision misaligned with road spline at %.1fm (err=%.3fm)" % [check_d, err_y]
+
+	# 1b. Raycast verify outer ridged hillside collision matches mesh vertex positions at 100m chunk seam
+	var seam_chunk: TerrainChunkData = stage.streamer.terrain_builder.build_chunk(1, stage.streamer.spline)
+	for lat_idx: int in [1, 3, 21]:
+		var target_v: Vector3 = seam_chunk.vertices[lat_idx]
+		var q_hill: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			target_v + Vector3(0.0, 40.0, 0.0),
+			target_v - Vector3(0.0, 40.0, 0.0),
+			1,
+			car_rids
+		)
+		var h_hill: Dictionary = space.intersect_ray(q_hill)
+		if h_hill.is_empty():
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Missing outer hillside collision at chunk seam col=%d" % lat_idx
+		var hill_err: float = absf((h_hill["position"] as Vector3).y - target_v.y)
+		if hill_err > 0.25:
+			var sp_s: SplineSample = stage.streamer.spline.sample_at_distance(100.0)
+			var col_name: String = str(h_hill["collider"].get_parent().name) if h_hill["collider"].get_parent() != null else "?"
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Outer hillside collision mismatch at col=%d (err=%.3fm, target=%s, hit=%s, hit_node=%s, curv=%.4f)" % [
+				lat_idx, hill_err, str(target_v), str(h_hill["position"]), col_name, sp_s.curvature
+			]
+
+	# 2. Drive across the 100m chunk 0 -> chunk 1 boundary and verify zero fall-throughs
+	var min_rel_y: float = 999.0
+	var max_dist: float = 0.0
+	for _t: int in range(960):
+		var pv: RallyVehicleBody = stage.player_vehicle
+		var proj_d: float = stage.streamer.spline.project_position_to_distance(pv.global_position, stage.streamer.current_distance_m, 60.0)
+		var sp_now: SplineSample = stage.streamer.spline.sample_at_distance(proj_d)
+		var sp_ahead: SplineSample = stage.streamer.spline.sample_at_distance(proj_d + 18.0)
+		var to_t: Vector3 = (sp_ahead.position - pv.global_position).normalized()
+		var inp: InputState = InputState.new()
+		inp.throttle = 1.0 if pv.telemetry.speed_mps < 32.0 else 0.3
+		inp.steer = clampf(to_t.dot(pv.global_transform.basis.x) * 2.4, -1.0, 1.0)
+		pv.set_input_state(inp)
+
+		await _tree.physics_frame
+		min_rel_y = minf(min_rel_y, pv.global_position.y - sp_now.position.y)
+		max_dist = maxf(max_dist, proj_d)
+		if max_dist >= 120.0:
+			break
+
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+
+	if max_dist < 105.0:
+		return "AWD vehicle did not cross 100m chunk seam in 600 ticks (max_dist=%.1fm)" % max_dist
+	if min_rel_y < 0.20:
+		return "Vehicle dipped/penetrated terrain during multi-chunk drive (min_rel_y=%.3fm)" % min_rel_y
+	return ""
+
+
+func test_per_wheel_road_shoulder_offroad_and_wetness_binding() -> String:
+	var stage: Node3D = (load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene).instantiate()
+	_tree.root.add_child(stage)
+	await _tree.physics_frame
+
+	var sp: SplineSample = stage.streamer.spline.sample_at_distance(50.0)
+	stage.weather_ctrl.current_weather.surface_wetness = 0.65
+	var road_hit: SurfaceSample = stage.player_vehicle.surface_query_callback.call(sp.position) as SurfaceSample
+	var shoulder_hit: SurfaceSample = stage.player_vehicle.surface_query_callback.call(sp.position + sp.right * (sp.road_half_width + 1.2)) as SurfaceSample
+	var offroad_hit: SurfaceSample = stage.player_vehicle.surface_query_callback.call(sp.position + sp.right * 16.0) as SurfaceSample
+
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+
+	if road_hit == null or shoulder_hit == null or offroad_hit == null:
+		return "surface_query_callback returned null"
+	if road_hit.surface_type != sp.surface_type:
+		return "Road surface mismatch: got %d vs %d" % [road_hit.surface_type, sp.surface_type]
+	if offroad_hit.surface_type != RallyEnums.SurfaceType.GRASS:
+		return "Off-road contact should resolve GRASS, got %d" % offroad_hit.surface_type
+	if not is_equal_approx(road_hit.wetness, 0.65) or not is_equal_approx(offroad_hit.wetness, 0.65):
+		return "Weather wetness failed to propagate into wheel SurfaceSample (road=%.2f, offroad=%.2f)" % [road_hit.wetness, offroad_hit.wetness]
+	return ""
+
+
+func test_mobile_lifecycle_pause_and_resume_behavior() -> String:
+	var stage: Node3D = (load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene).instantiate()
+	_tree.root.add_child(stage)
+	await _tree.physics_frame
+
+	stage.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var paused_after_bg: bool = _tree.paused and stage.hud != null and stage.hud.pause_overlay != null and stage.hud.pause_overlay.visible
+
+	stage.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	var still_paused_after_resume: bool = _tree.paused and stage.hud != null and stage.hud.pause_overlay != null and stage.hud.pause_overlay.visible
+
+	# Verify mobile graphics presets apply cleanly to the live stage lighting manager.
+	var mobile_battery: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(true)
+	var applied: GraphicsQualityProfile = stage.quality_mgr.apply_profile(mobile_battery, stage.world_env, stage.sun_light, _tree.root)
+	var mobile_ok: bool = applied == mobile_battery and stage.quality_mgr.active_profile.is_mobile_preset and not stage.world_env.environment.ssao_enabled
+
+	_tree.paused = false
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+
+	if not paused_after_bg:
+		return "NOTIFICATION_APPLICATION_PAUSED must pause stage and show pause overlay"
+	if not still_paused_after_resume:
+		return "NOTIFICATION_APPLICATION_RESUMED must keep pause overlay visible until user resumes"
+	if not mobile_ok:
+		return "Mobile battery graphics preset failed to apply cleanly to live rally stage"
+	return ""
+
+
+func test_championship_events_launch_distinct_locked_biomes() -> String:
+	var events: Array[Dictionary] = CareerManager.get_championship_events()
+	if events.size() != 10:
+		return "Expected 10 championship events, got %d" % events.size()
+
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	for ev: Dictionary in events:
+		StageLaunchConfig.configure_career_event(ev)
+		var stage: Node3D = scene.instantiate() as Node3D
+		_tree.root.add_child(stage)
+		await _tree.physics_frame
+
+		var expected_biome: int = int(ev["biome"])
+		var expected_id: StringName = ev["id"] as StringName
+		var b_start: int = int(stage.streamer.spline.sample_at_distance(0.0).biome_id)
+		var b_mid: int = int(stage.streamer.spline.sample_at_distance(2000.0).biome_id)
+		var got_id: StringName = stage.race_ctrl.stage_id
+		var got_tod: float = stage.weather_ctrl.time_of_day_hours
+
+		stage.queue_free()
+		await _tree.physics_frame
+		WorldOrigin.reset_origin()
+
+		if got_id != expected_id:
+			StageLaunchConfig.configure_endless()
+			return "Event ID mismatch for %s (got %s)" % [str(expected_id), str(got_id)]
+		if b_start != expected_biome or b_mid != expected_biome:
+			StageLaunchConfig.configure_endless()
+			return "Biome mismatch for %s (expected=%d, start=%d, mid=%d)" % [str(expected_id), expected_biome, b_start, b_mid]
+		if absf(got_tod - float(ev["time_of_day_hour"])) > 0.05:
+			StageLaunchConfig.configure_endless()
+			return "Time-of-day mismatch for %s (expected=%.2f, got=%.2f)" % [str(expected_id), float(ev["time_of_day_hour"]), got_tod]
+
+	StageLaunchConfig.configure_endless()
+	return ""
+
+
+func test_event_specific_surface_grip_and_stage_lengths() -> String:
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	var mus: Dictionary = {}
+	var lengths: Dictionary = {}
+	for ev: Dictionary in CareerManager.get_championship_events():
+		StageLaunchConfig.configure_career_event(ev)
+		var stage: Node3D = scene.instantiate() as Node3D
+		_tree.root.add_child(stage)
+		await _tree.physics_frame
+		var sp: SplineSample = stage.streamer.spline.sample_at_distance(25.0)
+		var s_hit: SurfaceSample = stage.player_vehicle.surface_query_callback.call(sp.position) as SurfaceSample
+		var eid: String = str(ev["id"])
+		mus[eid] = s_hit.grip_multiplier * float(SurfacePhysicsTable.get_params(s_hit.surface_type)["mu_long"]) if s_hit != null else 0.0
+		lengths[eid] = stage.race_ctrl.stage_length_m
+		stage.queue_free()
+		await _tree.physics_frame
+		WorldOrigin.reset_origin()
+	StageLaunchConfig.configure_endless()
+
+	var m_tarmac: float = float(mus["alpine_tarmac_cup"])
+	var m_gravel: float = float(mus["club_forest_rally"])
+	var m_sand: float = float(mus["desert_canyon_raid"])
+	var m_snow: float = float(mus["nordic_ice_masters"])
+	if not (m_tarmac > m_gravel and m_gravel > m_sand and m_sand > m_snow):
+		return "Expected physical grip ordering tarmac > gravel > sand > snow (got %.2f, %.2f, %.2f, %.2f)" % [
+			m_tarmac, m_gravel, m_sand, m_snow
+		]
+	if not (float(lengths["club_forest_rally"]) < float(lengths["alpine_tarmac_cup"]) and float(lengths["alpine_tarmac_cup"]) < float(lengths["desert_canyon_raid"]) and float(lengths["desert_canyon_raid"]) < float(lengths["nordic_ice_masters"])):
+		return "Expected monotonically increasing stage lengths across Championship events"
+	return ""

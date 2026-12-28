@@ -1,0 +1,52 @@
+class_name StageLaunchConfig
+extends Object
+
+static var event_id: StringName = &"endless_default"
+static var track_id: StringName = &"endless_horizon"
+static var race_mode: RaceModeController.RaceMode = RaceModeController.RaceMode.ENDLESS_HORIZON
+static var world_seed: int = 2026
+static var stage_length_m: float = 3000.0
+static var biome: RallyEnums.BiomeType = RallyEnums.BiomeType.FOREST_GRAVEL
+static var lock_single_biome: bool = false
+static var time_of_day_hour: float = 10.5
+static var weather_type: WeatherState.WeatherType = WeatherState.WeatherType.CLEAR
+static var ai_skill: AiDifficultyProfile.SkillTier = AiDifficultyProfile.SkillTier.CLUBMAN
+static var ai_opponent_count: int = 3
+static var active_track: TrackConfig = null
+
+
+static func configure_endless(seed_val: int = 2026) -> void:
+	event_id = &"endless_default"
+	track_id = &"endless_horizon"
+	race_mode = RaceModeController.RaceMode.ENDLESS_HORIZON
+	world_seed = seed_val
+	stage_length_m = 3000.0
+	biome = RallyEnums.BiomeType.FOREST_GRAVEL
+	lock_single_biome = false
+	time_of_day_hour = 10.5
+	weather_type = WeatherState.WeatherType.CLEAR
+	ai_skill = AiDifficultyProfile.SkillTier.CLUBMAN
+	ai_opponent_count = 3
+	active_track = null
+
+
+static func configure_track(tc: TrackConfig) -> void:
+	if tc == null:
+		configure_endless()
+		return
+	active_track = tc
+	event_id = tc.event_id
+	track_id = tc.track_id
+	race_mode = RaceModeController.RaceMode.STAGE_RALLY
+	world_seed = tc.world_seed
+	stage_length_m = tc.length_m
+	biome = tc.biome
+	lock_single_biome = tc.lock_single_biome
+	time_of_day_hour = tc.time_of_day_hour
+	weather_type = tc.weather
+	ai_skill = tc.ai_skill
+	ai_opponent_count = 3
+
+
+static func configure_career_event(ev: Dictionary) -> void:
+	configure_track(TrackConfig.from_event_dict(ev))

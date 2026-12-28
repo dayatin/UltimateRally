@@ -1,0 +1,941 @@
+class_name RallyCarMeshBuilder
+extends Object
+
+const TYRE_ALBEDO_PATH: String = "res://assets/textures/vehicles/tyre_tread_albedo.png"
+const TYRE_NORMAL_PATH: String = "res://assets/textures/vehicles/tyre_tread_normal.png"
+
+const FRONT_AXLE_Z: float = -1.28
+const REAR_AXLE_Z: float = 1.28
+
+static var _mesh_cache: Dictionary = {}
+
+
+static func get_cache_stats() -> Dictionary:
+	return {
+		"cached_meshes": _mesh_cache.size(),
+		"keys": _mesh_cache.keys(),
+	}
+
+
+static func clear_mesh_cache() -> void:
+	_mesh_cache.clear()
+
+
+static func build_sculpted_chassis_mesh(_paint_mat: Material = null) -> ArrayMesh:
+	var cache_key: String = "chassis_shell"
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	# Control stations for WRC Rally1 widebody hatchback (Z: front -2.14m -> rear +2.08m)
+	# [z, w_bot, y_bot, w_mid, y_mid, w_belt, y_belt, w_roof, y_roof, crown_y]
+	var ctrl: Array[Array] = [
+		[-2.14, 0.72, -0.09, 0.80, 0.08, 0.78, 0.24, 0.64, 0.30, 0.02], # Front nose tip
+		[-2.00, 0.84, -0.11, 0.92, 0.14, 0.88, 0.36, 0.74, 0.42, 0.03], # Front bumper curve
+		[-1.68, 0.89, -0.12, 0.96, 0.18, 0.93, 0.44, 0.78, 0.49, 0.03], # Front fender leading
+		[-1.28, 0.90, -0.12, 0.97, 0.20, 0.94, 0.48, 0.80, 0.53, 0.03], # Front axle crest
+		[-0.86, 0.88, -0.12, 0.94, 0.22, 0.92, 0.52, 0.77, 0.58, 0.02], # Hood cowl / windshield base
+		[-0.64, 0.88, -0.12, 0.93, 0.22, 0.91, 0.54, 0.74, 0.66, 0.02], # Lower A-pillar transition
+		[-0.22, 0.88, -0.12, 0.93, 0.23, 0.91, 0.55, 0.66, 0.97, 0.04], # Roof leading edge
+		[ 0.38, 0.88, -0.12, 0.93, 0.23, 0.91, 0.56, 0.65, 1.00, 0.05], # Roof peak / B-pillar
+		[ 0.96, 0.89, -0.12, 0.95, 0.23, 0.93, 0.56, 0.66, 0.96, 0.04], # Roof trailing / C-pillar
+		[ 1.32, 0.91, -0.12, 0.98, 0.22, 0.96, 0.55, 0.71, 0.82, 0.03], # Rear axle haunch / hatch
+		[ 1.66, 0.91, -0.11, 0.97, 0.21, 0.94, 0.52, 0.74, 0.67, 0.025],# Rear quarter curve
+		[ 1.94, 0.87, -0.09, 0.93, 0.19, 0.90, 0.48, 0.75, 0.59, 0.02], # Rear deck tail
+		[ 2.08, 0.78, -0.04, 0.85, 0.18, 0.82, 0.42, 0.69, 0.50, 0.015],# Rear bumper tail
+	]
+
+	# Smoothly resample to 29 longitudinal stations via Catmull-Rom
+	var num_samples: int = 29
+	var rings: Array[Array] = []
+	for si: int in range(num_samples):
+		var u: float = float(si) / float(num_samples - 1)
+		var f: Array = _sample_spline_array(ctrl, u)
+		var z: float = float(f[0])
+		var wb: float = float(f[1])
+		var yb: float = float(f[2])
+		var wm: float = float(f[3])
+		var ym: float = float(f[4])
+		var wbl: float = float(f[5])
+		var ybl: float = float(f[6])
+		var wr: float = float(f[7])
+		var yr: float = float(f[8])
+		var crown: float = float(f[9])
+
+		# Organic WRC box-fender flare swell over front & rear axles
+		var f_swell: float = exp(-pow((z - FRONT_AXLE_Z) / 0.46, 2.0)) * 0.068
+		var r_swell: float = exp(-pow((z - REAR_AXLE_Z) / 0.48, 2.0)) * 0.075
+		var flare: float = f_swell + r_swell
+
+		# Real semicircular wheel-arch cutouts lifting lower side skirt smoothly around front & rear tyres
+		var arch_r: float = 0.415
+		var arch_lift: float = 0.0
+		var dz_f: float = absf(z - FRONT_AXLE_Z)
+		var dz_r: float = absf(z - REAR_AXLE_Z)
+		if dz_f < arch_r:
+			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_f * dz_f, 0.0)) * 0.92)
+		if dz_r < arch_r:
+			arch_lift = maxf(arch_lift, sqrt(maxf(arch_r * arch_r - dz_r * dz_r, 0.0)) * 0.92)
+
+		# Subtle door scallop tuck between axles for sculpted motorsport flanks
+		var door_tuck: float = exp(-pow(z / 0.62, 2.0)) * 0.028
+
+		wb += flare * 0.75 - door_tuck * 0.5
+		wm += flare - door_tuck
+		wbl += flare * 0.85 - door_tuck * 0.4
+
+		var y_skirt: float = yb + arch_lift
+		var y_mid_l: float = maxf(ym - 0.02, y_skirt + 0.04)
+		var y_mid_h: float = maxf(ym + 0.09, y_mid_l + 0.05)
+
+		# 22-point rounded cross-section ring (CW outward winding when lofted along +Z)
+		var ring: Array[Vector3] = [
+			Vector3(0.0, yb - 0.02, z),
+			Vector3(-wb * 0.65, yb - 0.015, z),
+			Vector3(-wb * 0.94, y_skirt, z),
+			Vector3(-wb, y_skirt + 0.055, z),
+			Vector3(-wm * 1.01, y_mid_l, z),
+			Vector3(-wm, y_mid_h, z),
+			Vector3(-wbl * 1.01, ybl - 0.06, z),
+			Vector3(-wbl, ybl, z),
+			Vector3(-lerpf(wbl, wr, 0.48), lerpf(ybl, yr, 0.48), z),
+			Vector3(-wr * 0.94, yr - 0.015, z),
+			Vector3(-wr * 0.46, yr + crown * 0.78, z),
+			Vector3(0.0, yr + crown, z),
+			Vector3(wr * 0.46, yr + crown * 0.78, z),
+			Vector3(wr * 0.94, yr - 0.015, z),
+			Vector3(lerpf(wbl, wr, 0.48), lerpf(ybl, yr, 0.48), z),
+			Vector3(wbl, ybl, z),
+			Vector3(wbl * 1.01, ybl - 0.06, z),
+			Vector3(wm, y_mid_h, z),
+			Vector3(wm * 1.01, y_mid_l, z),
+			Vector3(wb, y_skirt + 0.055, z),
+		]
+		# Close right rocker back to bottom center
+		ring.append(Vector3(wb * 0.94, y_skirt, z))
+		ring.append(Vector3(wb * 0.65, yb - 0.015, z))
+		rings.append(ring)
+
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var pts: int = rings[0].size()
+	for i: int in range(rings.size() - 1):
+		var r0: Array = rings[i]
+		var r1: Array = rings[i + 1]
+		var v0: float = float(i) / float(rings.size() - 1)
+		var v1: float = float(i + 1) / float(rings.size() - 1)
+		for j: int in range(pts):
+			var jn: int = (j + 1) % pts
+			var u0: float = float(j) / float(pts)
+			var u1: float = float(j + 1) / float(pts)
+			var a: Vector3 = r0[j] as Vector3
+			var b: Vector3 = r0[jn] as Vector3
+			var c: Vector3 = r1[j] as Vector3
+			var d: Vector3 = r1[jn] as Vector3
+			# Outward clockwise winding in Godot (+Z rearwards)
+			_add_tri_uv(st, a, b, c, Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1))
+			_add_tri_uv(st, b, d, c, Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1))
+
+	_add_cap(st, rings[0], false)
+	_add_cap(st, rings[rings.size() - 1], true)
+
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func build_glass_greenhouse_mesh() -> ArrayMesh:
+	var cache_key: String = "glass_greenhouse"
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	var glass_mat: StandardMaterial3D = PbrMaterialFactory.create_automotive_glass_material()
+
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# Curved wrap-around windshield (offset cleanly outside Catmull-Rom slope)
+	var ws_segs: int = 8
+	for i: int in range(ws_segs):
+		var t0: float = lerpf(-1.0, 1.0, float(i) / float(ws_segs))
+		var t1: float = lerpf(-1.0, 1.0, float(i + 1) / float(ws_segs))
+		var curve0: float = (1.0 - t0 * t0) * 0.04
+		var curve1: float = (1.0 - t1 * t1) * 0.04
+		_add_quad(
+			st,
+			Vector3(t0 * 0.68, 0.675 + curve0 * 0.45, -0.68 - curve0),
+			Vector3(t1 * 0.68, 0.675 + curve1 * 0.45, -0.68 - curve1),
+			Vector3(t1 * 0.59, 0.995 + curve1 * 0.55, -0.24 - curve1 * 0.6),
+			Vector3(t0 * 0.59, 0.995 + curve0 * 0.55, -0.24 - curve0 * 0.6)
+		)
+
+	# Curved fastback rear hatch glass (sits cleanly proud of the rounded rear hatch surface)
+	for i: int in range(ws_segs):
+		var t0: float = lerpf(-1.0, 1.0, float(i) / float(ws_segs))
+		var t1: float = lerpf(-1.0, 1.0, float(i + 1) / float(ws_segs))
+		var curve0: float = (1.0 - t0 * t0) * 0.032
+		var curve1: float = (1.0 - t1 * t1) * 0.032
+		_add_quad(
+			st,
+			Vector3(t0 * 0.54, 1.005 + curve0 * 0.65, 0.95 + curve0 * 0.65),
+			Vector3(t1 * 0.54, 1.005 + curve1 * 0.65, 0.95 + curve1 * 0.65),
+			Vector3(t1 * 0.61, 0.72 + curve1 * 0.55, 1.62 + curve1 * 0.8),
+			Vector3(t0 * 0.61, 0.72 + curve0 * 0.55, 1.62 + curve0 * 0.8)
+		)
+
+	# Side greenhouse windows (tucked smoothly along cabin tumblehome, stopping cleanly inside C-pillar)
+	_add_quad(
+		st,
+		Vector3(-0.915, 0.585, -0.44), Vector3(-0.695, 0.955, -0.10),
+		Vector3(-0.690, 0.955, 0.78), Vector3(-0.920, 0.600, 0.86)
+	)
+	_add_quad(
+		st,
+		Vector3(0.920, 0.600, 0.86), Vector3(0.690, 0.955, 0.78),
+		Vector3(0.695, 0.955, -0.10), Vector3(0.915, 0.585, -0.44)
+	)
+
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, glass_mat)
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func build_far_lod_proxy_mesh() -> ArrayMesh:
+	var cache_key: String = "far_lod_proxy"
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	# Lightweight WRC Rally1 wedge silhouette (~64 tris) for distant AI vehicles beyond lod2_end_m
+	var stations: Array[Array] = [
+		[-2.10, 0.80, -0.08, 0.40], # Front nose
+		[-0.65, 0.90, -0.10, 0.54], # Hood / windshield base
+		[-0.18, 0.88, -0.10, 1.00], # Roof front
+		[ 0.98, 0.90, -0.10, 0.96], # Roof rear
+		[ 2.04, 0.86, -0.06, 0.54], # Rear tail
+	]
+	var rings: Array[Array] = []
+	for s: Array in stations:
+		var z: float = float(s[0])
+		var w: float = float(s[1])
+		var yb: float = float(s[2])
+		var yt: float = float(s[3])
+		var wt: float = w * (0.78 if yt > 0.7 else 0.90)
+		rings.append([
+			Vector3(-w, yb, z),
+			Vector3( w, yb, z),
+			Vector3( wt, yt, z),
+			Vector3(-wt, yt, z),
+		])
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in range(rings.size() - 1):
+		var r0: Array = rings[i]
+		var r1: Array = rings[i + 1]
+		for j: int in range(4):
+			var jn: int = (j + 1) % 4
+			_add_quad(st, r0[j] as Vector3, r0[jn] as Vector3, r1[jn] as Vector3, r1[j] as Vector3)
+	_add_cap(st, rings[0], false)
+	_add_cap(st, rings[rings.size() - 1], true)
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func build_aero_wing_mesh(_carbon_mat: Material = null, _paint_mat: Material = null) -> ArrayMesh:
+	var cache_key: String = "aero_wing"
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	var mesh: ArrayMesh = ArrayMesh.new()
+
+	# Surface 0: Cambered carbon airfoil main plane + swan-neck pylons
+	var st_c: SurfaceTool = SurfaceTool.new()
+	st_c.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var span_segs: int = 10
+	var half_span: float = 0.89
+	for i: int in range(span_segs):
+		var u0: float = float(i) / float(span_segs)
+		var u1: float = float(i + 1) / float(span_segs)
+		var x0: float = lerpf(-half_span, half_span, u0)
+		var x1: float = lerpf(-half_span, half_span, u1)
+		var arch0: float = (1.0 - pow(x0 / half_span, 2.0)) * 0.03
+		var arch1: float = (1.0 - pow(x1 / half_span, 2.0)) * 0.03
+		# Main airfoil plane (top & bottom faces + LE/TE)
+		_add_box_section(st_c, x0, x1, 0.0 + arch0, 0.0 + arch1, 0.04, 0.28, -0.02)
+
+	# Swept swan-neck pylons
+	for side: float in [-0.44, 0.44]:
+		_add_box_section(st_c, side - 0.02, side + 0.02, -0.19, -0.19, 0.34, 0.16, -0.04)
+
+	st_c.generate_normals()
+	st_c.commit(mesh)
+
+	# Surface 1: Painted upper Gurney flap + beveled trapezoidal endplates
+	var st_p: SurfaceTool = SurfaceTool.new()
+	st_p.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in range(span_segs):
+		var u0: float = float(i) / float(span_segs)
+		var u1: float = float(i + 1) / float(span_segs)
+		var x0: float = lerpf(-half_span + 0.02, half_span - 0.02, u0)
+		var x1: float = lerpf(-half_span + 0.02, half_span - 0.02, u1)
+		var arch0: float = (1.0 - pow(x0 / half_span, 2.0)) * 0.03
+		var arch1: float = (1.0 - pow(x1 / half_span, 2.0)) * 0.03
+		_add_box_section(st_p, x0, x1, 0.075 + arch0, 0.075 + arch1, 0.036, 0.14, 0.10)
+
+	# Sculpted endplates
+	for side: float in [-half_span - 0.02, half_span + 0.02]:
+		_add_box_section(st_p, side - 0.02, side + 0.02, -0.05, -0.05, 0.34, 0.44, 0.02)
+
+	st_p.generate_normals()
+	st_p.commit(mesh)
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func build_exterior_trim(
+	body_root: Node3D,
+	paint_mat: Material,
+	carbon_mat: Material,
+	chrome_mat: Material,
+	brake_light_mat: Material,
+	reverse_light_mat: Material,
+	headlight_mat: Material
+) -> void:
+	var trim_root: Node3D = Node3D.new()
+	trim_root.name = "ExteriorTrim"
+	body_root.add_child(trim_root)
+
+	var bezel_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.05, 0.052, 0.058))
+	var tow_mat: StandardMaterial3D = PbrMaterialFactory.create_anodized_metal_material(Color(0.92, 0.14, 0.08))
+
+	var plate_mat: StandardMaterial3D = StandardMaterial3D.new()
+	plate_mat.albedo_color = Color(0.92, 0.92, 0.90)
+	plate_mat.roughness = 0.38
+
+	var plate_band_mat: StandardMaterial3D = StandardMaterial3D.new()
+	plate_band_mat.albedo_color = Color(0.08, 0.26, 0.72)
+	plate_band_mat.roughness = 0.35
+
+	var amber_mat: StandardMaterial3D = StandardMaterial3D.new()
+	amber_mat.albedo_color = Color(0.95, 0.56, 0.06)
+	amber_mat.emission_enabled = true
+	amber_mat.emission = Color(1.0, 0.52, 0.04)
+	amber_mat.emission_energy_multiplier = 0.45
+
+	# 1. Rear recessed taillight bezels + full-width smoked trim bar + crisp LED light blades
+	_add_trim_box(trim_root, "TailCenterTrimBar", Vector3(1.56, 0.125, 0.045), Vector3(0.0, 0.43, 2.045), bezel_mat)
+	for side: float in [-1.0, 1.0]:
+		_add_trim_box(trim_root, "TailHousing_%s" % ("L" if side < 0.0 else "R"), Vector3(0.46, 0.135, 0.06), Vector3(side * 0.56, 0.43, 2.052), bezel_mat)
+		_add_trim_box(trim_root, "TailLedTop_%s" % ("L" if side < 0.0 else "R"), Vector3(0.40, 0.032, 0.05), Vector3(side * 0.56, 0.468, 2.064), brake_light_mat)
+		_add_trim_box(trim_root, "TailLedBot_%s" % ("L" if side < 0.0 else "R"), Vector3(0.36, 0.028, 0.05), Vector3(side * 0.56, 0.398, 2.064), brake_light_mat)
+		_add_trim_box(trim_root, "TailAmber_%s" % ("L" if side < 0.0 else "R"), Vector3(0.11, 0.030, 0.05), Vector3(side * 0.43, 0.432, 2.064), amber_mat)
+		# Rear bumper aero extractor vents
+		_add_trim_box(trim_root, "RearBumperVent_%s" % ("L" if side < 0.0 else "R"), Vector3(0.08, 0.24, 0.06), Vector3(side * 0.78, 0.22, 2.01), bezel_mat)
+
+	# Rear rally plate with recessed frame, blue WRC band & crisp uncropped UR-07 QuadMesh
+	var plate_tex: Texture2D = _create_rally_plate_texture()
+	plate_mat.albedo_texture = plate_tex
+	_add_trim_box(trim_root, "RearPlateBezel", Vector3(0.50, 0.13, 0.035), Vector3(0.0, 0.28, 2.065), bezel_mat)
+	_add_decal_quad(trim_root, "RearPlate", Vector2(0.45, 0.10), Vector3(0.015, 0.28, 2.088), Vector3.ZERO, plate_mat)
+	_add_trim_box(trim_root, "RearPlateBand", Vector3(0.05, 0.10, 0.031), Vector3(-0.20, 0.28, 2.075), plate_band_mat)
+
+	# 2. Rear diffuser with 5 vertical aerodynamic strakes + central FIA rain light + tow hook
+	_add_trim_box(trim_root, "DiffuserBase", Vector3(1.52, 0.18, 0.18), Vector3(0.0, -0.01, 2.02), carbon_mat)
+	for fin_x: float in [-0.62, -0.31, 0.0, 0.31, 0.62]:
+		_add_trim_box(trim_root, "DiffuserFin_%.2f" % fin_x, Vector3(0.025, 0.17, 0.22), Vector3(fin_x, -0.02, 2.05), bezel_mat)
+	_add_trim_box(trim_root, "RainStrobeCenter", Vector3(0.09, 0.055, 0.04), Vector3(0.0, 0.04, 2.13), brake_light_mat)
+	_add_trim_box(trim_root, "RearTowHook", Vector3(0.08, 0.022, 0.09), Vector3(0.52, 0.06, 2.12), tow_mat)
+
+	# 3. Roof vortex generators (5 shark-fins) & flexible rally whip antenna
+	for vx: float in [-0.40, -0.20, 0.0, 0.20, 0.40]:
+		_add_trim_box(trim_root, "VortexFin_%.2f" % vx, Vector3(0.024, 0.055, 0.11), Vector3(vx, 1.03, 0.86), carbon_mat)
+	var ant: MeshInstance3D = MeshInstance3D.new()
+	ant.name = "RoofAntenna"
+	var ant_cyl: CylinderMesh = CylinderMesh.new()
+	ant_cyl.top_radius = 0.005
+	ant_cyl.bottom_radius = 0.009
+	ant_cyl.height = 0.38
+	ant_cyl.material = bezel_mat
+	ant.mesh = ant_cyl
+	ant.position = Vector3(0.0, 1.18, 0.72)
+	ant.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+	trim_root.add_child(ant)
+
+	# 4. Side quarter-panel aero scoops, door handles & mirror stalks
+	for side: float in [-1.0, 1.0]:
+		var tag: String = "L" if side < 0.0 else "R"
+		_add_trim_box(trim_root, "DoorHandle_%s" % tag, Vector3(0.035, 0.035, 0.15), Vector3(side * 0.94, 0.49, 0.26), bezel_mat)
+		_add_trim_box(trim_root, "SideIntakeScoop_%s" % tag, Vector3(0.06, 0.18, 0.28), Vector3(side * 0.98, 0.32, 0.86), bezel_mat)
+		_add_trim_box(trim_root, "MirrorStalk_%s" % tag, Vector3(0.11, 0.035, 0.045), Vector3(side * 0.91, 0.59, -0.52), bezel_mat)
+		# Front bumper dive-plane canards & recessed fog lamps
+		_add_trim_box(trim_root, "FrontCanard_%s" % tag, Vector3(0.10, 0.025, 0.24), Vector3(side * 0.92, 0.12, -1.96), carbon_mat)
+		_add_trim_box(trim_root, "HeadlightBezel_%s" % tag, Vector3(0.32, 0.10, 0.05), Vector3(side * 0.52, 0.24, -2.14), bezel_mat)
+
+	# 5. Front intercooler core, hood pins & flush 4-lamp WRC night-rally hood light pod
+	_add_trim_box(trim_root, "IntercoolerCore", Vector3(0.96, 0.16, 0.04), Vector3(0.0, 0.12, -2.148), chrome_mat)
+	for px: float in [-0.48, 0.48]:
+		_add_trim_box(trim_root, "HoodPin_%.2f" % px, Vector3(0.04, 0.015, 0.04), Vector3(px, 0.47, -1.68), chrome_mat)
+
+	_add_trim_box(trim_root, "RallyLightPodHousing", Vector3(1.06, 0.11, 0.24), Vector3(0.0, 0.48, -1.68), carbon_mat)
+	for lx: float in [-0.38, -0.13, 0.13, 0.38]:
+		var lamp: MeshInstance3D = MeshInstance3D.new()
+		lamp.name = "PodLamp_%.2f" % lx
+		var l_cyl: CylinderMesh = CylinderMesh.new()
+		l_cyl.top_radius = 0.062
+		l_cyl.bottom_radius = 0.062
+		l_cyl.height = 0.036
+		l_cyl.radial_segments = 16
+		l_cyl.material = headlight_mat
+		lamp.mesh = l_cyl
+		lamp.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		lamp.position = Vector3(lx, 0.48, -1.805)
+		trim_root.add_child(lamp)
+
+	# Suppress unused parameter warning cleanly via reference
+	if paint_mat == null or reverse_light_mat == null:
+		return
+
+
+static func build_underbody_and_arch_liners(
+	body_root: Node3D,
+	carbon_mat: Material,
+	metal_mat: Material,
+	mounts: Array[Vector3]
+) -> void:
+	var mech_root: Node3D = Node3D.new()
+	mech_root.name = "UnderbodyAndLiners"
+	body_root.add_child(mech_root)
+
+	var skid_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.70, 0.72, 0.74), 0.36)
+	var liner_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.03, 0.032, 0.036))
+	liner_mat.roughness = 0.94
+	liner_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# 1. Curved recessed wheel-well arch liners (replaces boxy liners cleanly)
+	for i: int in range(4):
+		var side_sign: float = -1.0 if (i % 2) == 0 else 1.0
+		var arch_mi: MeshInstance3D = MeshInstance3D.new()
+		arch_mi.name = "CurvedArchLiner_%d" % i
+		arch_mi.mesh = _build_wheel_arch_liner_mesh(0.395, 0.30, liner_mat, side_sign)
+		arch_mi.position = Vector3(side_sign * 0.86, 0.01, mounts[i].z)
+		mech_root.add_child(arch_mi)
+
+	# 2. Front brushed-aluminum rally sump guard / skid plate (angled up to nose)
+	var sump: MeshInstance3D = MeshInstance3D.new()
+	sump.name = "FrontSkidPlate"
+	var s_box: BoxMesh = BoxMesh.new()
+	s_box.size = Vector3(1.12, 0.03, 0.96)
+	s_box.material = skid_mat
+	sump.mesh = s_box
+	sump.position = Vector3(0.0, -0.115, -1.52)
+	sump.rotation_degrees = Vector3(8.0, 0.0, 0.0)
+	mech_root.add_child(sump)
+
+	# 3. Carbon flat underbody aero pan & central exhaust tunnel
+	_add_trim_box(mech_root, "UnderbodyAeroPan", Vector3(1.42, 0.025, 2.35), Vector3(0.0, -0.135, 0.0), carbon_mat)
+	_add_trim_box(mech_root, "ExhaustPipeMid", Vector3(0.09, 0.07, 2.85), Vector3(0.0, -0.10, 0.25), metal_mat)
+	_add_trim_box(mech_root, "RearDiffHousing", Vector3(0.34, 0.20, 0.28), Vector3(0.0, -0.09, 1.28), metal_mat)
+	_add_trim_box(mech_root, "RearSubframe", Vector3(1.18, 0.08, 0.32), Vector3(0.0, -0.07, 1.28), carbon_mat)
+	_add_trim_box(mech_root, "FrontSubframe", Vector3(1.18, 0.08, 0.32), Vector3(0.0, -0.07, -1.28), carbon_mat)
+
+
+static func build_coilover_strut(parent: Node3D, side_sign: float, z_pos: float, metal_mat: Material) -> void:
+	var spring_mat: StandardMaterial3D = StandardMaterial3D.new()
+	spring_mat.albedo_color = Color(0.95, 0.72, 0.08)
+	spring_mat.metallic = 0.25
+	spring_mat.roughness = 0.32
+
+	var damper: MeshInstance3D = MeshInstance3D.new()
+	damper.name = "CoiloverDamper"
+	var d_cyl: CylinderMesh = CylinderMesh.new()
+	d_cyl.top_radius = 0.028
+	d_cyl.bottom_radius = 0.028
+	d_cyl.height = 0.42
+	d_cyl.material = metal_mat
+	damper.mesh = d_cyl
+	damper.position = Vector3(side_sign * 0.64, 0.11, z_pos)
+	damper.rotation_degrees = Vector3(0.0, 0.0, side_sign * 10.0)
+	parent.add_child(damper)
+
+	# 4 yellow coilover spring rings around damper body
+	for r_idx: int in range(4):
+		var coil: MeshInstance3D = MeshInstance3D.new()
+		coil.name = "CoiloverSpring_%d" % r_idx
+		var torus: TorusMesh = TorusMesh.new()
+		torus.inner_radius = 0.032
+		torus.outer_radius = 0.050
+		torus.rings = 10
+		torus.ring_segments = 6
+		torus.material = spring_mat
+		coil.mesh = torus
+		coil.position = Vector3(side_sign * 0.64, 0.00 + float(r_idx) * 0.06, z_pos)
+		coil.rotation_degrees = Vector3(0.0, 0.0, side_sign * 10.0)
+		parent.add_child(coil)
+
+
+static func _build_wheel_arch_liner_mesh(
+	radius: float, depth: float, mat: Material, side_sign: float
+) -> ArrayMesh:
+	var cache_key: String = "arch_liner_%.3f_%.3f_%d" % [radius, depth, -1 if side_sign < 0.0 else 1]
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	var segs: int = 16
+	var x_in: float = -side_sign * depth * 0.85
+	var x_out: float = side_sign * depth * 0.28
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in range(segs):
+		var a0: float = lerpf(0.0, PI, float(i) / float(segs))
+		var a1: float = lerpf(0.0, PI, float(i + 1) / float(segs))
+		var z0: float = cos(a0) * radius
+		var y0: float = sin(a0) * radius
+		var z1: float = cos(a1) * radius
+		var y1: float = sin(a1) * radius
+		_add_quad(
+			st,
+			Vector3(x_in, y0, z0),
+			Vector3(x_out, y0, z0),
+			Vector3(x_out, y1, z1),
+			Vector3(x_in, y1, z1)
+		)
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, mat)
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func build_panel_seams_and_decals(
+	body_root: Node3D,
+	metal_mat: Material
+) -> void:
+	var seam_root: Node3D = Node3D.new()
+	seam_root.name = "PanelSeamsAndDecals"
+	body_root.add_child(seam_root)
+
+	var seam_mat: StandardMaterial3D = StandardMaterial3D.new()
+	seam_mat.albedo_color = Color(0.03, 0.015, 0.015)
+	seam_mat.roughness = 0.85
+
+	var door_num_mat: StandardMaterial3D = StandardMaterial3D.new()
+	door_num_mat.albedo_color = Color(0.96, 0.96, 0.94)
+	door_num_mat.albedo_texture = _create_race_number_texture()
+	door_num_mat.roughness = 0.68
+	door_num_mat.clearcoat_enabled = false
+
+	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color(0.96, 0.78, 0.12)
+	stripe_mat.roughness = 0.24
+	stripe_mat.clearcoat_enabled = true
+	stripe_mat.clearcoat = 0.75
+
+	var visor_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.04, 0.045, 0.055))
+
+	# 1. Door shutline panel seams & quick-release bumper fasteners (both sides)
+	for side: float in [-1.0, 1.0]:
+		var tag: String = "L" if side < 0.0 else "R"
+		# Front & rear vertical door seams
+		_add_trim_box(seam_root, "DoorSeamFront_%s" % tag, Vector3(0.012, 0.44, 0.012), Vector3(side * 0.925, 0.36, -0.60), seam_mat)
+		_add_trim_box(seam_root, "DoorSeamRear_%s" % tag, Vector3(0.012, 0.44, 0.012), Vector3(side * 0.935, 0.36, 0.62), seam_mat)
+		# Crisp racing door number panel (uncropped QuadMesh below door handle) + accent stripe
+		_add_decal_quad(seam_root, "DoorNumber_%s" % tag, Vector2(0.40, 0.26), Vector3(side * 0.935, 0.30, 0.02), Vector3(0.0, -90.0 if side < 0.0 else 90.0, 0.0), door_num_mat)
+		_add_trim_box(seam_root, "DoorStripe_%s" % tag, Vector3(0.012, 0.055, 0.96), Vector3(side * 0.926, 0.13, 0.02), stripe_mat)
+		# Bumper quick-release fasteners (front & rear fenders)
+		for fz: float in [-1.72, 1.72]:
+			_add_trim_box(seam_root, "Fastener_%s_%.1f" % [tag, fz], Vector3(0.016, 0.024, 0.024), Vector3(side * 0.96, 0.38, fz), metal_mat)
+		# Wing endplate fastener dots
+		_add_trim_box(seam_root, "WingRivet_%s" % tag, Vector3(0.05, 0.024, 0.024), Vector3(side * 0.91, 1.00, 1.88), metal_mat)
+
+	# 2. Rear hatch panel shutline, emblem badge & yellow rally stripe on rear deck
+	_add_trim_box(seam_root, "HatchSeamBottom", Vector3(1.18, 0.010, 0.016), Vector3(0.0, 0.56, 1.98), seam_mat)
+	_add_trim_box(seam_root, "RearBadge", Vector3(0.16, 0.036, 0.020), Vector3(0.0, 0.49, 2.056), metal_mat)
+	_add_trim_box(seam_root, "RearDeckAccent", Vector3(0.24, 0.012, 0.32), Vector3(0.0, 0.59, 1.84), stripe_mat)
+
+	# 3. Roof competition number plate (uncropped QuadMesh) + windshield top sun-strip visor
+	_add_decal_quad(seam_root, "RoofNumberPlate", Vector2(0.42, 0.32), Vector3(0.0, 1.072, 0.46), Vector3(-90.0, 0.0, 0.0), door_num_mat)
+	_add_trim_box(seam_root, "WindshieldSunStrip", Vector3(1.22, 0.085, 0.025), Vector3(0.0, 0.955, -0.29), visor_mat)
+
+
+static func _add_decal_quad(
+	parent: Node3D, node_name: String, q_size: Vector2, pos: Vector3, rot_deg: Vector3, mat: Material
+) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var q: QuadMesh = QuadMesh.new()
+	q.size = q_size
+	q.material = mat
+	mi.mesh = q
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+
+
+static func _create_rally_plate_texture() -> Texture2D:
+	var key: String = "__rally_plate_ur07"
+	if PbrMaterialFactory._tex_cache.has(key):
+		return PbrMaterialFactory._tex_cache[key] as Texture2D
+	var img: Image = Image.create(128, 32, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.95, 0.95, 0.92))
+	var ink: Color = Color(0.08, 0.09, 0.12)
+	# Crisp blocky "UR-07" glyphs drawn directly onto plate canvas
+	var glyphs: Array[Rect2i] = [
+		# U
+		Rect2i(14, 7, 4, 18), Rect2i(26, 7, 4, 18), Rect2i(14, 21, 16, 4),
+		# R
+		Rect2i(36, 7, 4, 18), Rect2i(36, 7, 14, 4), Rect2i(46, 7, 4, 10), Rect2i(36, 14, 14, 4), Rect2i(45, 17, 5, 8),
+		# -
+		Rect2i(58, 14, 10, 4),
+		# 0
+		Rect2i(76, 7, 16, 4), Rect2i(76, 21, 16, 4), Rect2i(76, 7, 4, 18), Rect2i(88, 7, 4, 18),
+		# 7
+		Rect2i(98, 7, 16, 4), Rect2i(109, 7, 4, 10), Rect2i(104, 15, 5, 10),
+	]
+	for rc: Rect2i in glyphs:
+		img.fill_rect(rc, ink)
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	PbrMaterialFactory._tex_cache[key] = tex
+	return tex
+
+
+static func _create_race_number_texture() -> Texture2D:
+	var key: String = "__race_number_07"
+	if PbrMaterialFactory._tex_cache.has(key):
+		return PbrMaterialFactory._tex_cache[key] as Texture2D
+	var img: Image = Image.create(128, 96, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.96, 0.96, 0.94))
+	# Top crimson motorsport header bar & dark outline
+	img.fill_rect(Rect2i(0, 0, 128, 18), Color(0.84, 0.12, 0.08))
+	img.fill_rect(Rect2i(0, 90, 128, 6), Color(0.08, 0.10, 0.14))
+	img.fill_rect(Rect2i(0, 0, 4, 96), Color(0.08, 0.10, 0.14))
+	img.fill_rect(Rect2i(124, 0, 4, 96), Color(0.08, 0.10, 0.14))
+	var ink: Color = Color(0.06, 0.07, 0.10)
+	# Crisp "07" race number
+	var glyphs: Array[Rect2i] = [
+		# 0
+		Rect2i(22, 30, 34, 9), Rect2i(22, 72, 34, 9), Rect2i(22, 30, 9, 51), Rect2i(47, 30, 9, 51),
+		# 7
+		Rect2i(68, 30, 38, 9), Rect2i(94, 30, 10, 22), Rect2i(84, 50, 11, 31),
+	]
+	for rc: Rect2i in glyphs:
+		img.fill_rect(rc, ink)
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	PbrMaterialFactory._tex_cache[key] = tex
+	return tex
+
+
+static func _add_trim_box(parent: Node3D, node_name: String, size: Vector3, pos: Vector3, mat: Material) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	box.material = mat
+	mi.mesh = box
+	mi.position = pos
+	parent.add_child(mi)
+
+
+static func create_treaded_tyre_material() -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.95, 0.95)
+	mat.roughness = 0.86
+	mat.metallic = 0.0
+	if ResourceLoader.exists(TYRE_ALBEDO_PATH):
+		mat.albedo_texture = load(TYRE_ALBEDO_PATH) as Texture2D
+	if ResourceLoader.exists(TYRE_NORMAL_PATH):
+		mat.normal_enabled = true
+		mat.normal_texture = load(TYRE_NORMAL_PATH) as Texture2D
+		mat.normal_scale = 1.3
+	mat.uv1_scale = Vector3(3.0, 2.0, 1.0)
+	return mat
+
+
+static func build_rally_wheel_visuals(
+	spindle_parent: Node3D,
+	knuckle_parent: Node3D,
+	wheel_radius: float,
+	tyre_mat: Material,
+	rim_mat: Material,
+	disc_mat: Material,
+	caliper_mat: Material,
+	is_left: bool
+) -> void:
+	var tyre_half_w: float = 0.132
+	var rim_r: float = wheel_radius * 0.61
+	var side_sign: float = -1.0 if is_left else 1.0
+
+	# 1. Profiled radial rally tyre (rounded shoulder bevels, sidewall bulge, bead seat)
+	var tyre_mi: MeshInstance3D = MeshInstance3D.new()
+	tyre_mi.name = "RadialTyre"
+	tyre_mi.mesh = _build_profiled_tyre_mesh(wheel_radius, rim_r, tyre_half_w, tyre_mat)
+	spindle_parent.add_child(tyre_mi)
+
+	# 2. Hollow deep-dish alloy rim barrel & stepped outer lip (open face reveals spokes, rotor & caliper)
+	var rim_mi: MeshInstance3D = MeshInstance3D.new()
+	rim_mi.name = "RimOpenBarrel"
+	rim_mi.mesh = _build_hollow_rim_mesh(rim_r, tyre_half_w, rim_mat, side_sign)
+	spindle_parent.add_child(rim_mi)
+
+	# 3. 10 sculpted rally spokes (5 twin pairs) radiating from center hub to outer lip
+	var spoke_x: float = side_sign * (tyre_half_w - 0.028)
+	for s_idx: int in range(10):
+		var angle: float = float(s_idx) * (TAU / 10.0) + (0.08 if (s_idx % 2) == 0 else -0.08)
+		var spoke: MeshInstance3D = MeshInstance3D.new()
+		spoke.name = "RimSpoke_%d" % s_idx
+		var sbox: BoxMesh = BoxMesh.new()
+		sbox.size = Vector3(0.022, rim_r * 0.88, 0.022)
+		sbox.material = rim_mat
+		spoke.mesh = sbox
+		spoke.position = Vector3(spoke_x, cos(angle) * rim_r * 0.50, sin(angle) * rim_r * 0.50)
+		spoke.rotation = Vector3(angle, 0.0, 0.0)
+		spindle_parent.add_child(spoke)
+
+	# 4. Center hub boss + 5 steel lug nuts
+	var hub_mesh: CylinderMesh = CylinderMesh.new()
+	hub_mesh.top_radius = rim_r * 0.28
+	hub_mesh.bottom_radius = rim_r * 0.28
+	hub_mesh.height = 0.048
+	hub_mesh.radial_segments = 16
+	hub_mesh.material = rim_mat
+	var hub_mi: MeshInstance3D = MeshInstance3D.new()
+	hub_mi.name = "RimHub"
+	hub_mi.mesh = hub_mesh
+	hub_mi.position = Vector3(side_sign * (tyre_half_w - 0.024), 0.0, 0.0)
+	hub_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	spindle_parent.add_child(hub_mi)
+
+	var lug_x: float = side_sign * (tyre_half_w + 0.002)
+	for l_idx: int in range(5):
+		var la: float = float(l_idx) * (TAU / 5.0)
+		var lug: MeshInstance3D = MeshInstance3D.new()
+		lug.name = "LugNut_%d" % l_idx
+		var l_cyl: CylinderMesh = CylinderMesh.new()
+		l_cyl.top_radius = 0.011
+		l_cyl.bottom_radius = 0.011
+		l_cyl.height = 0.018
+		l_cyl.radial_segments = 6
+		l_cyl.material = disc_mat
+		lug.mesh = l_cyl
+		lug.position = Vector3(lug_x, cos(la) * rim_r * 0.17, sin(la) * rim_r * 0.17)
+		lug.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+		spindle_parent.add_child(lug)
+
+	# 5. Two-piece ventilated steel brake disc (dark aluminum rotor hat + steel friction ring)
+	var disc_mesh: CylinderMesh = CylinderMesh.new()
+	disc_mesh.top_radius = wheel_radius * 0.50
+	disc_mesh.bottom_radius = wheel_radius * 0.50
+	disc_mesh.height = 0.030
+	disc_mesh.radial_segments = 24
+	disc_mesh.material = disc_mat
+	var disc_mi: MeshInstance3D = MeshInstance3D.new()
+	disc_mi.name = "BrakeDisc"
+	disc_mi.mesh = disc_mesh
+	disc_mi.position = Vector3(-side_sign * 0.03, 0.0, 0.0)
+	disc_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	spindle_parent.add_child(disc_mi)
+
+	var hat_mat: StandardMaterial3D = PbrMaterialFactory.create_anodized_metal_material(Color(0.14, 0.15, 0.17))
+	var hat_mesh: CylinderMesh = CylinderMesh.new()
+	hat_mesh.top_radius = wheel_radius * 0.28
+	hat_mesh.bottom_radius = wheel_radius * 0.28
+	hat_mesh.height = 0.042
+	hat_mesh.radial_segments = 18
+	hat_mesh.material = hat_mat
+	var hat_mi: MeshInstance3D = MeshInstance3D.new()
+	hat_mi.name = "BrakeRotorHat"
+	hat_mi.mesh = hat_mesh
+	hat_mi.position = Vector3(-side_sign * 0.015, 0.0, 0.0)
+	hat_mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	spindle_parent.add_child(hat_mi)
+
+	# 6. Non-spinning 6-piston crimson rally brake caliper on steering knuckle
+	var cal: MeshInstance3D = MeshInstance3D.new()
+	cal.name = "BrakeCaliper"
+	var cal_box: BoxMesh = BoxMesh.new()
+	cal_box.size = Vector3(0.072, 0.155, 0.095)
+	cal_box.material = caliper_mat
+	cal.mesh = cal_box
+	cal.position = Vector3(-side_sign * 0.02, 0.04, wheel_radius * 0.36)
+	knuckle_parent.add_child(cal)
+
+
+static func _build_hollow_rim_mesh(
+	rim_r: float, half_w: float, mat: Material, side_sign: float
+) -> ArrayMesh:
+	var cache_key: String = "rim_barrel_%.3f_%.3f_%d" % [rim_r, half_w, -1 if side_sign < 0.0 else 1]
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	# Revolved open-face stepped alloy barrel (double-sided material so inner dish & lip render cleanly)
+	var x_out: float = side_sign * (half_w - 0.008)
+	var x_step: float = side_sign * (half_w - 0.042)
+	var x_in: float = -side_sign * (half_w * 0.85)
+	var ring_prof: Array[Array] = [
+		[x_in, rim_r * 0.90],
+		[x_step, rim_r * 0.90],
+		[x_step, rim_r * 0.98],
+		[x_out, rim_r * 1.015],
+		[x_out, rim_r * 0.95],
+		[x_step, rim_r * 0.86],
+	]
+	var rim_mat_ds: StandardMaterial3D = mat.duplicate() as StandardMaterial3D
+	if rim_mat_ds != null:
+		rim_mat_ds.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var segs: int = 28
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p_idx: int in range(ring_prof.size() - 1):
+		var x0: float = float(ring_prof[p_idx][0])
+		var r0: float = float(ring_prof[p_idx][1])
+		var x1: float = float(ring_prof[p_idx + 1][0])
+		var r1: float = float(ring_prof[p_idx + 1][1])
+		for s: int in range(segs):
+			var a0: float = float(s) / float(segs) * TAU
+			var a1: float = float(s + 1) / float(segs) * TAU
+			var p00: Vector3 = Vector3(x0, cos(a0) * r0, sin(a0) * r0)
+			var p01: Vector3 = Vector3(x0, cos(a1) * r0, sin(a1) * r0)
+			var p10: Vector3 = Vector3(x1, cos(a0) * r1, sin(a0) * r1)
+			var p11: Vector3 = Vector3(x1, cos(a1) * r1, sin(a1) * r1)
+			_add_tri_uv(st, p00, p01, p10, Vector2(0, 0), Vector2(1, 0), Vector2(0, 1))
+			_add_tri_uv(st, p01, p11, p10, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, rim_mat_ds if rim_mat_ds != null else mat)
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func _build_profiled_tyre_mesh(
+	outer_r: float, rim_r: float, half_w: float, mat: Material
+) -> ArrayMesh:
+	var cache_key: String = "tyre_%.3f_%.3f_%.3f" % [outer_r, rim_r, half_w]
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key] as ArrayMesh
+	# Cross-section profile [axial_x, radius, v_coord] revolved around X axle
+	var profile: Array[Array] = [
+		[-half_w * 0.90, rim_r, 0.00],
+		[-half_w * 1.06, lerpf(rim_r, outer_r, 0.45), 0.14], # Left sidewall bulge
+		[-half_w * 0.96, outer_r * 0.955, 0.28],             # Left shoulder bevel
+		[-half_w * 0.78, outer_r, 0.36],                     # Left tread edge
+		[ 0.0,           outer_r * 1.008, 0.50],             # Tread crown
+		[ half_w * 0.78, outer_r, 0.64],                     # Right tread edge
+		[ half_w * 0.96, outer_r * 0.955, 0.72],             # Right shoulder bevel
+		[ half_w * 1.06, lerpf(rim_r, outer_r, 0.45), 0.86], # Right sidewall bulge
+		[ half_w * 0.90, rim_r, 1.00],
+	]
+	var segs: int = 32
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for p_idx: int in range(profile.size() - 1):
+		var x0: float = float(profile[p_idx][0])
+		var r0: float = float(profile[p_idx][1])
+		var v0: float = float(profile[p_idx][2])
+		var x1: float = float(profile[p_idx + 1][0])
+		var r1: float = float(profile[p_idx + 1][1])
+		var v1: float = float(profile[p_idx + 1][2])
+		for s: int in range(segs):
+			var a0: float = float(s) / float(segs) * TAU
+			var a1: float = float(s + 1) / float(segs) * TAU
+			var u0: float = float(s) / float(segs)
+			var u1: float = float(s + 1) / float(segs)
+			var p00: Vector3 = Vector3(x0, cos(a0) * r0, sin(a0) * r0)
+			var p01: Vector3 = Vector3(x0, cos(a1) * r0, sin(a1) * r0)
+			var p10: Vector3 = Vector3(x1, cos(a0) * r1, sin(a0) * r1)
+			var p11: Vector3 = Vector3(x1, cos(a1) * r1, sin(a1) * r1)
+			_add_tri_uv(st, p00, p01, p10, Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1))
+			_add_tri_uv(st, p01, p11, p10, Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1))
+
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, mat)
+	_mesh_cache[cache_key] = mesh
+	return mesh
+
+
+static func _catmull_rom(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+	var t2: float = t * t
+	var t3: float = t2 * t
+	return 0.5 * (
+		(2.0 * p1)
+		+ (-p0 + p2) * t
+		+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+		+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+	)
+
+
+static func _sample_spline_array(ctrl: Array[Array], u: float) -> Array:
+	var n: int = ctrl.size()
+	var scaled: float = clampf(u, 0.0, 1.0) * float(n - 1)
+	var i1: int = mini(int(floor(scaled)), n - 2)
+	var t: float = scaled - float(i1)
+	var i0: int = maxi(i1 - 1, 0)
+	var i2: int = mini(i1 + 1, n - 1)
+	var i3: int = mini(i1 + 2, n - 1)
+	var cols: int = ctrl[0].size()
+	var out: Array = []
+	out.resize(cols)
+	for c: int in range(cols):
+		out[c] = _catmull_rom(
+			float(ctrl[i0][c]), float(ctrl[i1][c]),
+			float(ctrl[i2][c]), float(ctrl[i3][c]), t
+		)
+	return out
+
+
+static func _add_box_section(
+	st: SurfaceTool, x0: float, x1: float, y0: float, y1: float, h: float, d: float, z_off: float
+) -> void:
+	var hh: float = h * 0.5
+	var hd: float = d * 0.5
+	var zf: float = z_off - hd
+	var zb: float = z_off + hd
+	var p000: Vector3 = Vector3(x0, y0 - hh, zf)
+	var p001: Vector3 = Vector3(x0, y0 - hh, zb)
+	var p010: Vector3 = Vector3(x0, y0 + hh, zf)
+	var p011: Vector3 = Vector3(x0, y0 + hh, zb)
+	var p100: Vector3 = Vector3(x1, y1 - hh, zf)
+	var p101: Vector3 = Vector3(x1, y1 - hh, zb)
+	var p110: Vector3 = Vector3(x1, y1 + hh, zf)
+	var p111: Vector3 = Vector3(x1, y1 + hh, zb)
+	_add_quad(st, p010, p110, p111, p011) # Top
+	_add_quad(st, p001, p101, p100, p000) # Bottom
+	_add_quad(st, p000, p100, p110, p010) # Front
+	_add_quad(st, p101, p001, p011, p111) # Rear
+	_add_quad(st, p001, p000, p010, p011) # Left
+	_add_quad(st, p100, p101, p111, p110) # Right
+
+
+static func _add_tri_uv(
+	st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3,
+	uva: Vector2, uvb: Vector2, uvc: Vector2
+) -> void:
+	st.set_uv(uva)
+	st.add_vertex(a)
+	st.set_uv(uvb)
+	st.add_vertex(b)
+	st.set_uv(uvc)
+	st.add_vertex(c)
+
+
+static func _add_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_add_tri_uv(st, a, b, c, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0))
+	_add_tri_uv(st, a, c, d, Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0))
+
+
+static func _add_cap(st: SurfaceTool, ring: Array, flip: bool) -> void:
+	var center: Vector3 = Vector3.ZERO
+	for v: Variant in ring:
+		center += v as Vector3
+	center /= float(ring.size())
+	for j: int in range(ring.size()):
+		var jn: int = (j + 1) % ring.size()
+		var a: Vector3 = ring[j] as Vector3
+		var b: Vector3 = ring[jn] as Vector3
+		if flip:
+			st.add_vertex(center)
+			st.add_vertex(a)
+			st.add_vertex(b)
+		else:
+			st.add_vertex(center)
+			st.add_vertex(b)
+			st.add_vertex(a)

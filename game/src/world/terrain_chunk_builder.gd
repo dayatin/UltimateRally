@@ -1,0 +1,385 @@
+class_name TerrainChunkBuilder
+extends RefCounted
+
+const CHUNK_LENGTH_M: float = 100.0
+const STEP_M: float = RoadSplineGenerator.SAMPLE_STEP_M
+const SHOULDER_WIDTH_M: float = 3.5
+const BLEND_WIDTH_M: float = 18.0
+
+# Symmetric non-uniform lateral offsets (meters from centerline): dense on road/verge, expansive valley walls to ±140m
+const LATERAL_OFFSETS_M: Array[float] = [
+	-140.0, -104.0, -76.0, -52.0, -34.0, -22.0, -14.0, -9.0, -6.2, -4.6, -2.3, 0.0,
+	2.3, 4.6, 6.2, 9.0, 14.0, 22.0, 34.0, 52.0, 76.0, 104.0, 140.0,
+]
+
+var _macro_noise: FastNoiseLite = FastNoiseLite.new()
+var _meso_noise: FastNoiseLite = FastNoiseLite.new()
+var _micro_noise: FastNoiseLite = FastNoiseLite.new()
+var _warp_noise: FastNoiseLite = FastNoiseLite.new()
+var _ridge_noise: FastNoiseLite = FastNoiseLite.new()
+var _gully_noise: FastNoiseLite = FastNoiseLite.new()
+
+
+func _init(world_seed: int = 1337) -> void:
+	_macro_noise.seed = world_seed
+	_macro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_macro_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_macro_noise.fractal_octaves = 3
+	_macro_noise.frequency = 0.0042
+
+	_meso_noise.seed = world_seed + 7919
+	_meso_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_meso_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_meso_noise.fractal_octaves = 4
+	_meso_noise.frequency = 0.015
+
+	_micro_noise.seed = world_seed + 15401
+	_micro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_micro_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_micro_noise.fractal_octaves = 2
+	_micro_noise.frequency = 0.052
+
+	_warp_noise.seed = world_seed + 29173
+	_warp_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_warp_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_warp_noise.fractal_octaves = 2
+	_warp_noise.frequency = 0.0065
+
+	_ridge_noise.seed = world_seed + 41081
+	_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_ridge_noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_ridge_noise.fractal_octaves = 4
+	_ridge_noise.fractal_gain = 0.55
+	_ridge_noise.fractal_lacunarity = 2.05
+	_ridge_noise.frequency = 0.0085
+
+	_gully_noise.seed = world_seed + 53299
+	_gully_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_gully_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_gully_noise.fractal_octaves = 2
+	_gully_noise.frequency = 0.032
+
+
+func sample_terrain_height(
+	world_pos: Vector3,
+	lat: float,
+	half_w: float,
+	biome_def: BiomeDefinition,
+	elevation_scale_override: float = -1.0
+) -> float:
+	var abs_lat: float = absf(lat)
+	var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
+	var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
+
+	# Gentle domain warp breaks up axis-aligned mounds into organic geological contours
+	var wx: float = _warp_noise.get_noise_2d(world_pos.x, world_pos.z) * 16.0
+	var wz: float = _warp_noise.get_noise_2d(world_pos.x + 137.4, world_pos.z - 91.8) * 16.0
+	var px: float = world_pos.x + wx
+	var pz: float = world_pos.z + wz
+
+	var macro_n: float = _macro_noise.get_noise_2d(px, pz)
+	var meso_n: float = _meso_noise.get_noise_2d(px, pz)
+	var micro_n: float = _micro_noise.get_noise_2d(world_pos.x, world_pos.z)
+
+	# Finite-difference macro slope estimate for analytical hydraulic erosion dampening
+	var eps: float = 6.0
+	var dx_n: float = _macro_noise.get_noise_2d(px + eps, pz) - macro_n
+	var dz_n: float = _macro_noise.get_noise_2d(px, pz + eps) - macro_n
+	var slope_est: float = sqrt(dx_n * dx_n + dz_n * dz_n) * (10.0 / eps)
+	var erosion_damp: float = 1.0 / (1.0 + slope_est * 3.8)
+
+	var scale_m: float = elevation_scale_override if elevation_scale_override > 0.0 else biome_def.elevation_scale_m
+	# Sweeping valley/foothill envelope + erosion-damped secondary slopes + subtle soil break-up
+	var macro_h: float = (absf(macro_n) * 0.72 + macro_n * 0.36 + 0.14) * scale_m
+	var meso_h: float = (absf(meso_n) * 0.55 + meso_n * 0.45) * scale_m * 0.46 * erosion_damp * (0.65 + 0.65 * clampf(absf(macro_n) + 0.25, 0.0, 1.2))
+	var micro_h: float = micro_n * 1.15 * erosion_damp
+
+	# Outer hillside envelope ramps smoothly beyond 28m so roads nestle inside broad valleys
+	var outer_t: float = clampf((abs_lat - 28.0) / 112.0, 0.0, 1.0)
+	var outer_gain: float = 1.0 + 1.18 * pow(outer_t, 1.22)
+
+	# Ridged multifractal mountain crests rise beyond mid-slopes (exposing cliff rock in shader)
+	var ridge_raw: float = clampf(_ridge_noise.get_noise_2d(px, pz) * 0.5 + 0.5, 0.0, 1.0)
+	var ridge_sharp: float = ridge_raw * ridge_raw
+	var ridge_weight: float = pow(outer_t, 1.28)
+	# Localized geological crag outcrops / stepped cliff buttresses beyond 38m lateral
+	var crag_mask: float = smoothstep(0.64, 0.86, ridge_raw) * clampf((abs_lat - 38.0) / 36.0, 0.0, 1.0)
+	var crag_h: float = crag_mask * scale_m * 0.48
+	var ridge_h: float = ridge_sharp * scale_m * 1.38 * ridge_weight + crag_h
+
+	# Asymmetric hillside cross-slope bias (one rising embankment flank, broader opposite outlook)
+	var side_sign: float = -1.0 if lat < 0.0 else 1.0
+	var asym_bias: float = _macro_noise.get_noise_2d(world_pos.x * 0.35 + 41.0, world_pos.z * 0.35 - 23.0)
+	var cross_slope: float = clampf(side_sign * asym_bias * 0.42, -0.30, 0.55) * outer_t * scale_m
+
+	# Incised drainage gullies cut V-shaped primary + dendritic tributary rills into outer hillsides
+	var gully_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 1.08, pz * 1.08)), 0.0, 1.0)
+	var gully_channel: float = gully_base * gully_base * gully_base
+	var rill_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 2.35 + 19.2, pz * 2.35 - 13.7)), 0.0, 1.0)
+	var gully_rill: float = rill_base * rill_base * 0.35
+	var gully_lat_mask: float = clampf((abs_lat - 18.0) / 30.0, 0.0, 1.0)
+	var gully_slope_mask: float = clampf(slope_est * 2.2 + 0.28, 0.25, 1.0)
+	# Subtle talus/scree apron settles at the toe of steep mid-slopes (16..34m)
+	var scree_toe: float = exp(-pow((abs_lat - 24.0) / 8.5, 2.0)) * clampf(slope_est * 1.8, 0.0, 1.0) * 0.42
+	var gully_cut: float = (gully_channel + gully_rill) * scale_m * 0.36 * gully_lat_mask * gully_slope_mask - scree_toe * scale_m * 0.08
+
+	# Compute raw height using biome-specific geological shaping blended smoothly across biome boundaries
+	var base_raw: float = (macro_h + meso_h) * outer_gain + ridge_h + cross_slope - gully_cut + micro_h * clampf(blend_t, 0.0, 1.0)
+	base_raw += sin(base_raw * 0.38) * 0.55 * ridge_weight
+	var raw_relief: float = base_raw
+	match biome_def.biome_type:
+		RallyEnums.BiomeType.ALPINE_PASS:
+			raw_relief = (macro_h + meso_h) * outer_gain + ridge_h * 1.48 + cross_slope * 1.15 - gully_cut * 1.2 + micro_h * clampf(blend_t, 0.0, 1.0)
+			raw_relief += sin(raw_relief * 0.44) * 0.65 * ridge_weight
+		RallyEnums.BiomeType.DESERT_CANYON:
+			var canyon_base: float = (macro_h * 0.85 + meso_h * 0.45) * outer_gain + ridge_h * 1.18 + cross_slope - gully_cut * 0.85
+			var step_h: float = 7.5
+			var terrace_idx: float = floor(canyon_base / step_h)
+			var terrace_frac: float = clampf((canyon_base - terrace_idx * step_h) / step_h, 0.0, 1.0)
+			var terrace_s: float = terrace_frac * terrace_frac * (3.0 - 2.0 * terrace_frac)
+			var terraced: float = (terrace_idx + lerpf(terrace_frac, terrace_s * terrace_s, 0.72)) * step_h
+			raw_relief = lerpf(canyon_base, terraced, clampf(outer_t * 1.35, 0.0, 0.88)) + micro_h * 0.55 * clampf(blend_t, 0.0, 1.0)
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			raw_relief = (macro_h * 0.82 + meso_h * 0.58) * outer_gain + ridge_h * 0.62 + cross_slope * 0.75 - gully_cut * 0.4 + micro_h * 0.45 * clampf(blend_t, 0.0, 1.0)
+	return lerpf(-0.18, raw_relief, smooth_t)
+
+
+func sample_blended_terrain_height(
+	world_pos: Vector3,
+	lat: float,
+	half_w: float,
+	spline: RoadSplineGenerator,
+	dist_m: float,
+	elevation_scale_override: float = -1.0
+) -> float:
+	# Smoothly blend adjacent biome geological profiles over +-120m to prevent relief cliffs at biome borders
+	var offsets: Array[float] = [-120.0, -60.0, 0.0, 60.0, 120.0]
+	var weights: Array[float] = [0.12, 0.22, 0.32, 0.22, 0.12]
+	var h_sum: float = 0.0
+	var w_sum: float = 0.0
+	for i: int in range(offsets.size()):
+		var sd: float = maxf(dist_m + offsets[i], 0.0)
+		var b_id: RallyEnums.BiomeType = spline.sample_at_distance(sd).biome_id
+		var b_def: BiomeDefinition = BiomeDefinition.create_default(b_id)
+		h_sum += sample_terrain_height(world_pos, lat, half_w, b_def, elevation_scale_override) * weights[i]
+		w_sum += weights[i]
+	return h_sum / maxf(w_sum, 0.001)
+
+
+func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkData:
+	var data: TerrainChunkData = TerrainChunkData.new()
+	data.chunk_index = chunk_index
+	data.start_dist_m = float(chunk_index) * CHUNK_LENGTH_M
+	data.end_dist_m = data.start_dist_m + CHUNK_LENGTH_M
+
+	var samples: Array[SplineSample] = spline.get_samples_in_range(data.start_dist_m, data.end_dist_m)
+	if samples.size() < 2:
+		return data
+
+	var mid_sample: SplineSample = samples[samples.size() / 2]
+	data.biome_id = mid_sample.biome_id
+	data.dominant_surface = mid_sample.surface_type
+
+	var rows: int = samples.size()
+	var cols: int = LATERAL_OFFSETS_M.size()
+	data.rows = rows
+	data.cols = cols
+
+	var vert_count: int = rows * cols
+	data.vertices.resize(vert_count)
+	data.normals.resize(vert_count)
+	data.tangents.resize(vert_count * 4)
+	data.uvs.resize(vert_count)
+	data.colors.resize(vert_count)
+
+	for r: int in range(rows):
+		var s: SplineSample = samples[r]
+		var biome_def: BiomeDefinition = BiomeDefinition.create_default(s.biome_id)
+		var blended_scale_m: float = get_blended_elevation_scale(spline, s.distance_m)
+		var half_w: float = s.road_half_width
+		var valley_right: Vector3 = _compute_valley_right(spline, s.distance_m, s.right)
+
+		for c: int in range(cols):
+			var lat: float = LATERAL_OFFSETS_M[c]
+			var abs_lat: float = absf(lat)
+			# Blend from exact road right vector inside +-14m to smoothed valley right vector on outer hillsides
+			# so tight corners never fold/self-intersect outer hillside collision triangles
+			var rv_t: float = clampf((abs_lat - 14.0) / 36.0, 0.0, 1.0)
+			var rv_smooth: float = rv_t * rv_t * (3.0 - 2.0 * rv_t)
+			var eff_right: Vector3 = s.right.lerp(valley_right, rv_smooth).normalized()
+			var base_pos: Vector3 = s.position + eff_right * lat
+
+			# Compute carved roadbed, shoulder/ditch, and outer FBM terrain relief
+			var y_offset: float = 0.0
+			var road_w: float = 0.0
+			var verge_w: float = 0.0
+			var terrain_w: float = 0.0
+
+			if abs_lat <= half_w:
+				# Surface-aware rally road profile: crown, dual wheel ruts at +-1.15m, and subtle surface undulation
+				var crown_t: float = 1.0 - (abs_lat / maxf(half_w, 0.5))
+				var crown_h: float = 0.035
+				var rut_amp: float = 0.015
+				match s.surface_type:
+					RallyEnums.SurfaceType.TARMAC:
+						crown_h = 0.025
+						rut_amp = 0.004
+					RallyEnums.SurfaceType.GRAVEL:
+						crown_h = 0.040
+						rut_amp = 0.018
+					RallyEnums.SurfaceType.SAND:
+						crown_h = 0.032
+						rut_amp = 0.024
+					RallyEnums.SurfaceType.SNOW:
+						crown_h = 0.050
+						rut_amp = 0.026
+					RallyEnums.SurfaceType.MUD:
+						crown_h = 0.030
+						rut_amp = 0.028
+				var rut_depth: float = rut_amp * exp(-pow((abs_lat - 1.15) / 0.55, 2.0))
+				var washboard: float = 0.0
+				if s.distance_m > 30.0 and s.surface_type != RallyEnums.SurfaceType.TARMAC:
+					washboard = sin(s.distance_m * 0.42 + abs_lat * 0.5) * 0.006
+				y_offset = crown_h * crown_t * crown_t - rut_depth + washboard
+				road_w = 1.0
+			elif abs_lat <= half_w + SHOULDER_WIDTH_M:
+				var sh_t: float = (abs_lat - half_w) / SHOULDER_WIDTH_M
+				# Biome-specific outer catch berms (tall Nordic snowbanks, drifted sand berms, crisp alpine ditches)
+				var is_outside: bool = (s.curvature > 0.004 and lat > 0.0) or (s.curvature < -0.004 and lat < 0.0)
+				if is_outside:
+					var curv_t: float = clampf((absf(s.curvature) - 0.004) / maxf(biome_def.max_curvature - 0.004, 0.005), 0.0, 1.0)
+					var max_berm: float = 0.20
+					match s.biome_id:
+						RallyEnums.BiomeType.NORDIC_SNOW: max_berm = 0.38
+						RallyEnums.BiomeType.DESERT_CANYON: max_berm = 0.26
+						RallyEnums.BiomeType.ALPINE_PASS: max_berm = 0.12
+					var berm_h: float = max_berm * curv_t
+					y_offset = berm_h * sin(sh_t * PI) - 0.14 * sh_t * sh_t
+				elif s.biome_id == RallyEnums.BiomeType.NORDIC_SNOW:
+					y_offset = 0.16 * sin(sh_t * PI) - 0.08 * sh_t * sh_t
+				else:
+					var ditch_depth: float = 0.28 if s.biome_id == RallyEnums.BiomeType.ALPINE_PASS else 0.24
+					y_offset = -ditch_depth * sin(sh_t * PI * 0.85)
+				verge_w = 1.0
+			else:
+				var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
+				var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
+				y_offset = sample_blended_terrain_height(base_pos, lat, half_w, spline, s.distance_m, blended_scale_m)
+				terrain_w = smooth_t
+				verge_w = 1.0 - smooth_t
+
+			var final_pos: Vector3 = base_pos + s.up * y_offset
+			var idx: int = r * cols + c
+			data.vertices[idx] = final_pos
+			data.normals[idx] = s.up
+			var t_ptr: int = idx * 4
+			data.tangents[t_ptr] = s.right.x
+			data.tangents[t_ptr + 1] = s.right.y
+			data.tangents[t_ptr + 2] = s.right.z
+			data.tangents[t_ptr + 3] = 1.0
+			# UV in road-metric coordinates (x = lateral meters from centerline, y = longitudinal meters)
+			data.uvs[idx] = Vector2(lat, s.distance_m)
+			# Vertex color splat channels: R=roadbed, G=verge/shoulder, B=outer biome terrain, A=surface code normalized
+			data.colors[idx] = Color(road_w, verge_w, terrain_w, float(int(s.surface_type)) / 10.0)
+
+	# Build triangle indices & collision faces (Godot front-face winding is CW viewed from above)
+	var quad_count: int = (rows - 1) * (cols - 1)
+	data.indices.resize(quad_count * 6)
+	data.collision_faces.resize(quad_count * 6)
+
+	var ptr: int = 0
+	for r: int in range(rows - 1):
+		for c: int in range(cols - 1):
+			var i00: int = r * cols + c
+			var i10: int = (r + 1) * cols + c
+			var i01: int = r * cols + (c + 1)
+			var i11: int = (r + 1) * cols + (c + 1)
+
+			data.indices[ptr] = i00
+			data.indices[ptr + 1] = i10
+			data.indices[ptr + 2] = i01
+			data.indices[ptr + 3] = i01
+			data.indices[ptr + 4] = i10
+			data.indices[ptr + 5] = i11
+
+			data.collision_faces[ptr] = data.vertices[i00]
+			data.collision_faces[ptr + 1] = data.vertices[i10]
+			data.collision_faces[ptr + 2] = data.vertices[i01]
+			data.collision_faces[ptr + 3] = data.vertices[i01]
+			data.collision_faces[ptr + 4] = data.vertices[i10]
+			data.collision_faces[ptr + 5] = data.vertices[i11]
+			ptr += 6
+
+	_recompute_smooth_normals(data)
+	return data
+
+
+static func _compute_valley_right(spline: RoadSplineGenerator, dist_m: float, fallback_right: Vector3) -> Vector3:
+	var accum: Vector3 = Vector3.ZERO
+	for off_m: float in [-60.0, -40.0, -20.0, 0.0, 20.0, 40.0, 60.0]:
+		var s_win: SplineSample = spline.sample_at_distance(maxf(dist_m + off_m, 0.0))
+		accum += Vector3(s_win.right.x, 0.0, s_win.right.z)
+	if accum.length_squared() < 1e-6:
+		return fallback_right
+	return accum.normalized()
+
+
+## Smoothly blends elevation_scale_m across biome boundaries over a symmetric longitudinal window
+## so outer valley walls never exhibit abrupt height steps at biome transition seams.
+static func get_blended_elevation_scale(spline: RoadSplineGenerator, dist_m: float) -> float:
+	var offsets: Array[float] = [-120.0, -80.0, -40.0, 0.0, 40.0, 80.0, 120.0]
+	var weights: Array[float] = [0.06, 0.12, 0.19, 0.26, 0.19, 0.12, 0.06]
+	var total: float = 0.0
+	for i: int in range(offsets.size()):
+		var s_win: SplineSample = spline.sample_at_distance(maxf(dist_m + offsets[i], 0.0))
+		var b_def: BiomeDefinition = BiomeDefinition.create_default(s_win.biome_id)
+		total += b_def.elevation_scale_m * weights[i]
+	return total
+
+
+func _recompute_smooth_normals(data: TerrainChunkData) -> void:
+	var v_count: int = data.vertices.size()
+	var accum: Array[Vector3] = []
+	accum.resize(v_count)
+	for i: int in range(v_count):
+		accum[i] = Vector3.ZERO
+
+	var idx_count: int = data.indices.size()
+	var k: int = 0
+	while k + 2 < idx_count:
+		var a: int = data.indices[k]
+		var b: int = data.indices[k + 1]
+		var c: int = data.indices[k + 2]
+		var n: Vector3 = (data.vertices[b] - data.vertices[a]).cross(data.vertices[c] - data.vertices[a])
+		if n.y < 0.0:
+			n = -n
+		accum[a] += n
+		accum[b] += n
+		accum[c] += n
+		k += 3
+
+	for i: int in range(v_count):
+		var n_vec: Vector3 = accum[i]
+		data.normals[i] = n_vec.normalized() if n_vec.length_squared() > 1e-6 else Vector3.UP
+
+
+static func query_surface_at_position(
+	world_pos: Vector3,
+	spline: RoadSplineGenerator,
+	hint_dist_m: float,
+	wetness: float = 0.0
+) -> SurfaceSample:
+	var proj_d: float = spline.project_position_to_distance(world_pos, hint_dist_m)
+	var s: SplineSample = spline.sample_at_distance(proj_d)
+	var lat_dist: float = absf((world_pos - s.position).dot(s.right))
+	if lat_dist <= s.road_half_width:
+		return SurfacePhysicsTable.create_sample(s.surface_type, wetness)
+	if lat_dist <= s.road_half_width + SHOULDER_WIDTH_M:
+		var verge_surface: RallyEnums.SurfaceType = (
+			RallyEnums.SurfaceType.SNOW if s.biome_id == RallyEnums.BiomeType.NORDIC_SNOW else RallyEnums.SurfaceType.GRAVEL
+		)
+		return SurfacePhysicsTable.create_sample(verge_surface, wetness)
+	var offroad_surface: RallyEnums.SurfaceType = (
+		RallyEnums.SurfaceType.SNOW if s.biome_id == RallyEnums.BiomeType.NORDIC_SNOW else RallyEnums.SurfaceType.GRASS
+	)
+	return SurfacePhysicsTable.create_sample(offroad_surface, wetness)

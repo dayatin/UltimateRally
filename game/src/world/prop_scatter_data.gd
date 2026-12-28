@@ -1,0 +1,115 @@
+class_name PropScatterData
+extends RefCounted
+
+var chunk_index: int = 0
+var biome_id: RallyEnums.BiomeType = RallyEnums.BiomeType.FOREST_GRAVEL
+var tree_transforms: Array[Transform3D] = []
+var rock_transforms: Array[Transform3D] = []
+var cliff_transforms: Array[Transform3D] = []
+var shrub_transforms: Array[Transform3D] = []
+var marker_transforms: Array[Transform3D] = []
+var guardrail_transforms: Array[Transform3D] = []
+var bollard_transforms: Array[Transform3D] = []
+var pebble_transforms: Array[Transform3D] = []
+var debris_transforms: Array[Transform3D] = []
+var fern_transforms: Array[Transform3D] = []
+
+
+func total_instance_count() -> int:
+	return (
+		tree_transforms.size()
+		+ rock_transforms.size()
+		+ cliff_transforms.size()
+		+ shrub_transforms.size()
+		+ marker_transforms.size()
+		+ guardrail_transforms.size()
+		+ bollard_transforms.size()
+		+ pebble_transforms.size()
+		+ debris_transforms.size()
+		+ fern_transforms.size()
+	)
+
+
+func build_multimesh_instances(profile: BiomeVisualProfile) -> Array[MultiMeshInstance3D]:
+	var nodes: Array[MultiMeshInstance3D] = []
+
+	if not tree_transforms.is_empty():
+		var tree_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_tree_mesh(profile)
+		nodes.append(_make_mmi("TreesMMI", tree_mesh, tree_transforms, 360.0, 24.0))
+
+	if not rock_transforms.is_empty():
+		var rock_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_rock_mesh(profile)
+		var rock_mmi: MultiMeshInstance3D = _make_mmi("RocksMMI", rock_mesh, rock_transforms, 260.0, 20.0)
+		var rock_mat_ov: Material = EnvironmentPropMeshBuilder.get_rock_material_override(profile)
+		if rock_mat_ov != null:
+			rock_mmi.material_override = rock_mat_ov
+		nodes.append(rock_mmi)
+
+	if not cliff_transforms.is_empty():
+		var cliff_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_cliff_mesh(profile)
+		nodes.append(_make_mmi("CliffsMMI", cliff_mesh, cliff_transforms, 480.0, 30.0))
+
+	if not shrub_transforms.is_empty():
+		var shrub_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_shrub_mesh(profile)
+		var shrub_mmi: MultiMeshInstance3D = _make_mmi("ShrubsMMI", shrub_mesh, shrub_transforms, 130.0, 16.0)
+		shrub_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(shrub_mmi)
+
+	if not marker_transforms.is_empty():
+		var marker_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_marker_mesh()
+		var mark_mmi: MultiMeshInstance3D = _make_mmi("MarkersMMI", marker_mesh, marker_transforms, 180.0, 14.0)
+		mark_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(mark_mmi)
+
+	if not guardrail_transforms.is_empty():
+		var guard_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_guardrail_mesh(profile)
+		nodes.append(_make_mmi("GuardrailsMMI", guard_mesh, guardrail_transforms, 240.0, 18.0))
+
+	if not bollard_transforms.is_empty():
+		var bollard_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_bollard_mesh()
+		var bol_mmi: MultiMeshInstance3D = _make_mmi("BollardsMMI", bollard_mesh, bollard_transforms, 200.0, 14.0)
+		bol_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(bol_mmi)
+
+	if not pebble_transforms.is_empty():
+		var pebble_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_pebble_cluster_mesh(profile)
+		var peb_mmi: MultiMeshInstance3D = _make_mmi("PebblesMMI", pebble_mesh, pebble_transforms, 65.0, 10.0)
+		peb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(peb_mmi)
+
+	if not debris_transforms.is_empty():
+		var debris_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_debris_mesh(profile)
+		var deb_mmi: MultiMeshInstance3D = _make_mmi("DebrisMMI", debris_mesh, debris_transforms, 85.0, 12.0)
+		deb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(deb_mmi)
+
+	if not fern_transforms.is_empty():
+		var fern_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_fern_mesh(profile)
+		if fern_mesh != null:
+			var fern_mmi: MultiMeshInstance3D = _make_mmi("FernsMMI", fern_mesh, fern_transforms, 100.0, 14.0)
+			fern_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			nodes.append(fern_mmi)
+
+	return nodes
+
+
+static func _make_mmi(
+	node_name: String,
+	mesh: Mesh,
+	transforms: Array[Transform3D],
+	vis_range_end: float = 0.0,
+	vis_range_margin: float = 12.0
+) -> MultiMeshInstance3D:
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = node_name
+	if vis_range_end > 0.0:
+		mmi.visibility_range_end = vis_range_end
+		mmi.visibility_range_end_margin = vis_range_margin
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i: int in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+	mmi.multimesh = mm
+	return mmi

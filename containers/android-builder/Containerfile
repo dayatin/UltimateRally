@@ -1,0 +1,24 @@
+# Podman Containerfile for reproducible Android APK/AAB export (JDK 17 + Android SDK + Godot 4.7.2)
+# Build: podman build -t rally-android-builder containers/android-builder
+# Run:   podman run --rm -v H:/rally:/workspace:Z rally-android-builder
+FROM docker.io/library/eclipse-temurin:17-jdk-jammy
+
+ENV ANDROID_HOME=/opt/android-sdk
+ENV PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+ENV GODOT_VERSION=4.7.2-stable
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl unzip ca-certificates libfontconfig1 libxi6 libxcursor1 libxinerama1 libxrandr2 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Android Command-Line Tools & SDK 34
+RUN mkdir -p ${ANDROID_HOME}/cmdline-tools && \
+    curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline.zip && \
+    unzip -q /tmp/cmdline.zip -d ${ANDROID_HOME}/cmdline-tools && \
+    mv ${ANDROID_HOME}/cmdline-tools/cmdline-tools ${ANDROID_HOME}/cmdline-tools/latest && \
+    rm /tmp/cmdline.zip && \
+    yes | sdkmanager --licenses > /dev/null && \
+    sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+WORKDIR /workspace
+CMD ["bash", "-c", "echo 'Android SDK & JDK 17 ready. Mount Godot Linux binary & export templates to run --export-debug Android.'"]

@@ -1,0 +1,290 @@
+extends RefCounted
+
+
+func test_quality_tiers_match_adr_budgets() -> String:
+	var low: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.LOW)
+	var med: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.MEDIUM)
+	var high: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH)
+	var ultra: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.ULTRA)
+
+	if low.volumetric_fog_enabled or low.ssao_enabled or low.sdfgi_enabled:
+		return "LOW tier must disable volumetric fog, SSAO, and SDFGI"
+	if not (low.max_draw_calls_budget < med.max_draw_calls_budget and med.max_draw_calls_budget < high.max_draw_calls_budget and high.max_draw_calls_budget < ultra.max_draw_calls_budget):
+		return "Draw-call budgets must scale monotonically across tiers"
+	if not (low.vram_budget_mb < med.vram_budget_mb and med.vram_budget_mb < high.vram_budget_mb and high.vram_budget_mb < ultra.vram_budget_mb):
+		return "VRAM budgets must scale monotonically across tiers"
+	if not ultra.sdfgi_enabled or not ultra.ssil_enabled or ultra.shadow_map_size != 4096:
+		return "ULTRA tier missing expected high-end rendering features"
+	return ""
+
+
+func test_pbr_terrain_shader_and_material_clamping() -> String:
+	var profile: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.FOREST_GRAVEL)
+	var mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(profile, 0.65)
+	if mat.shader == null:
+		return "PBR terrain shader failed to load"
+	if not is_equal_approx(float(mat.get_shader_parameter("wetness")), 0.65):
+		return "Wetness shader parameter not set properly"
+	if float(mat.get_shader_parameter("use_textures")) < 0.99 or mat.get_shader_parameter("road_albedo_tex") == null:
+		return "PBR terrain material failed to bind Poly Haven road/verge/terrain textures"
+
+	var clamped: Color = PbrMaterialFactory.clamp_pbr_albedo(Color(1.0, 0.0, 0.99))
+	if clamped.r > 0.851 or clamped.g < 0.029:
+		return "PBR albedo luminance clamping failed: %s" % str(clamped)
+
+	var paint: StandardMaterial3D = PbrMaterialFactory.create_vehicle_paint_material(Color(0.95, 0.1, 0.1))
+	if not paint.clearcoat_enabled or paint.albedo_color.r > 0.851:
+		return "Vehicle clearcoat paint material misconfigured"
+	return ""
+
+
+func test_lighting_manager_configures_aces_and_tiers() -> String:
+	var env: Environment = Environment.new()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+
+	var low_p: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.LOW)
+	LightingAndQualityManager.configure_environment(env, low_p)
+	LightingAndQualityManager.configure_sun_light(sun, low_p)
+
+	if env.tonemap_mode != Environment.TONE_MAPPER_ACES:
+		sun.free()
+		return "Expected ACES Filmic tonemapping"
+	if env.volumetric_fog_enabled or not env.fog_enabled:
+		sun.free()
+		return "LOW tier should use distance fog fallback instead of volumetric fog"
+	if sun.directional_shadow_mode != DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS:
+		sun.free()
+		return "LOW tier should use 2 shadow splits"
+
+	var high_p: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH)
+	LightingAndQualityManager.configure_environment(env, high_p)
+	LightingAndQualityManager.configure_sun_light(sun, high_p)
+	var ok_high: bool = (
+		env.volumetric_fog_enabled
+		and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		and sun.directional_shadow_blend_splits
+		and sun.directional_shadow_split_1 < sun.directional_shadow_split_2
+		and sun.directional_shadow_split_2 < sun.directional_shadow_split_3
+		and sun.directional_shadow_fade_start >= 0.75
+	)
+	sun.free()
+	if not ok_high:
+		return "HIGH tier failed to configure volumetric fog and calibrated 4-split PSSM cascades"
+	return ""
+
+
+func test_reflection_probe_and_sky_radiance_scaling() -> String:
+	var env: Environment = Environment.new()
+	LightingAndQualityManager.configure_environment(env, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.LOW))
+	if env.sky == null or env.sky.radiance_size != Sky.RADIANCE_SIZE_128:
+		return "LOW tier should use RADIANCE_SIZE_128 for mobile reflection budget"
+
+	LightingAndQualityManager.configure_environment(env, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH))
+	if env.sky.radiance_size != Sky.RADIANCE_SIZE_256 or env.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
+		return "HIGH tier should use RADIANCE_SIZE_256 with SKY reflection source"
+
+	LightingAndQualityManager.configure_environment(env, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.ULTRA))
+	if env.sky.radiance_size != Sky.RADIANCE_SIZE_512 or not env.ssr_enabled or env.ssr_max_steps < 32:
+		return "ULTRA tier should use RADIANCE_SIZE_512 and calibrated SSR"
+
+	var probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(20.0, 8.0, 20.0))
+	var ok_probe: bool = probe.box_projection and not probe.enable_shadows and probe.update_mode == ReflectionProbe.UPDATE_ONCE and probe.size == Vector3(20.0, 8.0, 20.0)
+	probe.free()
+	if not ok_probe:
+		return "Vehicle ReflectionProbe helper returned unexpected configuration"
+	return ""
+
+
+func test_speed_motion_blur_and_aa_scaling() -> String:
+	var rig: RallyCameraRig = RallyCameraRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 10.0
+	for _i: int in range(20):
+		rig.update_camera(Transform3D.IDENTITY, tel, 0.05)
+	var blur_slow: float = rig.speed_blur_strength
+
+	tel.speed_mps = 48.0
+	for _i: int in range(25):
+		rig.update_camera(Transform3D.IDENTITY, tel, 0.05)
+	var blur_fast: float = rig.speed_blur_strength
+	var has_shader: bool = rig._blur_mat != null and rig._blur_mat.shader != null
+	rig.free()
+
+	if not has_shader:
+		return "speed_motion_blur.gdshader failed to load on RallyCameraRig"
+	if blur_slow > 0.02 or blur_fast < 0.55:
+		return "Speed motion blur scaling invalid (slow=%.2f, fast=%.2f)" % [blur_slow, blur_fast]
+	return ""
+
+
+func test_cinematic_color_grading_helper_and_clamping() -> String:
+	var env: Environment = Environment.new()
+	LightingAndQualityManager.apply_cinematic_color_grading(env, 1.5, 1.8, 0.1)
+	if not env.adjustment_enabled:
+		return "Color grading must enable environment adjustment"
+	if env.adjustment_brightness > 1.181 or env.adjustment_contrast > 1.221 or env.adjustment_saturation < 0.719:
+		return "Color grading clamping failed (b=%.2f, c=%.2f, s=%.2f)" % [
+			env.adjustment_brightness, env.adjustment_contrast, env.adjustment_saturation
+		]
+	return ""
+
+
+func test_surface_pbr_materials_gravel_dirt_mud_asphalt() -> String:
+	var m_gravel: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material("gravel")
+	var m_dirt: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material("dirt")
+	var m_mud: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material("mud")
+	var m_asphalt: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material("asphalt")
+
+	for pair: Array in [["gravel", m_gravel], ["dirt", m_dirt], ["mud", m_mud], ["asphalt", m_asphalt]]:
+		var m: StandardMaterial3D = pair[1] as StandardMaterial3D
+		if m.albedo_texture == null or not m.normal_enabled or not m.ao_enabled or m.roughness_texture == null:
+			return "Surface PBR material '%s' missing albedo/normal/AO/roughness maps" % str(pair[0])
+	if not (m_mud.roughness < m_asphalt.roughness and m_asphalt.roughness < m_dirt.roughness and m_dirt.roughness <= m_gravel.roughness):
+		return "Expected physical roughness ordering mud < asphalt < dirt <= gravel (got %.2f, %.2f, %.2f, %.2f)" % [
+			m_mud.roughness, m_asphalt.roughness, m_dirt.roughness, m_gravel.roughness
+		]
+	return ""
+
+
+func test_surface_pbr_materials_snow_rock_grass_sand() -> String:
+	for s_key: String in ["snow", "rock", "grass", "sand"]:
+		var m: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material(s_key)
+		if m.albedo_texture == null or not m.normal_enabled or not m.ao_enabled or m.roughness_texture == null:
+			return "Surface PBR material '%s' missing albedo/normal/AO/roughness maps" % s_key
+
+	var desert_prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.DESERT_CANYON)
+	var desert_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(desert_prof, 0.0)
+	if desert_mat.get_shader_parameter("terrain_albedo_tex") == null or desert_mat.get_shader_parameter("rock_albedo_tex") == null:
+		return "Desert Canyon terrain material missing sand/rock texture binding"
+	if desert_mat.get_shader_parameter("terrain_albedo_tex") == desert_mat.get_shader_parameter("rock_albedo_tex"):
+		return "Desert Canyon should bind distinct sand terrain texture vs cliff rock texture"
+	for new_key: String in ["volcanic", "autumn_leaves"]:
+		var nm: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material(new_key)
+		if nm.albedo_texture == null or not nm.normal_enabled or not nm.ao_enabled or nm.roughness_texture == null:
+			return "New CC0 PBR surface '%s' missing albedo/normal/AO/roughness maps" % new_key
+	return ""
+
+
+func test_mobile_graphics_presets_and_platform_selection() -> String:
+	var battery: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(true)
+	var balanced: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	var desktop_high: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH)
+
+	if not battery.is_mobile_preset or not balanced.is_mobile_preset:
+		return "Mobile presets must set is_mobile_preset = true"
+	if battery.ssao_enabled or battery.volumetric_fog_enabled or battery.sdfgi_enabled or battery.reflection_probe_enabled:
+		return "Mobile battery preset must disable heavy post-FX and reflection probes"
+	if balanced.ssao_enabled or balanced.volumetric_fog_enabled or balanced.ssr_enabled or balanced.msaa_3d != Viewport.MSAA_DISABLED:
+		return "Mobile balanced preset must disable SSAO, volumetric fog, SSR, and MSAA"
+	if not (battery.resolution_scale < balanced.resolution_scale and balanced.resolution_scale < desktop_high.resolution_scale):
+		return "Resolution scale must increase from Mobile Battery -> Mobile Balanced -> Desktop High"
+	if not (battery.vram_budget_mb < balanced.vram_budget_mb and balanced.vram_budget_mb < desktop_high.vram_budget_mb):
+		return "VRAM budget must stay strictly bounded for mobile presets"
+	if battery.target_fps != 30 or balanced.target_fps != 60:
+		return "Unexpected mobile target FPS (battery=%d, balanced=%d)" % [battery.target_fps, balanced.target_fps]
+	if battery.shadow_map_size > 512 or balanced.shadow_map_size > 1024 or balanced.max_shadow_atlas_size > 1024:
+		return "Mobile shadow atlas/map sizes exceed tight mobile thermal budget"
+	if not GraphicsQualityProfile.is_mobile_platform("Android") or not GraphicsQualityProfile.is_mobile_platform("iOS"):
+		return "is_mobile_platform must recognize Android and iOS"
+	if GraphicsQualityProfile.is_mobile_platform("Windows"):
+		return "is_mobile_platform must return false for Windows"
+	if GraphicsQualityProfile.recommended_tier_for_platform("Android") != RallyEnums.QualityTier.MEDIUM:
+		return "Expected MEDIUM recommended tier on Android"
+	if GraphicsQualityProfile.recommended_tier_for_platform("Windows") != RallyEnums.QualityTier.HIGH:
+		return "Expected HIGH recommended tier on Windows"
+	return ""
+
+
+func test_desktop_graphics_presets_and_apply_profile() -> String:
+	var d_low: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.LOW)
+	var d_med: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.MEDIUM)
+	var d_high: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.HIGH)
+	var d_ultra: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.ULTRA)
+
+	for p: GraphicsQualityProfile in [d_low, d_med, d_high, d_ultra]:
+		if p.is_mobile_preset or not p.display_name.begins_with("Desktop "):
+			return "Desktop preset mislabeled: %s" % p.display_name
+	if d_low.target_fps != 120 or d_med.target_fps != 120 or d_high.target_fps != 60 or d_ultra.target_fps != 60:
+		return "Unexpected desktop target FPS values"
+	if not d_ultra.use_taa or d_ultra.screen_space_aa != Viewport.SCREEN_SPACE_AA_DISABLED:
+		return "Desktop Ultra must enable TAA and disable FXAA"
+	if d_high.screen_space_aa != Viewport.SCREEN_SPACE_AA_FXAA or d_low.use_debanding:
+		return "Desktop High/Low AA/debanding flags misconfigured"
+
+	var rec_win: GraphicsQualityProfile = GraphicsQualityProfile.create_recommended_preset("Windows")
+	var rec_ios: GraphicsQualityProfile = GraphicsQualityProfile.create_recommended_preset("iOS", true)
+	if rec_win.is_mobile_preset or rec_win.tier != RallyEnums.QualityTier.HIGH:
+		return "Recommended Windows preset should be Desktop High"
+	if not rec_ios.is_mobile_preset or rec_ios.tier != RallyEnums.QualityTier.LOW:
+		return "Recommended low-power iOS preset should be Mobile Battery"
+
+	var mgr: LightingAndQualityManager = LightingAndQualityManager.new()
+	var env: WorldEnvironment = WorldEnvironment.new()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	var applied: GraphicsQualityProfile = mgr.apply_profile(d_ultra, env, sun)
+	var ok: bool = applied == d_ultra and mgr.active_profile == d_ultra and env.environment != null and env.environment.sdfgi_enabled
+	mgr.free()
+	env.free()
+	sun.free()
+	if not ok:
+		return "LightingAndQualityManager.apply_profile failed to apply desktop Ultra profile"
+	return ""
+
+
+func test_adaptive_resolution_and_frame_pacing() -> String:
+	var ctrl: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var mobile: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	ctrl.configure_from_profile(mobile)
+	if not is_equal_approx(ctrl.target_fps, 60.0) or not is_equal_approx(ctrl.min_scale, 0.50):
+		return "AdaptiveResolutionController failed to configure from mobile profile"
+	var start_scale: float = ctrl.current_scale
+
+	# Simulate sustained heavy frames (26 ms @ 60 FPS target = 16.67 ms)
+	for _i: int in range(180):
+		ctrl.record_frame(0.026)
+	var lowered_scale: float = ctrl.current_scale
+	if not (lowered_scale < start_scale and lowered_scale >= ctrl.min_scale):
+		return "Expected adaptive downscale under load (start=%.3f, lowered=%.3f, min=%.3f)" % [
+			start_scale, lowered_scale, ctrl.min_scale
+		]
+	if ctrl.dropped_frames <= 0 or ctrl.scale_adjustments <= 0:
+		return "Expected dropped frame and scale adjustment counters to increment"
+
+	# Simulate sustained fast frames (10 ms @ 60 FPS target)
+	for _i: int in range(400):
+		ctrl.record_frame(0.010)
+	var recovered_scale: float = ctrl.current_scale
+	if not (recovered_scale > lowered_scale and recovered_scale <= ctrl.max_scale):
+		return "Expected adaptive recovery under headroom (lowered=%.3f, recovered=%.3f, max=%.3f)" % [
+			lowered_scale, recovered_scale, ctrl.max_scale
+		]
+
+	# Disabled mode must lock scale
+	ctrl.enabled = false
+	var locked_scale: float = ctrl.current_scale
+	for _i: int in range(60):
+		ctrl.record_frame(0.040)
+	if not is_equal_approx(ctrl.current_scale, locked_scale):
+		return "Disabled adaptive controller must not change resolution scale"
+
+	var status: Dictionary = ctrl.get_status()
+	if not status.has("current_scale") or not status.has("smoothed_frame_ms") or not status.has("target_frame_ms"):
+		return "AdaptiveResolutionController.get_status() missing required keys"
+	return ""
+
+
+func test_automotive_glass_rubber_metal_and_carbon_materials() -> String:
+	var paint: StandardMaterial3D = PbrMaterialFactory.create_vehicle_paint_material(Color(0.92, 0.08, 0.08))
+	var carbon: StandardMaterial3D = PbrMaterialFactory.create_carbon_fiber_material()
+	var rubber: StandardMaterial3D = PbrMaterialFactory.create_vulcanized_rubber_material()
+	var metal: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material()
+
+	if not paint.clearcoat_enabled or not paint.uv1_triplanar or paint.clearcoat_roughness > 0.05:
+		return "Vehicle paint must enable triplanar metallic clearcoat"
+	if not carbon.clearcoat_enabled or carbon.albedo_texture == null or not carbon.normal_enabled:
+		return "Carbon fiber material missing weave texture, normal map, or clearcoat"
+	if rubber.metallic != 0.0 or rubber.roughness < 0.80:
+		return "Vulcanized rubber must be dielectric and rough"
+	if metal.metallic < 0.90 or not metal.normal_enabled:
+		return "Brushed metal must have high metallic value and micro-grain normal"
+	return ""

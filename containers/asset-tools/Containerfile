@@ -1,0 +1,11 @@
+# Podman Containerfile for isolated photogrammetry PBR texture packing (ORM) & resizing
+# Build: podman build -t rally-asset-tools containers/asset-tools
+# Run:   podman run --rm -v H:/rally/game/assets:/assets:Z rally-asset-tools python3 /tools/pack_orm.py --help
+FROM docker.io/library/python:3.11-slim
+
+RUN pip install --no-cache-dir pillow==10.4.0 numpy==2.1.3
+
+WORKDIR /tools
+COPY pack_orm.py /tools/pack_orm.py
+
+CMD ["python3", "/tools/pack_orm.py", "--help"]

@@ -1,0 +1,11 @@
+# Podman Containerfile for Linux x86_64 headless binary smoke verification
+# Build: podman build -t rally-linux-runner containers/linux-runner
+# Run:   podman run --rm -v H:/rally/builds/release/linux:/app:Z rally-linux-runner /app/UltimateRally.x86_64 --headless -- --smoke-test
+FROM docker.io/library/ubuntu:24.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libfontconfig1 libasound2t64 libpulse0 libx11-6 libxcursor1 libxinerama1 libxi6 libxrandr2 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+CMD ["/app/UltimateRally.x86_64", "--headless", "--", "--smoke-test"]

@@ -1,0 +1,515 @@
+class_name PbrMaterialFactory
+extends Object
+
+const TERRAIN_SHADER_PATH: String = "res://src/rendering/shaders/pbr_terrain.gdshader"
+const PBR_BASE_DIR: String = "res://assets/textures/pbr"
+const MIN_PBR_ALBEDO: float = 0.03
+const MAX_PBR_ALBEDO: float = 0.85
+
+static var _tex_cache: Dictionary = {}
+static var _shared_biome_mats: Dictionary = {}
+
+
+static func clamp_pbr_albedo(color: Color) -> Color:
+	return Color(
+		clampf(color.r, MIN_PBR_ALBEDO, MAX_PBR_ALBEDO),
+		clampf(color.g, MIN_PBR_ALBEDO, MAX_PBR_ALBEDO),
+		clampf(color.b, MIN_PBR_ALBEDO, MAX_PBR_ALBEDO),
+		color.a
+	)
+
+
+static func _load_pbr_tex(folder: String, map_name: String) -> Texture2D:
+	var path: String = "%s/%s/%s_%s.png" % [PBR_BASE_DIR, folder, folder, map_name]
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		_tex_cache[path] = tex
+		return tex
+	return null
+
+
+static func _bind_layer(mat: ShaderMaterial, prefix: String, folder: String) -> bool:
+	var alb: Texture2D = _load_pbr_tex(folder, "albedo")
+	var nrm: Texture2D = _load_pbr_tex(folder, "normal")
+	var orm: Texture2D = _load_pbr_tex(folder, "orm")
+	if alb != null:
+		mat.set_shader_parameter(prefix + "_albedo_tex", alb)
+	if nrm != null:
+		mat.set_shader_parameter(prefix + "_normal_tex", nrm)
+	if orm != null:
+		mat.set_shader_parameter(prefix + "_orm_tex", orm)
+	return alb != null
+
+
+static func create_terrain_material(profile: BiomeVisualProfile, wetness: float = 0.0) -> ShaderMaterial:
+	var shader: Shader = load(TERRAIN_SHADER_PATH) as Shader
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("road_albedo", clamp_pbr_albedo(profile.road_color))
+	mat.set_shader_parameter("verge_albedo", clamp_pbr_albedo(profile.verge_color))
+	mat.set_shader_parameter("terrain_albedo", clamp_pbr_albedo(profile.terrain_color))
+	mat.set_shader_parameter("wetness", clampf(wetness, 0.0, 1.0))
+
+	# Map each biome to its verified Poly Haven photogrammetry PBR texture layers
+	var road_folder: String = "gravel"
+	var verge_folder: String = "mud"
+	var terrain_folder: String = "grass"
+	var road_tint: Color = Color(1.06, 0.98, 0.88)
+	var verge_tint: Color = Color(0.92, 0.90, 0.82)
+	var terrain_tint: Color = Color(0.86, 0.96, 0.78)
+	var rock_tint: Color = Color(0.88, 0.88, 0.86)
+
+	match profile.biome_type:
+		RallyEnums.BiomeType.ALPINE_PASS:
+			road_folder = "tarmac"
+			verge_folder = "gravel"
+			terrain_folder = "grass"
+			road_tint = Color(0.76, 0.78, 0.82)
+			verge_tint = Color(0.82, 0.80, 0.74)
+			terrain_tint = Color(0.62, 0.74, 0.54)
+		RallyEnums.BiomeType.FOREST_GRAVEL:
+			road_folder = "gravel"
+			verge_folder = "mud"
+			terrain_folder = "grass"
+			road_tint = Color(0.96, 0.86, 0.74)
+			verge_tint = Color(0.72, 0.66, 0.54)
+			terrain_tint = Color(0.58, 0.72, 0.48)
+		RallyEnums.BiomeType.DESERT_CANYON:
+			road_folder = "sand"
+			verge_folder = "sand"
+			terrain_folder = "sand"
+			road_tint = Color(0.90, 0.68, 0.46)
+			verge_tint = Color(1.02, 0.80, 0.56)
+			terrain_tint = Color(1.04, 0.82, 0.58)
+			rock_tint = Color(0.96, 0.60, 0.38)
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			road_folder = "snow"
+			verge_folder = "snow"
+			terrain_folder = "snow"
+			road_tint = Color(0.76, 0.82, 0.90)
+			verge_tint = Color(0.94, 0.96, 1.0)
+			terrain_tint = Color(0.98, 0.99, 1.0)
+			rock_tint = Color(0.72, 0.78, 0.86)
+		RallyEnums.BiomeType.VOLCANIC_ASH:
+			road_folder = "volcanic"
+			verge_folder = "volcanic"
+			terrain_folder = "volcanic"
+			road_tint = Color(0.46, 0.44, 0.46)
+			verge_tint = Color(0.36, 0.34, 0.35)
+			terrain_tint = Color(0.30, 0.28, 0.30)
+			rock_tint = Color(0.28, 0.26, 0.28)
+		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+			road_folder = "mud"
+			verge_folder = "mud"
+			terrain_folder = "grass"
+			road_tint = Color(0.72, 0.56, 0.42)
+			verge_tint = Color(0.48, 0.56, 0.36)
+			terrain_tint = Color(0.36, 0.62, 0.34)
+			rock_tint = Color(0.56, 0.60, 0.52)
+		RallyEnums.BiomeType.COASTAL_CLIFF:
+			road_folder = "tarmac"
+			verge_folder = "sand"
+			terrain_folder = "grass"
+			road_tint = Color(0.84, 0.85, 0.87)
+			verge_tint = Color(0.92, 0.86, 0.72)
+			terrain_tint = Color(0.62, 0.70, 0.50)
+			rock_tint = Color(0.78, 0.76, 0.70)
+		RallyEnums.BiomeType.AUTUMN_HIGHLAND:
+			road_folder = "gravel"
+			verge_folder = "autumn_leaves"
+			terrain_folder = "autumn_leaves"
+			road_tint = Color(0.90, 0.78, 0.64)
+			verge_tint = Color(0.94, 0.68, 0.44)
+			terrain_tint = Color(0.86, 0.58, 0.36)
+			rock_tint = Color(0.64, 0.60, 0.56)
+		RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+			road_folder = "tarmac"
+			verge_folder = "gravel"
+			terrain_folder = "rock"
+			road_tint = Color(0.64, 0.66, 0.72)
+			verge_tint = Color(0.58, 0.60, 0.66)
+			terrain_tint = Color(0.46, 0.50, 0.58)
+			rock_tint = Color(0.54, 0.58, 0.66)
+		RallyEnums.BiomeType.SAVANNAH_DIRT:
+			road_folder = "gravel"
+			verge_folder = "sand"
+			terrain_folder = "grass"
+			road_tint = Color(0.92, 0.62, 0.40)
+			verge_tint = Color(0.96, 0.78, 0.52)
+			terrain_tint = Color(0.96, 0.84, 0.46)
+			rock_tint = Color(0.76, 0.60, 0.44)
+
+	var ok_road: bool = _bind_layer(mat, "road", road_folder)
+	var ok_verge: bool = _bind_layer(mat, "verge", verge_folder)
+	var ok_terrain: bool = _bind_layer(mat, "terrain", terrain_folder)
+	_bind_layer(mat, "rock", "rock")
+
+	mat.set_shader_parameter("road_tint", road_tint)
+	mat.set_shader_parameter("verge_tint", verge_tint)
+	mat.set_shader_parameter("terrain_tint", terrain_tint)
+	mat.set_shader_parameter("rock_tint", rock_tint)
+	var r_rough: float = 0.88
+	var t_rough: float = 0.92
+	match profile.biome_type:
+		RallyEnums.BiomeType.ALPINE_PASS:
+			r_rough = 0.72
+			t_rough = 0.90
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			r_rough = 0.66
+			t_rough = 0.68
+		RallyEnums.BiomeType.DESERT_CANYON:
+			r_rough = 0.89
+			t_rough = 0.90
+	mat.set_shader_parameter("road_roughness", r_rough)
+	mat.set_shader_parameter("terrain_roughness", t_rough)
+	mat.set_shader_parameter("use_textures", 1.0 if (ok_road and ok_verge and ok_terrain) else 0.0)
+	return mat
+
+
+static func get_shared_terrain_material(profile: BiomeVisualProfile) -> ShaderMaterial:
+	var key: int = int(profile.biome_type)
+	if _shared_biome_mats.has(key):
+		return _shared_biome_mats[key] as ShaderMaterial
+	var mat: ShaderMaterial = create_terrain_material(profile, 0.0)
+	_shared_biome_mats[key] = mat
+	return mat
+
+
+static func create_surface_pbr_material(surface_key: String) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	var folder: String = "gravel"
+	var tint: Color = Color(0.95, 0.90, 0.84)
+	var rough: float = 0.88
+	var nrm_scale: float = 1.25
+	var spec: float = 0.40
+	var scale_uv: float = 0.24
+
+	match surface_key.to_lower():
+		"asphalt", "tarmac":
+			folder = "tarmac"
+			tint = Color(0.84, 0.85, 0.88)
+			rough = 0.72
+			nrm_scale = 1.0
+			spec = 0.48
+			scale_uv = 0.24
+		"gravel":
+			folder = "gravel"
+			tint = Color(0.94, 0.86, 0.76)
+			rough = 0.88
+			nrm_scale = 1.35
+			spec = 0.36
+			scale_uv = 0.28
+		"dirt":
+			folder = "gravel"
+			tint = Color(0.88, 0.68, 0.48)
+			rough = 0.86
+			nrm_scale = 1.25
+			spec = 0.34
+			scale_uv = 0.26
+		"mud":
+			folder = "mud"
+			tint = Color(0.82, 0.74, 0.64)
+			rough = 0.56
+			nrm_scale = 1.45
+			spec = 0.62
+			scale_uv = 0.26
+		"snow":
+			folder = "snow"
+			tint = Color(0.92, 0.95, 0.98)
+			rough = 0.64
+			nrm_scale = 1.05
+			spec = 0.55
+			scale_uv = 0.20
+		"rock":
+			folder = "rock"
+			tint = Color(0.84, 0.82, 0.80)
+			rough = 0.90
+			nrm_scale = 1.50
+			spec = 0.35
+			scale_uv = 0.22
+		"grass":
+			folder = "grass"
+			tint = Color(0.62, 0.74, 0.48)
+			rough = 0.92
+			nrm_scale = 1.30
+			spec = 0.28
+			scale_uv = 0.18
+		"sand":
+			folder = "sand"
+			tint = Color(0.96, 0.80, 0.58)
+			rough = 0.89
+			nrm_scale = 1.20
+			spec = 0.32
+			scale_uv = 0.18
+		"volcanic", "volcanic_ash":
+			folder = "volcanic"
+			tint = Color(0.56, 0.54, 0.56)
+			rough = 0.91
+			nrm_scale = 1.55
+			spec = 0.38
+			scale_uv = 0.24
+		"autumn_leaves", "autumn":
+			folder = "autumn_leaves"
+			tint = Color(0.92, 0.72, 0.46)
+			rough = 0.88
+			nrm_scale = 1.38
+			spec = 0.30
+			scale_uv = 0.22
+
+	mat.albedo_color = clamp_pbr_albedo(tint)
+	mat.metallic = 0.0
+	mat.metallic_specular = spec
+	mat.roughness = rough
+	var alb: Texture2D = _load_pbr_tex(folder, "albedo")
+	var nrm: Texture2D = _load_pbr_tex(folder, "normal")
+	var orm: Texture2D = _load_pbr_tex(folder, "orm")
+	if alb != null:
+		mat.albedo_texture = alb
+	if nrm != null:
+		mat.normal_enabled = true
+		mat.normal_texture = nrm
+		mat.normal_scale = nrm_scale
+	if orm != null:
+		mat.ao_enabled = true
+		mat.ao_texture = orm
+		mat.roughness_texture = orm
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(scale_uv, scale_uv, scale_uv)
+	return mat
+
+
+static func prewarm_biome(b_type: RallyEnums.BiomeType) -> void:
+	var prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(b_type)
+	get_shared_terrain_material(prof)
+	EnvironmentPropMeshBuilder.get_tree_mesh(prof)
+	EnvironmentPropMeshBuilder.get_rock_mesh(prof)
+	EnvironmentPropMeshBuilder.get_shrub_mesh(prof)
+	EnvironmentPropMeshBuilder.get_marker_mesh()
+
+
+static func prewarm_all_biomes() -> void:
+	for b_val: int in [
+		RallyEnums.BiomeType.FOREST_GRAVEL,
+		RallyEnums.BiomeType.ALPINE_PASS,
+		RallyEnums.BiomeType.DESERT_CANYON,
+		RallyEnums.BiomeType.NORDIC_SNOW,
+	]:
+		prewarm_biome(b_val as RallyEnums.BiomeType)
+
+
+static func create_vehicle_paint_material(
+	base_color: Color,
+	metallic: float = 0.62,
+	roughness: float = 0.22,
+	clearcoat: float = 0.96
+) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(base_color)
+	mat.metallic = clampf(metallic, 0.0, 1.0)
+	mat.metallic_specular = 0.72
+	mat.roughness = clampf(roughness, 0.05, 0.95)
+	mat.clearcoat_enabled = clearcoat > 0.01
+	mat.clearcoat = clampf(clearcoat, 0.0, 1.0)
+	mat.clearcoat_roughness = 0.035
+	mat.rim_enabled = clearcoat > 0.5
+	mat.rim = 0.22
+	mat.rim_tint = 0.40
+	var flake_nrm: Texture2D = _get_metallic_flake_normal()
+	if flake_nrm != null and metallic > 0.25:
+		mat.normal_enabled = true
+		mat.normal_texture = flake_nrm
+		mat.normal_scale = 0.20
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(10.0, 10.0, 10.0)
+	return mat
+
+
+static func create_carbon_fiber_material() -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.92, 0.93, 0.96)
+	mat.metallic = 0.38
+	mat.metallic_specular = 0.68
+	mat.roughness = 0.28
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.92
+	mat.clearcoat_roughness = 0.06
+	var weave_tex: Texture2D = _get_carbon_weave_texture()
+	if weave_tex != null:
+		mat.albedo_texture = weave_tex
+		mat.normal_enabled = true
+		mat.normal_texture = _get_metallic_flake_normal()
+		mat.normal_scale = 0.12
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(8.0, 8.0, 8.0)
+	return mat
+
+
+static func _get_metallic_flake_normal() -> Texture2D:
+	var key: String = "__metallic_flake_nrm"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var img: Image = Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 42071
+	for y: int in range(64):
+		for x: int in range(64):
+			var nx: float = rng.randf_range(0.42, 0.58)
+			var ny: float = rng.randf_range(0.42, 0.58)
+			img.set_pixel(x, y, Color(nx, ny, 0.96))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func _get_carbon_weave_texture() -> Texture2D:
+	var key: String = "__carbon_weave_alb"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var img: Image = Image.create(32, 32, false, Image.FORMAT_RGB8)
+	for y: int in range(32):
+		for x: int in range(32):
+			# 2x2 diagonal twill motorsport carbon weave pattern
+			var cell: int = ((x / 4) + (y / 4)) % 4
+			var sub: int = (x + y) % 4
+			var shade: float = 0.085 if cell < 2 else 0.038
+			if sub == 0:
+				shade *= 1.18
+			img.set_pixel(x, y, Color(shade, shade * 1.03, shade * 1.08))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func create_tyre_rubber_material() -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(Color(0.06, 0.06, 0.065))
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.32
+	mat.roughness = 0.88
+	return mat
+
+
+static func create_automotive_glass_material() -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.025, 0.045, 0.075, 0.86)
+	mat.metallic = 0.42
+	mat.metallic_specular = 0.92
+	mat.roughness = 0.02
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 1.0
+	mat.clearcoat_roughness = 0.015
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return mat
+
+
+static func create_matte_plastic_material(base_color: Color = Color(0.055, 0.058, 0.065)) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(base_color)
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.42
+	mat.roughness = 0.64
+	mat.clearcoat_enabled = false
+	var flake_nrm: Texture2D = _get_metallic_flake_normal()
+	if flake_nrm != null:
+		mat.normal_enabled = true
+		mat.normal_texture = flake_nrm
+		mat.normal_scale = 0.08
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(12.0, 12.0, 12.0)
+	return mat
+
+
+static func create_brushed_metal_material(
+	base_color: Color = Color(0.82, 0.84, 0.86),
+	roughness: float = 0.22
+) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(base_color)
+	mat.metallic = 0.94
+	mat.metallic_specular = 0.84
+	mat.roughness = clampf(roughness, 0.08, 0.65)
+	mat.clearcoat_enabled = false
+	var flake_nrm: Texture2D = _get_metallic_flake_normal()
+	if flake_nrm != null:
+		mat.normal_enabled = true
+		mat.normal_texture = flake_nrm
+		mat.normal_scale = 0.05
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(14.0, 14.0, 14.0)
+	return mat
+
+
+static func create_vulcanized_rubber_material(base_color: Color = Color(0.055, 0.058, 0.062)) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(base_color)
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.28
+	mat.roughness = 0.86
+	mat.clearcoat_enabled = false
+	var flake_nrm: Texture2D = _get_metallic_flake_normal()
+	if flake_nrm != null:
+		mat.normal_enabled = true
+		mat.normal_texture = flake_nrm
+		mat.normal_scale = 0.14
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(16.0, 16.0, 16.0)
+	return mat
+
+
+static func get_surface_dirt_color(surface_type: RallyEnums.SurfaceType) -> Color:
+	match surface_type:
+		RallyEnums.SurfaceType.MUD:
+			return Color(0.24, 0.17, 0.11)
+		RallyEnums.SurfaceType.SAND:
+			return Color(0.62, 0.46, 0.30)
+		RallyEnums.SurfaceType.SNOW, RallyEnums.SurfaceType.ICE:
+			return Color(0.76, 0.82, 0.88)
+		RallyEnums.SurfaceType.VOLCANIC_ASH:
+			return Color(0.18, 0.17, 0.19)
+		RallyEnums.SurfaceType.GRASS:
+			return Color(0.28, 0.26, 0.18)
+		RallyEnums.SurfaceType.TARMAC:
+			return Color(0.22, 0.21, 0.22) # Brake dust / rubber marbling
+		_:
+			return Color(0.42, 0.34, 0.24) # Gravel dust
+
+
+static func get_edge_wear_grime_texture() -> Texture2D:
+	var key: String = "__edge_wear_grime_tex"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = 90317
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 4
+	noise.frequency = 0.08
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var n: float = noise.get_noise_2d(float(x), float(y)) * 0.5 + 0.5
+			var speck: float = maxf(0.0, noise.get_noise_2d(float(x) * 3.1 + 17.0, float(y) * 3.1 - 11.0))
+			# Subtle rust/primer edge chips mixed with neutral dust grime
+			var is_chip: float = smoothstep(0.62, 0.80, n + speck * 0.35)
+			var base_col: Color = Color(0.56, 0.48, 0.38).lerp(Color(0.36, 0.18, 0.11), is_chip * 0.55)
+			var alpha: float = clampf(smoothstep(0.28, 0.78, n) * 0.72 + is_chip * 0.28, 0.0, 1.0)
+			img.set_pixel(x, y, Color(base_col.r, base_col.g, base_col.b, alpha))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func create_anodized_metal_material(
+	base_color: Color = Color(0.84, 0.14, 0.10)
+) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = clamp_pbr_albedo(base_color)
+	mat.metallic = 0.78
+	mat.metallic_specular = 0.70
+	mat.roughness = 0.28
+	mat.clearcoat_enabled = false
+	return mat

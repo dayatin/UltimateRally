@@ -1,0 +1,1928 @@
+{
+  "schema_version": "2.0.0",
+  "last_updated": "2026-12-28T16:13:41+05:30",
+  "historical_tracks": [
+    {
+      "track": "Initial Foundation Track (STAGE 00 - STAGE 08 + 09.1.1)",
+      "subphases_completed": 33,
+      "note": "Preserved as verified codebase foundation; reconciled into R00-R15 with AAA gaps marked REOPENED."
+    },
+    {
+      "track": "Initial Visual Remediation Track (v1 R00.1.1 - R04.1.1)",
+      "subphases_completed": 9,
+      "note": "Superseded by revised 16-stage AAA roadmap (R00-R15); partial visual/physics/HUD improvements preserved and mapped as REOPENED where AAA gates remain unmet."
+    }
+  ],
+  "revised_roadmap_approvals": [
+    {
+      "subphase_id": "R00.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T19:50:00+05:30",
+      "approved_at": "2026-12-28T11:10:00+05:30"
+    },
+    {
+      "subphase_id": "R00.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T19:56:14+05:30",
+      "approved_at": "2026-12-28T11:10:31+05:30"
+    },
+    {
+      "subphase_id": "R00.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T19:57:14+05:30",
+      "approved_at": "2026-12-28T11:10:56+05:30"
+    },
+    {
+      "subphase_id": "R00.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T19:58:53+05:30",
+      "approved_at": "2026-12-28T11:11:17+05:30"
+    },
+    {
+      "subphase_id": "R00.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:01:05+05:30",
+      "approved_at": "2026-12-28T11:11:39+05:30"
+    },
+    {
+      "subphase_id": "R00.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:03:50+05:30",
+      "approved_at": "2026-12-28T11:12:08+05:30"
+    },
+    {
+      "subphase_id": "R00.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:05:00+05:30",
+      "approved_at": "2026-12-28T11:12:31+05:30"
+    },
+    {
+      "subphase_id": "R00.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:06:24+05:30",
+      "approved_at": "2026-12-28T11:12:44+05:30"
+    },
+    {
+      "subphase_id": "R00.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:09:12+05:30",
+      "approved_at": "2026-12-28T11:13:06+05:30"
+    },
+    {
+      "subphase_id": "R01.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:10:35+05:30",
+      "approved_at": "2026-12-28T11:14:52+05:30"
+    },
+    {
+      "subphase_id": "R01.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:13:05+05:30",
+      "approved_at": "2026-12-28T11:17:57+05:30"
+    },
+    {
+      "subphase_id": "R01.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:14:28+05:30",
+      "approved_at": "2026-12-28T11:21:32+05:30"
+    },
+    {
+      "subphase_id": "R01.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:17:04+05:30",
+      "approved_at": "2026-12-28T11:23:29+05:30"
+    },
+    {
+      "subphase_id": "R01.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:19:06+05:30",
+      "approved_at": "2026-12-28T11:25:31+05:30"
+    },
+    {
+      "subphase_id": "R01.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:20:24+05:30",
+      "approved_at": "2026-12-28T11:27:06+05:30"
+    },
+    {
+      "subphase_id": "R01.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:21:52+05:30",
+      "approved_at": "2026-12-28T11:28:59+05:30"
+    },
+    {
+      "subphase_id": "R01.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:23:09+05:30",
+      "approved_at": "2026-12-28T11:30:16+05:30"
+    },
+    {
+      "subphase_id": "R01.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:25:11+05:30",
+      "approved_at": "2026-12-28T11:31:01+05:30"
+    },
+    {
+      "subphase_id": "R01.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:28:10+05:30",
+      "approved_at": "2026-12-27T20:30:48+05:30"
+    },
+    {
+      "subphase_id": "R01.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:30:48+05:30",
+      "approved_at": "2026-12-27T20:32:17+05:30"
+    },
+    {
+      "subphase_id": "R01.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:32:17+05:30",
+      "approved_at": "2026-12-27T20:34:07+05:30"
+    },
+    {
+      "subphase_id": "R02.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:34:07+05:30",
+      "approved_at": "2026-12-28T11:33:48+05:30"
+    },
+    {
+      "subphase_id": "R02.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:35:21+05:30",
+      "approved_at": "2026-12-28T11:36:01+05:30"
+    },
+    {
+      "subphase_id": "R02.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:37:45+05:30",
+      "approved_at": "2026-12-28T11:38:05+05:30"
+    },
+    {
+      "subphase_id": "R02.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:38:58+05:30",
+      "approved_at": "2026-12-28T11:40:00+05:30"
+    },
+    {
+      "subphase_id": "R02.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:40:17+05:30",
+      "approved_at": "2026-12-28T11:44:39+05:30"
+    },
+    {
+      "subphase_id": "R02.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:41:48+05:30",
+      "approved_at": "2026-12-28T11:49:54+05:30"
+    },
+    {
+      "subphase_id": "R02.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:44:18+05:30",
+      "approved_at": "2026-12-28T11:52:01+05:30"
+    },
+    {
+      "subphase_id": "R02.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:45:43+05:30",
+      "approved_at": "2026-12-28T11:52:59+05:30"
+    },
+    {
+      "subphase_id": "R02.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:47:21+05:30",
+      "approved_at": "2026-12-28T11:54:47+05:30"
+    },
+    {
+      "subphase_id": "R02.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:48:37+05:30",
+      "approved_at": "2026-12-27T20:50:40+05:30"
+    },
+    {
+      "subphase_id": "R02.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:50:40+05:30",
+      "approved_at": "2026-12-27T20:51:54+05:30"
+    },
+    {
+      "subphase_id": "R02.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:51:54+05:30",
+      "approved_at": "2026-12-27T20:53:33+05:30"
+    },
+    {
+      "subphase_id": "R03.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:53:33+05:30",
+      "approved_at": "2026-12-28T11:55:29+05:30"
+    },
+    {
+      "subphase_id": "R03.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:54:53+05:30",
+      "approved_at": "2026-12-28T11:56:03+05:30"
+    },
+    {
+      "subphase_id": "R03.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:56:32+05:30",
+      "approved_at": "2026-12-28T11:58:19+05:30"
+    },
+    {
+      "subphase_id": "R03.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:58:29+05:30",
+      "approved_at": "2026-12-28T12:00:31+05:30"
+    },
+    {
+      "subphase_id": "R03.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T20:59:45+05:30",
+      "approved_at": "2026-12-28T12:02:40+05:30"
+    },
+    {
+      "subphase_id": "R03.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:01:33+05:30",
+      "approved_at": "2026-12-28T12:04:27+05:30"
+    },
+    {
+      "subphase_id": "R03.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:03:15+05:30",
+      "approved_at": "2026-12-28T12:06:21+05:30"
+    },
+    {
+      "subphase_id": "R03.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:05:05+05:30",
+      "approved_at": "2026-12-28T12:07:28+05:30"
+    },
+    {
+      "subphase_id": "R03.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:06:18+05:30",
+      "approved_at": "2026-12-28T12:10:01+05:30"
+    },
+    {
+      "subphase_id": "R04.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:09:16+05:30",
+      "approved_at": "2026-12-28T12:12:24+05:30"
+    },
+    {
+      "subphase_id": "R04.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:11:31+05:30",
+      "approved_at": "2026-12-28T12:14:33+05:30"
+    },
+    {
+      "subphase_id": "R04.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:13:40+05:30",
+      "approved_at": "2026-12-28T12:16:54+05:30"
+    },
+    {
+      "subphase_id": "R04.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:15:55+05:30",
+      "approved_at": "2026-12-28T12:19:08+05:30"
+    },
+    {
+      "subphase_id": "R04.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:49:04+05:30",
+      "approved_at": "2026-12-28T12:21:29+05:30"
+    },
+    {
+      "subphase_id": "R04.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T21:51:41+05:30",
+      "approved_at": "2026-12-28T12:22:12+05:30"
+    },
+    {
+      "subphase_id": "R04.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:09:41+05:30",
+      "approved_at": "2026-12-28T12:23:56+05:30"
+    },
+    {
+      "subphase_id": "R04.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:12:04+05:30",
+      "approved_at": "2026-12-28T12:24:49+05:30"
+    },
+    {
+      "subphase_id": "R04.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:13:34+05:30",
+      "approved_at": "2026-12-28T12:28:01+05:30"
+    },
+    {
+      "subphase_id": "R05.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:15:12+05:30",
+      "approved_at": "2026-12-28T12:30:25+05:30"
+    },
+    {
+      "subphase_id": "R05.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:16:29+05:30",
+      "approved_at": "2026-12-28T12:32:50+05:30"
+    },
+    {
+      "subphase_id": "R05.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:17:48+05:30",
+      "approved_at": "2026-12-28T12:35:02+05:30"
+    },
+    {
+      "subphase_id": "R05.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:19:01+05:30",
+      "approved_at": "2026-12-28T12:37:22+05:30"
+    },
+    {
+      "subphase_id": "R05.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:20:19+05:30",
+      "approved_at": "2026-12-28T12:39:44+05:30"
+    },
+    {
+      "subphase_id": "R05.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:21:38+05:30",
+      "approved_at": "2026-12-28T12:40:59+05:30"
+    },
+    {
+      "subphase_id": "R05.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:22:48+05:30",
+      "approved_at": "2026-12-28T12:42:44+05:30"
+    },
+    {
+      "subphase_id": "R05.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:24:00+05:30",
+      "approved_at": "2026-12-28T12:48:37+05:30"
+    },
+    {
+      "subphase_id": "R05.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:25:21+05:30",
+      "approved_at": "2026-12-28T12:51:38+05:30"
+    },
+    {
+      "subphase_id": "R05.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:30:17+05:30",
+      "approved_at": "2026-12-27T22:31:33+05:30"
+    },
+    {
+      "subphase_id": "R05.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:31:33+05:30",
+      "approved_at": "2026-12-27T22:32:52+05:30"
+    },
+    {
+      "subphase_id": "R05.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:32:52+05:30",
+      "approved_at": "2026-12-27T22:34:22+05:30"
+    },
+    {
+      "subphase_id": "R06.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:34:22+05:30",
+      "approved_at": "2026-12-28T12:54:28+05:30"
+    },
+    {
+      "subphase_id": "R06.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:35:44+05:30",
+      "approved_at": "2026-12-28T12:57:08+05:30"
+    },
+    {
+      "subphase_id": "R06.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:37:23+05:30",
+      "approved_at": "2026-12-28T12:59:49+05:30"
+    },
+    {
+      "subphase_id": "R06.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:38:52+05:30",
+      "approved_at": "2026-12-28T13:03:14+05:30"
+    },
+    {
+      "subphase_id": "R06.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:40:17+05:30",
+      "approved_at": "2026-12-28T13:05:44+05:30"
+    },
+    {
+      "subphase_id": "R06.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:42:00+05:30",
+      "approved_at": "2026-12-28T13:07:55+05:30"
+    },
+    {
+      "subphase_id": "R06.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:45:34+05:30",
+      "approved_at": "2026-12-28T13:09:45+05:30"
+    },
+    {
+      "subphase_id": "R06.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:47:59+05:30",
+      "approved_at": "2026-12-28T13:11:01+05:30"
+    },
+    {
+      "subphase_id": "R06.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:49:21+05:30",
+      "approved_at": "2026-12-28T13:15:14+05:30"
+    },
+    {
+      "subphase_id": "R07.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:51:06+05:30",
+      "approved_at": "2026-12-28T13:17:31+05:30"
+    },
+    {
+      "subphase_id": "R07.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:52:32+05:30",
+      "approved_at": "2026-12-28T13:19:22+05:30"
+    },
+    {
+      "subphase_id": "R07.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:54:04+05:30",
+      "approved_at": "2026-12-28T13:22:34+05:30"
+    },
+    {
+      "subphase_id": "R07.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:55:31+05:30",
+      "approved_at": "2026-12-28T13:24:45+05:30"
+    },
+    {
+      "subphase_id": "R07.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:57:06+05:30",
+      "approved_at": "2026-12-28T13:27:15+05:30"
+    },
+    {
+      "subphase_id": "R07.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:58:34+05:30",
+      "approved_at": "2026-12-28T13:30:13+05:30"
+    },
+    {
+      "subphase_id": "R07.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T22:59:54+05:30",
+      "approved_at": "2026-12-28T13:31:40+05:30"
+    },
+    {
+      "subphase_id": "R07.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:01:37+05:30",
+      "approved_at": "2026-12-28T13:32:39+05:30"
+    },
+    {
+      "subphase_id": "R07.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:02:58+05:30",
+      "approved_at": "2026-12-28T13:35:27+05:30"
+    },
+    {
+      "subphase_id": "R08.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:04:54+05:30",
+      "approved_at": "2026-12-28T13:38:19+05:30"
+    },
+    {
+      "subphase_id": "R08.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:06:18+05:30",
+      "approved_at": "2026-12-28T13:41:03+05:30"
+    },
+    {
+      "subphase_id": "R08.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:07:43+05:30",
+      "approved_at": "2026-12-28T13:43:48+05:30"
+    },
+    {
+      "subphase_id": "R08.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:09:02+05:30",
+      "approved_at": "2026-12-28T13:46:39+05:30"
+    },
+    {
+      "subphase_id": "R08.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:10:24+05:30",
+      "approved_at": "2026-12-28T13:49:27+05:30"
+    },
+    {
+      "subphase_id": "R08.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:11:47+05:30",
+      "approved_at": "2026-12-28T13:51:56+05:30"
+    },
+    {
+      "subphase_id": "R08.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:13:13+05:30",
+      "approved_at": "2026-12-28T13:54:28+05:30"
+    },
+    {
+      "subphase_id": "R08.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:14:57+05:30",
+      "approved_at": "2026-12-28T13:55:42+05:30"
+    },
+    {
+      "subphase_id": "R08.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:16:23+05:30",
+      "approved_at": "2026-12-28T13:57:55+05:30"
+    },
+    {
+      "subphase_id": "R09.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:19:29+05:30",
+      "approved_at": "2026-12-28T13:59:59+05:30"
+    },
+    {
+      "subphase_id": "R09.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:20:51+05:30",
+      "approved_at": "2026-12-28T14:02:09+05:30"
+    },
+    {
+      "subphase_id": "R09.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:26:21+05:30",
+      "approved_at": "2026-12-28T14:04:55+05:30"
+    },
+    {
+      "subphase_id": "R09.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:28:37+05:30",
+      "approved_at": "2026-12-28T14:07:10+05:30"
+    },
+    {
+      "subphase_id": "R09.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:29:53+05:30",
+      "approved_at": "2026-12-28T14:09:02+05:30"
+    },
+    {
+      "subphase_id": "R09.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:31:33+05:30",
+      "approved_at": "2026-12-28T14:10:07+05:30"
+    },
+    {
+      "subphase_id": "R09.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:32:45+05:30",
+      "approved_at": "2026-12-28T14:10:57+05:30"
+    },
+    {
+      "subphase_id": "R09.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:33:57+05:30",
+      "approved_at": "2026-12-28T14:24:32+05:30"
+    },
+    {
+      "subphase_id": "R09.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:35:15+05:30",
+      "approved_at": "2026-12-28T14:27:57+05:30"
+    },
+    {
+      "subphase_id": "R10.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:36:51+05:30",
+      "approved_at": "2026-12-28T14:30:54+05:30"
+    },
+    {
+      "subphase_id": "R10.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-27T23:38:12+05:30",
+      "approved_at": "2026-12-28T14:33:56+05:30"
+    },
+    {
+      "subphase_id": "R10.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T08:59:15+05:30",
+      "approved_at": "2026-12-28T14:44:12+05:30"
+    },
+    {
+      "subphase_id": "R10.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:00:42+05:30",
+      "approved_at": "2026-12-28T14:45:57+05:30"
+    },
+    {
+      "subphase_id": "R10.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:02:01+05:30",
+      "approved_at": "2026-12-28T14:47:47+05:30"
+    },
+    {
+      "subphase_id": "R10.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:03:23+05:30",
+      "approved_at": "2026-12-28T14:51:29+05:30"
+    },
+    {
+      "subphase_id": "R10.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:04:47+05:30",
+      "approved_at": "2026-12-28T14:52:11+05:30"
+    },
+    {
+      "subphase_id": "R10.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:08:50+05:30",
+      "approved_at": "2026-12-28T14:55:02+05:30"
+    },
+    {
+      "subphase_id": "R10.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:10:14+05:30",
+      "approved_at": "2026-12-28T14:57:56+05:30"
+    },
+    {
+      "subphase_id": "R10.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:11:23+05:30",
+      "approved_at": "2026-12-28T09:14:30+05:30"
+    },
+    {
+      "subphase_id": "R10.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:14:30+05:30",
+      "approved_at": "2026-12-28T09:17:47+05:30"
+    },
+    {
+      "subphase_id": "R10.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:17:47+05:30",
+      "approved_at": "2026-12-28T09:19:15+05:30"
+    },
+    {
+      "subphase_id": "R11.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:19:15+05:30",
+      "approved_at": "2026-12-28T15:00:03+05:30"
+    },
+    {
+      "subphase_id": "R11.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:20:34+05:30",
+      "approved_at": "2026-12-28T15:02:01+05:30"
+    },
+    {
+      "subphase_id": "R11.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:23:03+05:30",
+      "approved_at": "2026-12-28T15:04:08+05:30"
+    },
+    {
+      "subphase_id": "R11.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:24:26+05:30",
+      "approved_at": "2026-12-28T15:06:38+05:30"
+    },
+    {
+      "subphase_id": "R11.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:26:41+05:30",
+      "approved_at": "2026-12-28T15:08:43+05:30"
+    },
+    {
+      "subphase_id": "R11.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:28:01+05:30",
+      "approved_at": "2026-12-28T15:10:49+05:30"
+    },
+    {
+      "subphase_id": "R11.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:29:26+05:30",
+      "approved_at": "2026-12-28T15:12:43+05:30"
+    },
+    {
+      "subphase_id": "R11.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:30:43+05:30",
+      "approved_at": "2026-12-28T15:13:30+05:30"
+    },
+    {
+      "subphase_id": "R11.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:32:22+05:30",
+      "approved_at": "2026-12-28T15:15:33+05:30"
+    },
+    {
+      "subphase_id": "R11.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:33:39+05:30",
+      "approved_at": "2026-12-28T09:34:54+05:30"
+    },
+    {
+      "subphase_id": "R11.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:34:54+05:30",
+      "approved_at": "2026-12-28T09:35:54+05:30"
+    },
+    {
+      "subphase_id": "R11.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:35:54+05:30",
+      "approved_at": "2026-12-28T09:37:29+05:30"
+    },
+    {
+      "subphase_id": "R12.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:37:29+05:30",
+      "approved_at": "2026-12-28T15:18:00+05:30"
+    },
+    {
+      "subphase_id": "R12.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:38:51+05:30",
+      "approved_at": "2026-12-28T15:20:51+05:30"
+    },
+    {
+      "subphase_id": "R12.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:40:29+05:30",
+      "approved_at": "2026-12-28T15:23:25+05:30"
+    },
+    {
+      "subphase_id": "R12.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:41:53+05:30",
+      "approved_at": "2026-12-28T15:25:31+05:30"
+    },
+    {
+      "subphase_id": "R12.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:43:14+05:30",
+      "approved_at": "2026-12-28T15:27:39+05:30"
+    },
+    {
+      "subphase_id": "R12.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:44:31+05:30",
+      "approved_at": "2026-12-28T15:29:43+05:30"
+    },
+    {
+      "subphase_id": "R12.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:45:51+05:30",
+      "approved_at": "2026-12-28T15:31:44+05:30"
+    },
+    {
+      "subphase_id": "R12.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:47:12+05:30",
+      "approved_at": "2026-12-28T15:33:55+05:30"
+    },
+    {
+      "subphase_id": "R12.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:49:34+05:30",
+      "approved_at": "2026-12-28T15:35:06+05:30"
+    },
+    {
+      "subphase_id": "R13.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:50:14+05:30",
+      "approved_at": "2026-12-28T15:35:53+05:30"
+    },
+    {
+      "subphase_id": "R13.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:50:47+05:30",
+      "approved_at": "2026-12-28T15:37:03+05:30"
+    },
+    {
+      "subphase_id": "R13.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:51:25+05:30",
+      "approved_at": "2026-12-28T15:39:21+05:30"
+    },
+    {
+      "subphase_id": "R13.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:52:58+05:30",
+      "approved_at": "2026-12-28T15:40:49+05:30"
+    },
+    {
+      "subphase_id": "R13.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:54:32+05:30",
+      "approved_at": "2026-12-28T15:41:40+05:30"
+    },
+    {
+      "subphase_id": "R13.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:55:54+05:30",
+      "approved_at": "2026-12-28T15:42:04+05:30"
+    },
+    {
+      "subphase_id": "R13.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:58:05+05:30",
+      "approved_at": "2026-12-28T15:42:24+05:30"
+    },
+    {
+      "subphase_id": "R13.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T09:59:32+05:30",
+      "approved_at": "2026-12-28T15:42:45+05:30"
+    },
+    {
+      "subphase_id": "R13.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:00:46+05:30",
+      "approved_at": "2026-12-28T15:43:42+05:30"
+    },
+    {
+      "subphase_id": "R13.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:01:22+05:30",
+      "approved_at": "2026-12-28T10:02:00+05:30"
+    },
+    {
+      "subphase_id": "R13.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:02:00+05:30",
+      "approved_at": "2026-12-28T10:03:17+05:30"
+    },
+    {
+      "subphase_id": "R13.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:03:17+05:30",
+      "approved_at": "2026-12-28T10:04:03+05:30"
+    },
+    {
+      "subphase_id": "R14.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:04:03+05:30",
+      "approved_at": "2026-12-28T15:45:12+05:30"
+    },
+    {
+      "subphase_id": "R14.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:04:22+05:30",
+      "approved_at": "2026-12-28T15:46:06+05:30"
+    },
+    {
+      "subphase_id": "R14.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:05:52+05:30",
+      "approved_at": "2026-12-28T15:48:59+05:30"
+    },
+    {
+      "subphase_id": "R14.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:06:14+05:30",
+      "approved_at": "2026-12-28T15:51:14+05:30"
+    },
+    {
+      "subphase_id": "R14.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:06:34+05:30",
+      "approved_at": "2026-12-28T15:53:13+05:30"
+    },
+    {
+      "subphase_id": "R14.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:07:02+05:30",
+      "approved_at": "2026-12-28T15:55:18+05:30"
+    },
+    {
+      "subphase_id": "R14.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:08:05+05:30",
+      "approved_at": "2026-12-28T15:55:52+05:30"
+    },
+    {
+      "subphase_id": "R14.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:08:22+05:30",
+      "approved_at": "2026-12-28T15:56:42+05:30"
+    },
+    {
+      "subphase_id": "R14.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:09:45+05:30",
+      "approved_at": "2026-12-28T15:57:30+05:30"
+    },
+    {
+      "subphase_id": "R15.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:10:10+05:30",
+      "approved_at": "2026-12-28T15:58:01+05:30"
+    },
+    {
+      "subphase_id": "R15.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:10:25+05:30",
+      "approved_at": "2026-12-28T15:58:22+05:30"
+    },
+    {
+      "subphase_id": "R15.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:10:40+05:30",
+      "approved_at": "2026-12-28T15:59:07+05:30"
+    },
+    {
+      "subphase_id": "R15.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:26:45+05:30",
+      "approved_at": "2026-12-28T15:59:47+05:30"
+    },
+    {
+      "subphase_id": "R15.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:26:59+05:30",
+      "approved_at": "2026-12-28T16:06:15+05:30"
+    },
+    {
+      "subphase_id": "R15.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:27:14+05:30",
+      "approved_at": "2026-12-28T16:06:37+05:30"
+    },
+    {
+      "subphase_id": "R15.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:28:26+05:30",
+      "approved_at": "2026-12-28T16:06:59+05:30"
+    },
+    {
+      "subphase_id": "R15.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:28:50+05:30",
+      "approved_at": "2026-12-28T16:07:25+05:30"
+    },
+    {
+      "subphase_id": "R15.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:29:07+05:30",
+      "approved_at": "2026-12-28T16:07:47+05:30"
+    },
+    {
+      "subphase_id": "R15.4.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:29:39+05:30",
+      "approved_at": "2026-12-28T10:30:09+05:30"
+    },
+    {
+      "subphase_id": "R15.4.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:30:09+05:30",
+      "approved_at": "2026-12-28T10:30:27+05:30"
+    },
+    {
+      "subphase_id": "R15.4.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T10:30:27+05:30",
+      "approved_at": "2026-12-28T10:30:39+05:30"
+    },
+    {
+      "subphase_id": "R00.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:10:00+05:30",
+      "approved_at": "2026-12-28T11:10:31+05:30"
+    },
+    {
+      "subphase_id": "R00.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:10:31+05:30",
+      "approved_at": "2026-12-28T11:10:56+05:30"
+    },
+    {
+      "subphase_id": "R00.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:10:56+05:30",
+      "approved_at": "2026-12-28T11:11:17+05:30"
+    },
+    {
+      "subphase_id": "R00.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:11:17+05:30",
+      "approved_at": "2026-12-28T11:11:39+05:30"
+    },
+    {
+      "subphase_id": "R00.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:11:39+05:30",
+      "approved_at": "2026-12-28T11:12:08+05:30"
+    },
+    {
+      "subphase_id": "R00.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:12:08+05:30",
+      "approved_at": "2026-12-28T11:12:31+05:30"
+    },
+    {
+      "subphase_id": "R00.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:12:31+05:30",
+      "approved_at": "2026-12-28T11:12:44+05:30"
+    },
+    {
+      "subphase_id": "R00.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:12:44+05:30",
+      "approved_at": "2026-12-28T11:13:06+05:30"
+    },
+    {
+      "subphase_id": "R01.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:13:06+05:30",
+      "approved_at": "2026-12-28T11:14:52+05:30"
+    },
+    {
+      "subphase_id": "R01.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:14:52+05:30",
+      "approved_at": "2026-12-28T11:17:57+05:30"
+    },
+    {
+      "subphase_id": "R01.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:17:57+05:30",
+      "approved_at": "2026-12-28T11:21:32+05:30"
+    },
+    {
+      "subphase_id": "R01.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:21:32+05:30",
+      "approved_at": "2026-12-28T11:23:29+05:30"
+    },
+    {
+      "subphase_id": "R01.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:23:29+05:30",
+      "approved_at": "2026-12-28T11:25:31+05:30"
+    },
+    {
+      "subphase_id": "R01.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:25:31+05:30",
+      "approved_at": "2026-12-28T11:27:06+05:30"
+    },
+    {
+      "subphase_id": "R01.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:27:06+05:30",
+      "approved_at": "2026-12-28T11:28:59+05:30"
+    },
+    {
+      "subphase_id": "R01.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:28:59+05:30",
+      "approved_at": "2026-12-28T11:30:16+05:30"
+    },
+    {
+      "subphase_id": "R01.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:30:16+05:30",
+      "approved_at": "2026-12-28T11:31:01+05:30"
+    },
+    {
+      "subphase_id": "R02.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:31:01+05:30",
+      "approved_at": "2026-12-28T11:33:48+05:30"
+    },
+    {
+      "subphase_id": "R02.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:33:48+05:30",
+      "approved_at": "2026-12-28T11:36:01+05:30"
+    },
+    {
+      "subphase_id": "R02.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:36:01+05:30",
+      "approved_at": "2026-12-28T11:38:05+05:30"
+    },
+    {
+      "subphase_id": "R02.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:38:05+05:30",
+      "approved_at": "2026-12-28T11:40:00+05:30"
+    },
+    {
+      "subphase_id": "R02.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:40:00+05:30",
+      "approved_at": "2026-12-28T11:44:39+05:30"
+    },
+    {
+      "subphase_id": "R02.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:44:39+05:30",
+      "approved_at": "2026-12-28T11:49:54+05:30"
+    },
+    {
+      "subphase_id": "R02.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:49:54+05:30",
+      "approved_at": "2026-12-28T11:52:01+05:30"
+    },
+    {
+      "subphase_id": "R02.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:52:01+05:30",
+      "approved_at": "2026-12-28T11:52:59+05:30"
+    },
+    {
+      "subphase_id": "R02.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:52:59+05:30",
+      "approved_at": "2026-12-28T11:54:47+05:30"
+    },
+    {
+      "subphase_id": "R03.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:54:47+05:30",
+      "approved_at": "2026-12-28T11:55:29+05:30"
+    },
+    {
+      "subphase_id": "R03.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:55:29+05:30",
+      "approved_at": "2026-12-28T11:56:03+05:30"
+    },
+    {
+      "subphase_id": "R03.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:56:03+05:30",
+      "approved_at": "2026-12-28T11:58:19+05:30"
+    },
+    {
+      "subphase_id": "R03.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T11:58:19+05:30",
+      "approved_at": "2026-12-28T12:00:31+05:30"
+    },
+    {
+      "subphase_id": "R03.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:00:31+05:30",
+      "approved_at": "2026-12-28T12:02:40+05:30"
+    },
+    {
+      "subphase_id": "R03.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:02:40+05:30",
+      "approved_at": "2026-12-28T12:04:27+05:30"
+    },
+    {
+      "subphase_id": "R03.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:04:27+05:30",
+      "approved_at": "2026-12-28T12:06:21+05:30"
+    },
+    {
+      "subphase_id": "R03.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:06:21+05:30",
+      "approved_at": "2026-12-28T12:07:28+05:30"
+    },
+    {
+      "subphase_id": "R03.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:07:28+05:30",
+      "approved_at": "2026-12-28T12:10:01+05:30"
+    },
+    {
+      "subphase_id": "R04.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:10:01+05:30",
+      "approved_at": "2026-12-28T12:12:24+05:30"
+    },
+    {
+      "subphase_id": "R04.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:12:24+05:30",
+      "approved_at": "2026-12-28T12:14:33+05:30"
+    },
+    {
+      "subphase_id": "R04.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:14:33+05:30",
+      "approved_at": "2026-12-28T12:16:54+05:30"
+    },
+    {
+      "subphase_id": "R04.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:16:54+05:30",
+      "approved_at": "2026-12-28T12:19:08+05:30"
+    },
+    {
+      "subphase_id": "R04.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:19:08+05:30",
+      "approved_at": "2026-12-28T12:21:29+05:30"
+    },
+    {
+      "subphase_id": "R04.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:21:29+05:30",
+      "approved_at": "2026-12-28T12:22:12+05:30"
+    },
+    {
+      "subphase_id": "R04.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:22:12+05:30",
+      "approved_at": "2026-12-28T12:23:56+05:30"
+    },
+    {
+      "subphase_id": "R04.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:23:56+05:30",
+      "approved_at": "2026-12-28T12:24:49+05:30"
+    },
+    {
+      "subphase_id": "R04.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:24:49+05:30",
+      "approved_at": "2026-12-28T12:28:01+05:30"
+    },
+    {
+      "subphase_id": "R05.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:28:01+05:30",
+      "approved_at": "2026-12-28T12:30:25+05:30"
+    },
+    {
+      "subphase_id": "R05.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:30:25+05:30",
+      "approved_at": "2026-12-28T12:32:50+05:30"
+    },
+    {
+      "subphase_id": "R05.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:32:50+05:30",
+      "approved_at": "2026-12-28T12:35:02+05:30"
+    },
+    {
+      "subphase_id": "R05.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:35:02+05:30",
+      "approved_at": "2026-12-28T12:37:22+05:30"
+    },
+    {
+      "subphase_id": "R05.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:37:22+05:30",
+      "approved_at": "2026-12-28T12:39:44+05:30"
+    },
+    {
+      "subphase_id": "R05.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:39:44+05:30",
+      "approved_at": "2026-12-28T12:40:59+05:30"
+    },
+    {
+      "subphase_id": "R05.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:40:59+05:30",
+      "approved_at": "2026-12-28T12:42:44+05:30"
+    },
+    {
+      "subphase_id": "R05.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:42:44+05:30",
+      "approved_at": "2026-12-28T12:48:37+05:30"
+    },
+    {
+      "subphase_id": "R05.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:48:37+05:30",
+      "approved_at": "2026-12-28T12:51:38+05:30"
+    },
+    {
+      "subphase_id": "R06.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:51:38+05:30",
+      "approved_at": "2026-12-28T12:54:28+05:30"
+    },
+    {
+      "subphase_id": "R06.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:54:28+05:30",
+      "approved_at": "2026-12-28T12:57:08+05:30"
+    },
+    {
+      "subphase_id": "R06.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:57:08+05:30",
+      "approved_at": "2026-12-28T12:59:49+05:30"
+    },
+    {
+      "subphase_id": "R06.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T12:59:49+05:30",
+      "approved_at": "2026-12-28T13:03:14+05:30"
+    },
+    {
+      "subphase_id": "R06.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:03:14+05:30",
+      "approved_at": "2026-12-28T13:05:44+05:30"
+    },
+    {
+      "subphase_id": "R06.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:05:44+05:30",
+      "approved_at": "2026-12-28T13:07:55+05:30"
+    },
+    {
+      "subphase_id": "R06.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:07:55+05:30",
+      "approved_at": "2026-12-28T13:09:45+05:30"
+    },
+    {
+      "subphase_id": "R06.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:09:45+05:30",
+      "approved_at": "2026-12-28T13:11:01+05:30"
+    },
+    {
+      "subphase_id": "R06.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:11:01+05:30",
+      "approved_at": "2026-12-28T13:15:14+05:30"
+    },
+    {
+      "subphase_id": "R07.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:15:14+05:30",
+      "approved_at": "2026-12-28T13:17:31+05:30"
+    },
+    {
+      "subphase_id": "R07.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:17:31+05:30",
+      "approved_at": "2026-12-28T13:19:22+05:30"
+    },
+    {
+      "subphase_id": "R07.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:19:22+05:30",
+      "approved_at": "2026-12-28T13:22:34+05:30"
+    },
+    {
+      "subphase_id": "R07.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:22:34+05:30",
+      "approved_at": "2026-12-28T13:24:45+05:30"
+    },
+    {
+      "subphase_id": "R07.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:24:45+05:30",
+      "approved_at": "2026-12-28T13:27:15+05:30"
+    },
+    {
+      "subphase_id": "R07.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:27:15+05:30",
+      "approved_at": "2026-12-28T13:30:13+05:30"
+    },
+    {
+      "subphase_id": "R07.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:30:13+05:30",
+      "approved_at": "2026-12-28T13:31:40+05:30"
+    },
+    {
+      "subphase_id": "R07.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:31:40+05:30",
+      "approved_at": "2026-12-28T13:32:39+05:30"
+    },
+    {
+      "subphase_id": "R07.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:32:39+05:30",
+      "approved_at": "2026-12-28T13:35:27+05:30"
+    },
+    {
+      "subphase_id": "R08.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:35:27+05:30",
+      "approved_at": "2026-12-28T13:38:19+05:30"
+    },
+    {
+      "subphase_id": "R08.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:38:19+05:30",
+      "approved_at": "2026-12-28T13:41:03+05:30"
+    },
+    {
+      "subphase_id": "R08.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:41:03+05:30",
+      "approved_at": "2026-12-28T13:43:48+05:30"
+    },
+    {
+      "subphase_id": "R08.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:43:48+05:30",
+      "approved_at": "2026-12-28T13:46:39+05:30"
+    },
+    {
+      "subphase_id": "R08.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:46:39+05:30",
+      "approved_at": "2026-12-28T13:49:27+05:30"
+    },
+    {
+      "subphase_id": "R08.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:49:27+05:30",
+      "approved_at": "2026-12-28T13:51:56+05:30"
+    },
+    {
+      "subphase_id": "R08.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:51:56+05:30",
+      "approved_at": "2026-12-28T13:54:28+05:30"
+    },
+    {
+      "subphase_id": "R08.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:54:28+05:30",
+      "approved_at": "2026-12-28T13:55:42+05:30"
+    },
+    {
+      "subphase_id": "R08.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:55:42+05:30",
+      "approved_at": "2026-12-28T13:57:55+05:30"
+    },
+    {
+      "subphase_id": "R09.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:57:55+05:30",
+      "approved_at": "2026-12-28T13:59:59+05:30"
+    },
+    {
+      "subphase_id": "R09.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T13:59:59+05:30",
+      "approved_at": "2026-12-28T14:02:09+05:30"
+    },
+    {
+      "subphase_id": "R09.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:02:09+05:30",
+      "approved_at": "2026-12-28T14:04:55+05:30"
+    },
+    {
+      "subphase_id": "R09.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:04:55+05:30",
+      "approved_at": "2026-12-28T14:07:10+05:30"
+    },
+    {
+      "subphase_id": "R09.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:07:10+05:30",
+      "approved_at": "2026-12-28T14:09:02+05:30"
+    },
+    {
+      "subphase_id": "R09.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:09:02+05:30",
+      "approved_at": "2026-12-28T14:10:07+05:30"
+    },
+    {
+      "subphase_id": "R09.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:10:07+05:30",
+      "approved_at": "2026-12-28T14:10:57+05:30"
+    },
+    {
+      "subphase_id": "R09.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:10:57+05:30",
+      "approved_at": "2026-12-28T14:24:32+05:30"
+    },
+    {
+      "subphase_id": "R09.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:24:32+05:30",
+      "approved_at": "2026-12-28T14:27:57+05:30"
+    },
+    {
+      "subphase_id": "R10.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:27:57+05:30",
+      "approved_at": "2026-12-28T14:30:54+05:30"
+    },
+    {
+      "subphase_id": "R10.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:30:54+05:30",
+      "approved_at": "2026-12-28T14:33:56+05:30"
+    },
+    {
+      "subphase_id": "R10.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:33:56+05:30",
+      "approved_at": "2026-12-28T14:44:12+05:30"
+    },
+    {
+      "subphase_id": "R10.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:44:12+05:30",
+      "approved_at": "2026-12-28T14:45:57+05:30"
+    },
+    {
+      "subphase_id": "R10.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:45:57+05:30",
+      "approved_at": "2026-12-28T14:47:47+05:30"
+    },
+    {
+      "subphase_id": "R10.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:47:47+05:30",
+      "approved_at": "2026-12-28T14:51:29+05:30"
+    },
+    {
+      "subphase_id": "R10.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:51:29+05:30",
+      "approved_at": "2026-12-28T14:52:11+05:30"
+    },
+    {
+      "subphase_id": "R10.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:52:11+05:30",
+      "approved_at": "2026-12-28T14:55:02+05:30"
+    },
+    {
+      "subphase_id": "R10.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:55:02+05:30",
+      "approved_at": "2026-12-28T14:57:56+05:30"
+    },
+    {
+      "subphase_id": "R11.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T14:57:56+05:30",
+      "approved_at": "2026-12-28T15:00:03+05:30"
+    },
+    {
+      "subphase_id": "R11.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:00:03+05:30",
+      "approved_at": "2026-12-28T15:02:01+05:30"
+    },
+    {
+      "subphase_id": "R11.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:02:01+05:30",
+      "approved_at": "2026-12-28T15:04:08+05:30"
+    },
+    {
+      "subphase_id": "R11.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:04:08+05:30",
+      "approved_at": "2026-12-28T15:06:38+05:30"
+    },
+    {
+      "subphase_id": "R11.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:06:38+05:30",
+      "approved_at": "2026-12-28T15:08:43+05:30"
+    },
+    {
+      "subphase_id": "R11.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:08:43+05:30",
+      "approved_at": "2026-12-28T15:10:49+05:30"
+    },
+    {
+      "subphase_id": "R11.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:10:49+05:30",
+      "approved_at": "2026-12-28T15:12:43+05:30"
+    },
+    {
+      "subphase_id": "R11.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:12:43+05:30",
+      "approved_at": "2026-12-28T15:13:30+05:30"
+    },
+    {
+      "subphase_id": "R11.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:13:30+05:30",
+      "approved_at": "2026-12-28T15:15:33+05:30"
+    },
+    {
+      "subphase_id": "R12.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:15:33+05:30",
+      "approved_at": "2026-12-28T15:18:00+05:30"
+    },
+    {
+      "subphase_id": "R12.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:18:00+05:30",
+      "approved_at": "2026-12-28T15:20:51+05:30"
+    },
+    {
+      "subphase_id": "R12.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:20:51+05:30",
+      "approved_at": "2026-12-28T15:23:25+05:30"
+    },
+    {
+      "subphase_id": "R12.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:23:25+05:30",
+      "approved_at": "2026-12-28T15:25:31+05:30"
+    },
+    {
+      "subphase_id": "R12.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:25:31+05:30",
+      "approved_at": "2026-12-28T15:27:39+05:30"
+    },
+    {
+      "subphase_id": "R12.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:27:39+05:30",
+      "approved_at": "2026-12-28T15:29:43+05:30"
+    },
+    {
+      "subphase_id": "R12.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:29:43+05:30",
+      "approved_at": "2026-12-28T15:31:44+05:30"
+    },
+    {
+      "subphase_id": "R12.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:31:44+05:30",
+      "approved_at": "2026-12-28T15:33:55+05:30"
+    },
+    {
+      "subphase_id": "R12.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:33:55+05:30",
+      "approved_at": "2026-12-28T15:35:06+05:30"
+    },
+    {
+      "subphase_id": "R13.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:35:06+05:30",
+      "approved_at": "2026-12-28T15:35:53+05:30"
+    },
+    {
+      "subphase_id": "R13.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:35:53+05:30",
+      "approved_at": "2026-12-28T15:37:03+05:30"
+    },
+    {
+      "subphase_id": "R13.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:37:03+05:30",
+      "approved_at": "2026-12-28T15:39:21+05:30"
+    },
+    {
+      "subphase_id": "R13.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:39:21+05:30",
+      "approved_at": "2026-12-28T15:40:49+05:30"
+    },
+    {
+      "subphase_id": "R13.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:40:49+05:30",
+      "approved_at": "2026-12-28T15:41:40+05:30"
+    },
+    {
+      "subphase_id": "R13.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:41:40+05:30",
+      "approved_at": "2026-12-28T15:42:04+05:30"
+    },
+    {
+      "subphase_id": "R13.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:42:04+05:30",
+      "approved_at": "2026-12-28T15:42:24+05:30"
+    },
+    {
+      "subphase_id": "R13.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:42:24+05:30",
+      "approved_at": "2026-12-28T15:42:45+05:30"
+    },
+    {
+      "subphase_id": "R13.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:42:45+05:30",
+      "approved_at": "2026-12-28T15:43:42+05:30"
+    },
+    {
+      "subphase_id": "R14.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:43:42+05:30",
+      "approved_at": "2026-12-28T15:45:12+05:30"
+    },
+    {
+      "subphase_id": "R14.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:45:12+05:30",
+      "approved_at": "2026-12-28T15:46:06+05:30"
+    },
+    {
+      "subphase_id": "R14.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:46:06+05:30",
+      "approved_at": "2026-12-28T15:48:59+05:30"
+    },
+    {
+      "subphase_id": "R14.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:48:59+05:30",
+      "approved_at": "2026-12-28T15:51:14+05:30"
+    },
+    {
+      "subphase_id": "R14.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:51:14+05:30",
+      "approved_at": "2026-12-28T15:53:13+05:30"
+    },
+    {
+      "subphase_id": "R14.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:53:13+05:30",
+      "approved_at": "2026-12-28T15:55:18+05:30"
+    },
+    {
+      "subphase_id": "R14.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:55:18+05:30",
+      "approved_at": "2026-12-28T15:55:52+05:30"
+    },
+    {
+      "subphase_id": "R14.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:55:52+05:30",
+      "approved_at": "2026-12-28T15:56:42+05:30"
+    },
+    {
+      "subphase_id": "R14.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:56:42+05:30",
+      "approved_at": "2026-12-28T15:57:30+05:30"
+    },
+    {
+      "subphase_id": "R15.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:57:30+05:30",
+      "approved_at": "2026-12-28T15:58:01+05:30"
+    },
+    {
+      "subphase_id": "R15.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:58:01+05:30",
+      "approved_at": "2026-12-28T15:58:22+05:30"
+    },
+    {
+      "subphase_id": "R15.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:58:22+05:30",
+      "approved_at": "2026-12-28T15:59:07+05:30"
+    },
+    {
+      "subphase_id": "R15.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:59:07+05:30",
+      "approved_at": "2026-12-28T15:59:47+05:30"
+    },
+    {
+      "subphase_id": "R15.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T15:59:47+05:30",
+      "approved_at": "2026-12-28T16:06:15+05:30"
+    },
+    {
+      "subphase_id": "R15.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:06:15+05:30",
+      "approved_at": "2026-12-28T16:06:37+05:30"
+    },
+    {
+      "subphase_id": "R15.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:06:37+05:30",
+      "approved_at": "2026-12-28T16:06:59+05:30"
+    },
+    {
+      "subphase_id": "R15.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:06:59+05:30",
+      "approved_at": "2026-12-28T16:07:25+05:30"
+    },
+    {
+      "subphase_id": "R15.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:07:25+05:30",
+      "approved_at": "2026-12-28T16:07:47+05:30"
+    },
+    {
+      "subphase_id": "R16.1.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:07:47+05:30",
+      "approved_at": "2026-12-28T16:08:12+05:30"
+    },
+    {
+      "subphase_id": "R16.1.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:08:12+05:30",
+      "approved_at": "2026-12-28T16:08:35+05:30"
+    },
+    {
+      "subphase_id": "R16.1.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:08:35+05:30",
+      "approved_at": "2026-12-28T16:08:59+05:30"
+    },
+    {
+      "subphase_id": "R16.2.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:08:59+05:30",
+      "approved_at": "2026-12-28T16:09:22+05:30"
+    },
+    {
+      "subphase_id": "R16.2.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:09:22+05:30",
+      "approved_at": "2026-12-28T16:09:46+05:30"
+    },
+    {
+      "subphase_id": "R16.2.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:09:46+05:30",
+      "approved_at": "2026-12-28T16:11:44+05:30"
+    },
+    {
+      "subphase_id": "R16.3.1",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:11:44+05:30",
+      "approved_at": "2026-12-28T16:12:39+05:30"
+    },
+    {
+      "subphase_id": "R16.3.2",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:12:39+05:30",
+      "approved_at": "2026-12-28T16:13:15+05:30"
+    },
+    {
+      "subphase_id": "R16.3.3",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-28T16:13:15+05:30",
+      "approved_at": "2026-12-28T16:13:41+05:30"
+    }
+  ],
+  "roadmap_transitions": [
+    {
+      "timestamp": "2026-12-28T11:08:24+05:30",
+      "from_revision": "AAA_REVISED_R00_R15",
+      "to_revision": "AAA_OVERHAUL_R00_R16",
+      "note": "Prior 165/165 subphases archived as verified baseline; reopened under 17-stage (153-subphase) AAA overhaul per user directive."
+    }
+  ]
+}

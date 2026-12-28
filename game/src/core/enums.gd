@@ -1,0 +1,42 @@
+class_name RallyEnums
+extends Object
+
+enum SurfaceType {
+	TARMAC,
+	GRAVEL,
+	MUD,
+	SNOW,
+	ICE,
+	GRASS,
+	SAND,
+	VOLCANIC_ASH,
+}
+
+enum BiomeType {
+	ALPINE_PASS,
+	FOREST_GRAVEL,
+	DESERT_CANYON,
+	NORDIC_SNOW,
+	VOLCANIC_ASH,
+	TROPICAL_RAINFOREST,
+	COASTAL_CLIFF,
+	AUTUMN_HIGHLAND,
+	NIGHT_MOUNTAIN,
+	SAVANNAH_DIRT,
+}
+
+enum QualityTier {
+	LOW,
+	MEDIUM,
+	HIGH,
+	ULTRA,
+}
+
+enum RaceState {
+	PRE_STAGE,
+	COUNTDOWN,
+	RACING,
+	PAUSED,
+	FINISHED,
+	DNF,
+}

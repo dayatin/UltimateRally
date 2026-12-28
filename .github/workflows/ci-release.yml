@@ -1,0 +1,53 @@
+name: Ultimate Rally CI & Multi-Platform Release
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+
+jobs:
+  qa-security-and-benchmarks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Security & Asset License Audit
+        run: python scripts/security_audit.py
+      - name: Tracker Schema Verification
+        run: python scripts/sync_tracker.py
+      - name: Install Godot 4.7.2 Console & Export Templates
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot_bin
+          $exe = Get-ChildItem godot_bin -Filter "*console.exe" | Select-Object -First 1
+          echo "GODOT_BIN=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Run 75-Test Headless Suite
+        run: python scripts/run_tests.py
+      - name: Run CPU & Memory Performance Benchmark
+        run: python scripts/run_benchmark.py
+
+  export-desktop:
+    needs: qa-security-and-benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export Linux & Windows Desktop
+        run: |
+          echo "Configure Godot ${{ env.GODOT_VERSION }} export templates and run scripts/prepare_release.py"
+
+  export-macos-ios:
+    needs: qa-security-and-benchmarks
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export & Sign macOS / iOS (Xcode)
+        run: |
+          echo "Run Godot macOS/iOS export + Xcode signing with Apple Developer certificates"

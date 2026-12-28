@@ -1,0 +1,447 @@
+extends RefCounted
+
+
+func test_vehicle_rig_wheel_suspension_and_steering_animation() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.wheel_states[0].compression = 0.8
+	tel.wheel_states[0].steer_angle_rad = 0.45
+	tel.wheel_states[0].angular_vel_rad_s = 30.0
+	tel.wheel_states[2].compression = 0.2
+
+	var inp: InputState = InputState.new()
+	inp.steer = 0.75
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.05)
+
+	var fl_y: float = rig.wheel_pivots[0].position.y
+	var rl_y: float = rig.wheel_pivots[2].position.y
+	var fl_steer: float = rig.wheel_pivots[0].rotation.y
+	var fl_spin: float = rig.wheel_spindles[0].rotation.x
+	var sw_rot: float = rig.steering_wheel.rotation.z
+	rig.free()
+
+	if fl_y <= rl_y:
+		return "Higher compression FL (%.3f) should sit higher than RL (%.3f)" % [fl_y, rl_y]
+	if not is_equal_approx(fl_steer, 0.45):
+		return "FL steer yaw mismatch: %.3f" % fl_steer
+	if is_zero_approx(fl_spin):
+		return "Wheel spindle failed to rotate from angular_vel_rad_s"
+	if absf(sw_rot) < 1.0:
+		return "Interior steering wheel did not rotate with steer input"
+	return ""
+
+
+func test_vehicle_rig_wipers_and_lights() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.gear = -1
+	var inp: InputState = InputState.new()
+	inp.brake = 0.9
+	var rain: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.HEAVY_RAIN)
+	var dmg: DamageState = DamageState.new()
+
+	rig.update_from_telemetry(tel, inp, rain, dmg, true, 0.25)
+	var wiper_rain_angle: float = rig.wiper_left.rotation.z
+	var brake_em: float = rig.brake_light_material.emission_energy_multiplier
+	var rev_em: float = rig.reverse_light_material.emission_energy_multiplier
+	var hl_ok: float = rig.headlights[0].light_energy
+
+	# Broken headlights should turn off lights
+	dmg.headlights = 0.0
+	rig.update_from_telemetry(tel, inp, WeatherState.create_preset(WeatherState.WeatherType.CLEAR), dmg, true, 0.5)
+	var hl_broken: float = rig.headlights[0].light_energy
+	rig.free()
+
+	if wiper_rain_angle <= 0.05:
+		return "Wipers did not sweep in heavy rain (angle=%.3f)" % wiper_rain_angle
+	if brake_em < 2.0 or rev_em < 2.0 or hl_ok < 3.0:
+		return "Brake/reverse/headlights failed to illuminate"
+	if hl_broken != 0.0:
+		return "Damaged headlights should not emit light (got %.2f)" % hl_broken
+	return ""
+
+
+func test_vehicle_dimensions_and_wheel_alignment() -> String:
+	var cfg: VehicleConfig = VehicleConfig.new()
+	var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
+
+	var fl: Vector3 = rig.wheel_pivots[0].position
+	var fr: Vector3 = rig.wheel_pivots[1].position
+	var rl: Vector3 = rig.wheel_pivots[2].position
+	var rr: Vector3 = rig.wheel_pivots[3].position
+
+	var wheelbase: float = absf(rl.z - fl.z)
+	var track_f: float = absf(fr.x - fl.x)
+	var track_r: float = absf(rr.x - rl.x)
+
+	var chassis_mi: MeshInstance3D = rig.body_root.get_node_or_null("SculptedChassis") as MeshInstance3D
+	var aabb: AABB = chassis_mi.mesh.get_aabb() if (chassis_mi != null and chassis_mi.mesh != null) else AABB()
+
+	var required_spindle_parts: Array[String] = ["RadialTyre", "RimOpenBarrel", "RimHub", "BrakeDisc", "BrakeRotorHat"]
+	var missing_part: String = ""
+	for i: int in range(4):
+		for part_name: String in required_spindle_parts:
+			if rig.wheel_spindles[i].get_node_or_null(part_name) == null:
+				missing_part = "Wheel %d missing %s" % [i, part_name]
+		if rig.wheel_pivots[i].get_node_or_null("BrakeCaliper") == null:
+			missing_part = "Wheel %d missing BrakeCaliper" % i
+
+	rig.free()
+
+	if not missing_part.is_empty():
+		return missing_part
+	if absf(wheelbase - cfg.wheelbase_m) > 0.01:
+		return "Wheelbase mismatch: %.3f vs %.3f" % [wheelbase, cfg.wheelbase_m]
+	if absf(track_f - cfg.track_width_m) > 0.01 or absf(track_r - cfg.track_width_m) > 0.01:
+		return "Track width mismatch: F=%.3f R=%.3f vs %.3f" % [track_f, track_r, cfg.track_width_m]
+	if aabb.size.z < 4.0 or aabb.size.z > 4.4 or aabb.size.x < 1.85 or aabb.size.x > 2.15:
+		return "Chassis AABB out of WRC Rally1 bounds: %s" % str(aabb.size)
+	return ""
+
+
+func test_vehicle_lod_policy_and_mesh_cache() -> String:
+	RallyCarMeshBuilder.clear_mesh_cache()
+	var player_rig: RallyVehicleRig = RallyVehicleRig.new()
+	var ai_rig: RallyVehicleRig = RallyVehicleRig.new()
+	player_rig.apply_livery_colors(Color(0.82, 0.10, 0.08), Color(0.12, 0.12, 0.14))
+	ai_rig.apply_livery_colors(Color(0.10, 0.30, 0.78), Color(0.90, 0.90, 0.92))
+	player_rig.apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
+	ai_rig.apply_lod_policy(RallyEnums.QualityTier.LOW, false)
+
+	var p_chassis: MeshInstance3D = player_rig.body_root.get_node("SculptedChassis") as MeshInstance3D
+	var a_chassis: MeshInstance3D = ai_rig.body_root.get_node("SculptedChassis") as MeshInstance3D
+	var same_mesh: bool = (p_chassis.mesh == a_chassis.mesh)
+	var distinct_livery: bool = (
+		p_chassis.get_surface_override_material(0) != a_chassis.get_surface_override_material(0)
+	)
+	var p_stats: Dictionary = player_rig.get_lod_stats()
+	var a_stats: Dictionary = ai_rig.get_lod_stats()
+	var p_proxy_vis: bool = player_rig.far_lod_proxy.visible
+	var a_proxy_vis: bool = ai_rig.far_lod_proxy.visible
+	var a_proxy_begin: float = ai_rig.far_lod_proxy.visibility_range_begin
+	var a_proxy_end: float = ai_rig.far_lod_proxy.visibility_range_end
+
+	var hi_verts: int = p_chassis.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	var lo_verts: int = ai_rig.far_lod_proxy.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+
+	var micro_sample: GeometryInstance3D = ai_rig.wheel_spindles[0].get_node("RimSpoke_0") as GeometryInstance3D
+	var micro_end: float = micro_sample.visibility_range_end
+	var micro_shadow: int = micro_sample.cast_shadow
+
+	ai_rig.apply_lod_policy(RallyEnums.QualityTier.ULTRA, false)
+	var ultra_proxy_end: float = ai_rig.far_lod_proxy.visibility_range_end
+
+	player_rig.free()
+	ai_rig.free()
+
+	if not same_mesh:
+		return "Shared mesh cache failed: player and AI built duplicate chassis meshes"
+	if not distinct_livery:
+		return "Per-car livery override materials must stay distinct when sharing chassis mesh"
+	if p_proxy_vis or not a_proxy_vis:
+		return "FarLodProxy visibility wrong (player=%s, ai=%s)" % [str(p_proxy_vis), str(a_proxy_vis)]
+	if a_proxy_end <= a_proxy_begin or ultra_proxy_end <= a_proxy_end:
+		return "LOD distance scaling invalid (LOW %.1f..%.1f, ULTRA end %.1f)" % [a_proxy_begin, a_proxy_end, ultra_proxy_end]
+	if lo_verts >= hi_verts / 4:
+		return "FarLodProxy not simplified enough (lo=%d verts vs hi=%d verts)" % [lo_verts, hi_verts]
+	if micro_end <= 0.0 or micro_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		return "AI micro-detail LOD culling/shadow disable failed (end=%.1f, shadow=%d)" % [micro_end, micro_shadow]
+	if int(p_stats["micro_nodes"]) < 40 or int(a_stats["mid_nodes"]) < 20:
+		return "LOD groups under-populated (micro=%d, mid=%d)" % [int(p_stats["micro_nodes"]), int(a_stats["mid_nodes"])]
+	if int(a_stats["mesh_cache"]["cached_meshes"]) < 6:
+		return "Expected >=6 cached vehicle meshes, got %d" % int(a_stats["mesh_cache"]["cached_meshes"])
+	return ""
+
+
+func test_steering_wheel_syncs_with_front_knuckles() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	# Simulate countersteer knuckle angle (-0.35 rad right turn) while raw input.steer = 0.0
+	tel.wheel_states[0].steer_angle_rad = -0.35
+	tel.wheel_states[1].steer_angle_rad = -0.35
+	tel.wheel_states[0].angular_vel_rad_s = 25.0
+	tel.wheel_states[2].angular_vel_rad_s = 0.0 # Rear handbrake locked
+	var inp: InputState = InputState.new()
+	inp.steer = 0.0
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.05)
+
+	var sw_z: float = rig.steering_wheel.rotation.z
+	var fl_spin: float = rig.wheel_spindles[0].rotation.x
+	var rl_spin: float = rig.wheel_spindles[2].rotation.x
+	rig.free()
+
+	if sw_z >= -0.5:
+		return "Steering wheel failed to track front knuckle countersteer (sw_z=%.3f)" % sw_z
+	if is_zero_approx(fl_spin) or not is_zero_approx(rl_spin):
+		return "Front/rear wheel spin mismatch (FL=%.3f, RL=%.3f)" % [fl_spin, rl_spin]
+	return ""
+
+
+func test_body_roll_pitch_and_squat_articulation() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	var inp: InputState = InputState.new()
+
+	# Braking dive: front compressed more than rear + brake=1.0 -> negative X pitch
+	tel.wheel_states[0].compression = 0.85
+	tel.wheel_states[1].compression = 0.85
+	tel.wheel_states[2].compression = 0.25
+	tel.wheel_states[3].compression = 0.25
+	inp.brake = 1.0
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.08)
+	var pitch_dive: float = rig.body_root.rotation.x
+
+	# Acceleration squat + right-side cornering compression -> positive X pitch & negative Z roll
+	tel.wheel_states[0].compression = 0.20
+	tel.wheel_states[1].compression = 0.70
+	tel.wheel_states[2].compression = 0.45
+	tel.wheel_states[3].compression = 0.90
+	inp.brake = 0.0
+	inp.throttle = 1.0
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.12)
+	var pitch_squat: float = rig.body_root.rotation.x
+	var roll_right: float = rig.body_root.rotation.z
+	rig.free()
+
+	if pitch_dive >= 0.0:
+		return "Expected nose-dive negative X pitch under braking (got %.4f)" % pitch_dive
+	if pitch_squat <= 0.0:
+		return "Expected positive X squat pitch under acceleration (got %.4f)" % pitch_squat
+	if roll_right >= 0.0:
+		return "Expected body roll lean toward compressed right side (got %.4f)" % roll_right
+	return ""
+
+
+func test_cockpit_interior_and_driver_animations() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.rpm = rig.config.redline_rpm * 0.94
+	tel.slip_angle_rad = 0.25
+	var inp: InputState = InputState.new()
+	inp.steer = 0.8
+	inp.handbrake = 1.0
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.08)
+
+	var has_parts: bool = (
+		rig.driver_head != null
+		and rig.codriver_head != null
+		and rig.handbrake_lever != null
+		and rig.steering_wheel.get_node_or_null("DriverHandL") != null
+		and rig.steering_wheel.get_node_or_null("DriverHandR") != null
+		and rig.body_root.get_node_or_null("RollCageTopBar") != null
+	)
+	var hb_rot: float = rig.handbrake_lever.rotation.x if rig.handbrake_lever != null else 0.0
+	var head_yaw: float = rig.driver_head.rotation.y if rig.driver_head != null else 0.0
+	var shift_r: float = rig.dash_shift_material.emission.r if rig.dash_shift_material != null else 0.0
+	rig.free()
+
+	if not has_parts:
+		return "Cockpit interior missing expected roll cage / driver / co-driver / hand nodes"
+	if hb_rot <= 0.15 or absf(head_yaw) <= 0.05 or shift_r < 0.8:
+		return "Driver/interior animations did not respond (hb=%.2f, yaw=%.2f, shift_r=%.2f)" % [hb_rot, head_yaw, shift_r]
+	return ""
+
+
+func test_indicators_rain_fog_and_emergency_brake_lights() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 24.0
+	var inp: InputState = InputState.new()
+	inp.steer = -0.8
+	var rain: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.HEAVY_RAIN)
+
+	# Step slightly forward so indicator blink phase is ON (sin >= 0)
+	rig.update_from_telemetry(tel, inp, rain, null, true, 0.05)
+	var left_on: float = rig.indicator_left_material.emission_energy_multiplier
+	var right_off: float = rig.indicator_right_material.emission_energy_multiplier
+	var fog_on: float = rig.rain_fog_light_material.emission_energy_multiplier
+
+	# Emergency braking turns on both hazards + bright brake light
+	inp.steer = 0.0
+	inp.brake = 1.0
+	rig.update_from_telemetry(tel, inp, WeatherState.create_preset(WeatherState.WeatherType.CLEAR), null, false, 0.01)
+	var haz_l: float = rig.indicator_left_material.emission_energy_multiplier
+	var haz_r: float = rig.indicator_right_material.emission_energy_multiplier
+	var fog_off: float = rig.rain_fog_light_material.emission_energy_multiplier
+	rig.free()
+
+	if left_on <= 1.0 or right_off != 0.0 or fog_on <= 1.0:
+		return "Turn indicator / rain fog mismatch (L=%.1f, R=%.1f, fog=%.1f)" % [left_on, right_off, fog_on]
+	if haz_l <= 1.0 or haz_r <= 1.0 or fog_off != 0.0:
+		return "Emergency brake hazard / clear fog-light mismatch (L=%.1f, R=%.1f, fog=%.1f)" % [haz_l, haz_r, fog_off]
+	return ""
+
+
+func test_exhaust_backfire_and_engine_vibration() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.rpm = 6800.0
+	var inp: InputState = InputState.new()
+	inp.throttle = 0.95
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.02)
+	var vib_y_on: float = rig.body_root.position.y
+
+	# Throttle lift-off at high RPM triggers anti-lag exhaust backfire flames
+	inp.throttle = 0.0
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.02)
+	var flame_vis: bool = rig.exhaust_flames.size() == 2 and rig.exhaust_flames[0].visible
+
+	# After backfire timer expires, flames extinguish
+	rig.update_from_telemetry(tel, inp, null, null, false, 0.20)
+	var flame_off: bool = not rig.exhaust_flames[0].visible
+	rig.free()
+
+	if not flame_vis or not flame_off:
+		return "Exhaust backfire flame pulse failed (vis=%s, off=%s)" % [str(flame_vis), str(flame_off)]
+	if is_nan(vib_y_on) or absf(vib_y_on) > 0.05:
+		return "Engine vibration offset out of safe bounds: %.5f" % vib_y_on
+	return ""
+
+
+func test_damage_tilt_clearcoat_wear_and_repair() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var dmg_ctrl: VehicleDamageController = VehicleDamageController.new()
+	dmg_ctrl.apply_impact(Vector3(0.0, 0.0, -1.5), 14000.0)
+	dmg_ctrl.apply_visual_damage(rig)
+	var cc_damaged: float = rig.paint_material.clearcoat
+	var ccr_damaged: float = rig.paint_material.clearcoat_roughness
+
+	# Confirm damage tilt persists across telemetry animation ticks
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 12.0
+	for i: int in range(4):
+		tel.wheel_states[i].grounded = true
+		tel.wheel_states[i].surface_type = RallyEnums.SurfaceType.GRAVEL
+	var inp: InputState = InputState.new()
+	rig.update_from_telemetry(tel, inp, null, dmg_ctrl.state, true, 0.1)
+	var tilt_x_after: float = rig.body_root.rotation.x
+
+	# Repair restores clearcoat gloss & clears wear tilt
+	dmg_ctrl.repair_all(rig)
+	var cc_repaired: float = rig.paint_material.clearcoat
+	rig.free()
+
+	if cc_damaged >= 0.90 or ccr_damaged <= 0.15:
+		return "Expected scuffed clearcoat under damage (cc=%.2f, ccr=%.2f)" % [cc_damaged, ccr_damaged]
+	if is_zero_approx(tilt_x_after):
+		return "Expected damage chassis tilt to persist during telemetry updates"
+	if cc_repaired <= cc_damaged:
+		return "Repair should restore clearcoat gloss (%.2f -> %.2f)" % [cc_damaged, cc_repaired]
+	return ""
+
+
+func test_rig_animation_sync_and_frame_budget() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	var inp: InputState = InputState.new()
+	var rain: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.HEAVY_RAIN)
+	var dmg: DamageState = DamageState.new()
+	dmg.headlights = 0.45
+
+	var t0_us: int = Time.get_ticks_usec()
+	for frame: int in range(600):
+		var t: float = float(frame) * (1.0 / 60.0)
+		inp.steer = sin(t * 2.2) * 0.85
+		inp.throttle = 0.9 if (frame % 120) < 90 else 0.1
+		inp.brake = 0.9 if (frame % 120) >= 95 else 0.0
+		inp.handbrake = 0.8 if (frame % 180) > 150 else 0.0
+		tel.speed_mps = 22.0 + sin(t) * 6.0
+		tel.rpm = 3800.0 + sin(t * 3.0) * 3200.0
+		tel.slip_angle_rad = inp.steer * 0.35
+		for wi: int in range(4):
+			tel.wheel_states[wi].grounded = true
+			tel.wheel_states[wi].compression = 0.45 + 0.30 * sin(t * 4.0 + float(wi))
+			tel.wheel_states[wi].angular_vel_rad_s = tel.speed_mps / 0.33
+			tel.wheel_states[wi].steer_angle_rad = -inp.steer * 0.42 if wi < 2 else 0.0
+		rig.update_from_telemetry(tel, inp, rain, dmg, true, 1.0 / 60.0)
+	var elapsed_us: int = Time.get_ticks_usec() - t0_us
+	var mean_us: float = float(elapsed_us) / 600.0
+
+	var finite_ok: bool = (
+		is_finite(rig.body_root.rotation.x)
+		and is_finite(rig.body_root.rotation.z)
+		and is_finite(rig.steering_wheel.rotation.z)
+		and is_finite(rig.driver_head.rotation.y)
+		and is_finite(rig.handbrake_lever.rotation.x)
+		and is_finite(rig.wheel_spindles[0].rotation.x)
+	)
+	rig.free()
+
+	if not finite_ok:
+		return "Non-finite animation transform detected during 600-frame soak"
+	if mean_us > 500.0:
+		return "Rig update exceeded 500 us/frame budget (mean=%.1f us)" % mean_us
+	return ""
+
+
+func test_surface_dirt_edge_wear_and_rust_detail() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var dmg_ctrl: VehicleDamageController = VehicleDamageController.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	var inp: InputState = InputState.new()
+	tel.speed_mps = 24.0
+	for i: int in range(4):
+		tel.wheel_states[i].grounded = true
+		tel.wheel_states[i].surface_type = RallyEnums.SurfaceType.MUD
+
+	# Drive in mud for 20 seconds (dt=0.5s * 40 steps)
+	for _s: int in range(40):
+		rig.update_from_telemetry(tel, inp, null, dmg_ctrl.state, false, 0.5)
+
+	var dirt_after_mud: float = rig.get_dirt_wear()
+	var detail_on_mud: bool = rig.paint_material.detail_enabled and rig.paint_material.detail_albedo != null
+	var clearcoat_mud: float = rig.paint_material.clearcoat
+
+	# Confirm surface dirt palette differentiation
+	var mud_col: Color = PbrMaterialFactory.get_surface_dirt_color(RallyEnums.SurfaceType.MUD)
+	var sand_col: Color = PbrMaterialFactory.get_surface_dirt_color(RallyEnums.SurfaceType.SAND)
+	var snow_col: Color = PbrMaterialFactory.get_surface_dirt_color(RallyEnums.SurfaceType.SNOW)
+	var ash_col: Color = PbrMaterialFactory.get_surface_dirt_color(RallyEnums.SurfaceType.VOLCANIC_ASH)
+
+	# Full repair must clear dirt, edge wear, and detail grime layer
+	dmg_ctrl.repair_all(rig)
+	var cleared_ok: bool = rig.get_dirt_wear() == 0.0 and rig.get_edge_wear() == 0.0 and not rig.paint_material.detail_enabled
+	rig.free()
+
+	if dirt_after_mud <= 0.15 or not detail_on_mud:
+		return "Expected mud driving to accumulate dirt wear and enable detail grime map (dirt=%.2f, detail=%s)" % [dirt_after_mud, str(detail_on_mud)]
+	if clearcoat_mud >= 0.90:
+		return "Expected mud grime to dull clearcoat (got %.2f)" % clearcoat_mud
+	if mud_col == sand_col or sand_col == snow_col or snow_col == ash_col:
+		return "Surface dirt palettes must be visually distinct across mud/sand/snow/ash"
+	if not cleared_ok:
+		return "repair_all() must reset dirt wear, edge wear, and detail grime texture"
+	return ""
+
+
+func test_upgraded_rig_matches_physics_mounts_and_aero() -> String:
+	var cfg: VehicleConfig = VehicleConfig.new()
+	var mounts: Array[Vector3] = cfg.get_wheel_local_positions()
+	var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
+
+	# Verify exact wheelbase alignment with sculpted mesh axles
+	if not is_equal_approx(mounts[0].z, RallyCarMeshBuilder.FRONT_AXLE_Z) or not is_equal_approx(mounts[2].z, RallyCarMeshBuilder.REAR_AXLE_Z):
+		rig.free()
+		return "Physics wheel mount axles misaligned with RallyCarMeshBuilder axles"
+
+	# Verify upgraded mechanical & rear aero nodes exist and scale with physics compression
+	var has_diffuser: bool = rig.body_root.find_child("DiffuserFin_0", true, false) != null
+	var has_gurney: bool = rig.rear_wing.find_child("WingGurneyFlap", true, false) != null
+	var has_lug: bool = rig.wheel_spindles[0].find_child("LugNut_0_0", true, false) != null
+	var has_coilover: bool = rig.suspension_arms[0].find_child("CoiloverDamper", true, false) != null
+
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.wheel_states[0].grounded = true
+	tel.wheel_states[0].compression = 0.5
+	rig.update_from_telemetry(tel, InputState.new(), null, null, false, 0.016)
+	var expected_y: float = mounts[0].y - (cfg.suspension_rest_length_m - 0.5 * cfg.suspension_travel_m)
+	var got_y: float = rig.wheel_pivots[0].position.y
+	rig.free()
+
+	if not (has_diffuser and has_gurney and has_lug and has_coilover):
+		return "Missing upgraded aero/mechanical nodes (diffuser=%s, gurney=%s, lug=%s, coilover=%s)" % [
+			str(has_diffuser), str(has_gurney), str(has_lug), str(has_coilover)
+		]
+	if absf(got_y - expected_y) > 0.002:
+		return "Wheel pivot Y misaligned with physics suspension travel (expected=%.4f, got=%.4f)" % [expected_y, got_y]
+	return ""

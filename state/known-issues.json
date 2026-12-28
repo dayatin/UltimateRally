@@ -1,0 +1,103 @@
+{
+  "schema_version": "2.0.0",
+  "last_updated": "2026-12-28T11:08:24+05:30",
+  "issues": [
+    {
+      "id": "ISS-001",
+      "severity": "P0-CRITICAL",
+      "status": "RESOLVED",
+      "target_subphase": "R00.2.1",
+      "title": "Vehicle falling through terrain / single-sided ConcavePolygonShape3D vulnerability",
+      "detail": "Resolved in R00.2.1: enabled ConcavePolygonShape3D.backface_collision=true, RallyVehicleBody.continuous_cd=true, +0.25m upward suspension ray lift, and automatic below-terrain/out-of-bounds recovery guard in rally_stage.gd. Verified via +3.5m hard-drop & -25m recovery integration tests."
+    },
+    {
+      "id": "ISS-002",
+      "severity": "P2-MEDIUM",
+      "status": "RESOLVED",
+      "target_subphase": "R06.1.3",
+      "title": "Detailed cockpit interior & animated driver remain unimplemented",
+      "detail": "Resolved in R06.1.3: added dashboard cowl, RPM shift-light bar, FIA roll cage, twin bucket seats, animated driver/co-driver helmets, wheel-tracked gloved hands, pace-note binder, sequential shifter, and articulated handbrake lever inside RallyVehicleRig."
+    },
+    {
+      "id": "ISS-003",
+      "severity": "P2-MEDIUM",
+      "status": "RESOLVED",
+      "target_subphase": "R02.2.2",
+      "title": "Terrain lacked ridged mountain ranges, hydraulic erosion/gullies, and proper inward road banking",
+      "detail": "Resolved across R02.1.1-R02.2.2: +-140m domain-warped terrain, ridged crests, slope-damped erosion, incised gullies, fixed reversed off-camber banking sign (-curv * banking_factor * 2.6, max 0.18 rad), smooth elevation crests, dual wheel ruts, and raised outer gravel/snow catch berms."
+    },
+    {
+      "id": "ISS-004",
+      "severity": "P1-HIGH",
+      "status": "RESOLVED",
+      "target_subphase": "R03.1.3",
+      "title": "Zero external 3D photogrammetry .glb/.gltf environment meshes",
+      "detail": "Resolved in R03.1.1-R03.1.3: acquired, optimized, imported, normalized, and wired verified CC0-1.0 Poly Haven glTF 3D meshes rock_07_1k.gltf (458KB, 14.8K tris) and fern_02_1k.gltf (172KB, MASK alpha cutout) into EnvironmentPropMeshBuilder and MultiMesh scatterers. Visually verified and unit-tested."
+    },
+    {
+      "id": "ISS-005",
+      "severity": "P2-MEDIUM",
+      "status": "OPEN",
+      "target_subphase": "R00.2.3",
+      "title": "3 ObjectDB instances leaked on rally_stage.tscn exit",
+      "detail": "Observed during headless diagnostic probe (WARNING: 3 ObjectDB instances were leaked at exit)."
+    },
+    {
+      "id": "ISS-006",
+      "severity": "P2-MEDIUM",
+      "status": "RESOLVED",
+      "target_subphase": "R12.3.3",
+      "title": "Multiplayer & online systems not yet started",
+      "detail": "Resolved across STAGE R12 (R12.1.1-R12.3.3): implemented ADR-008, game/src/net/{net_protocol,net_session_manager,net_vehicle_interpolator,net_race_coordinator,leaderboard_store,net_anti_cheat_validator}.gd, and 9/9 passing tests in test_multiplayer_net.gd (incl. 4-peer 400-tick packet-loss soak). Live external WAN/relay matchmaking server hosting remains outside local workspace scope."
+    },
+    {
+      "id": "ISS-007",
+      "severity": "P2-MEDIUM",
+      "status": "OPEN",
+      "target_subphase": "R14.1.1",
+      "title": "Only Windows x86_64 runtime-verified locally",
+      "detail": "Linux/macOS exported locally without target runtime tests; Android APK/AAB requires containerized SDK build; iOS requires macOS/Xcode."
+    },
+    {
+      "id": "ISS-008",
+      "severity": "P2-LOW",
+      "status": "RESOLVED",
+      "root_cause_status": "CONFIRMED",
+      "target_subphase": "R05.1.1",
+      "title": "Starter FWD R2 Junior gravel launch is conservative (0-45 km/h in 5.0s at 85% throttle)",
+      "detail": "Resolved in R05.1.1: tuned rally_fwd_junior from 245 Nm / 0.95 bar / 3.85 final drive to 285 Nm / 1.05 bar / 4.30 final drive while preserving strict monotonic roster progression below RWD Classic (340 Nm), Group A AWD (415 Nm), and Rally1 Pro (490 Nm). Added drivetrain_efficiency (0.92), downshift hysteresis, and manual reverse-at-speed lockout."
+    },
+    {
+      "id": "ISS-009",
+      "severity": "P0-CRITICAL",
+      "status": "RESOLVED",
+      "target_subphase": "R01.1.3",
+      "title": "All 4 championship events launch the same FOREST_GRAVEL track",
+      "detail": "Fixed in R01.1.3: CareerManager delegates to TrackConfig, StageLaunchConfig propagates biome/lock_single_biome/time_of_day_hour/event_id, WorldStreamer accepts custom_biomes, and rally_stage.gd locks Championship events to their exact biome. Verified by test_championship_events_launch_distinct_locked_biomes (176/176 PASS). Comparative 4-track screenshots scheduled in R01.3.3."
+    },
+    {
+      "id": "ISS-010",
+      "severity": "P1-HIGH",
+      "status": "OPEN",
+      "target_subphase": "R12.1.1",
+      "title": "Championship event cards contain ~75% empty space",
+      "detail": "career_menu.gd expands 2x2 cards vertically with only 3 short labels and 1 button; missing real track previews and event metadata."
+    },
+    {
+      "id": "ISS-011",
+      "severity": "P1-HIGH",
+      "status": "OPEN",
+      "target_subphase": "R10.1.1",
+      "title": "Missing 6 additional rally tracks (Volcanic Ash, Rainforest, Coastal Cliff, Autumn Highland, Night Mountain, Savannah Dirt)",
+      "detail": "BiomeDefinition only defines 4 biomes; 10 distinct tracks are required."
+    },
+    {
+      "id": "ISS-012",
+      "severity": "P1-HIGH",
+      "status": "OPEN",
+      "target_subphase": "R02.1.1",
+      "title": "Visual realism gaps observed in live Windows screenshots",
+      "detail": "Hero car geometry/materials read basic, gravel road texture repeats, vegetation clusters look uniform, distant mountains lack geological strata, and dust/gravel particles look boxy."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+*.translation
+
+# Build outputs and packaged releases
+builds/
+dist/
+target/
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.AppImage
+
+# OS / Editor temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+*.log
+
+# Python / Node tooling artifacts
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+
+# Secrets & local environment overrides
+.env
+.env.local
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

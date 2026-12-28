@@ -1,0 +1,440 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Ultimate Rally: Infinite Horizons",
+  "assets": [
+    {
+      "name": "Poly Haven rocky_trail (Albedo)",
+      "path": "textures/pbr/gravel/gravel_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rocky_trail"
+    },
+    {
+      "name": "Poly Haven rocky_trail (Normal)",
+      "path": "textures/pbr/gravel/gravel_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rocky_trail"
+    },
+    {
+      "name": "Poly Haven rocky_trail (ORM)",
+      "path": "textures/pbr/gravel/gravel_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rocky_trail"
+    },
+    {
+      "name": "Poly Haven asphalt_02 (Albedo)",
+      "path": "textures/pbr/tarmac/tarmac_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02"
+    },
+    {
+      "name": "Poly Haven asphalt_02 (Normal)",
+      "path": "textures/pbr/tarmac/tarmac_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02"
+    },
+    {
+      "name": "Poly Haven asphalt_02 (ORM)",
+      "path": "textures/pbr/tarmac/tarmac_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02"
+    },
+    {
+      "name": "Poly Haven brown_mud_leaves_01 (Albedo)",
+      "path": "textures/pbr/mud/mud_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/brown_mud_leaves_01"
+    },
+    {
+      "name": "Poly Haven brown_mud_leaves_01 (Normal)",
+      "path": "textures/pbr/mud/mud_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/brown_mud_leaves_01"
+    },
+    {
+      "name": "Poly Haven brown_mud_leaves_01 (ORM)",
+      "path": "textures/pbr/mud/mud_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/brown_mud_leaves_01"
+    },
+    {
+      "name": "Poly Haven snow_02 (Albedo)",
+      "path": "textures/pbr/snow/snow_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/snow_02"
+    },
+    {
+      "name": "Poly Haven snow_02 (Normal)",
+      "path": "textures/pbr/snow/snow_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/snow_02"
+    },
+    {
+      "name": "Poly Haven snow_02 (ORM)",
+      "path": "textures/pbr/snow/snow_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/snow_02"
+    },
+    {
+      "name": "Poly Haven leafy_grass (Albedo)",
+      "path": "textures/pbr/grass/grass_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/leafy_grass"
+    },
+    {
+      "name": "Poly Haven leafy_grass (Normal)",
+      "path": "textures/pbr/grass/grass_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/leafy_grass"
+    },
+    {
+      "name": "Poly Haven leafy_grass (ORM)",
+      "path": "textures/pbr/grass/grass_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/leafy_grass"
+    },
+    {
+      "name": "Poly Haven aerial_rocks_02 (Albedo)",
+      "path": "textures/pbr/rock/rock_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_rocks_02"
+    },
+    {
+      "name": "Poly Haven aerial_rocks_02 (Normal)",
+      "path": "textures/pbr/rock/rock_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_rocks_02"
+    },
+    {
+      "name": "Poly Haven aerial_rocks_02 (ORM)",
+      "path": "textures/pbr/rock/rock_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_rocks_02"
+    },
+    {
+      "name": "Poly Haven pine_bark (Albedo)",
+      "path": "textures/pbr/bark/bark_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/pine_bark"
+    },
+    {
+      "name": "Poly Haven pine_bark (Normal)",
+      "path": "textures/pbr/bark/bark_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/pine_bark"
+    },
+    {
+      "name": "Poly Haven pine_bark (ORM)",
+      "path": "textures/pbr/bark/bark_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/pine_bark"
+    },
+    {
+      "name": "Poly Haven HDRI kloofendal_48d_partly_cloudy_puresky",
+      "path": "hdri/day_clear.hdr",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+    },
+    {
+      "name": "Poly Haven HDRI lilienstein",
+      "path": "hdri/dusk_mountain.hdr",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/lilienstein"
+    },
+    {
+      "name": "Poly Haven HDRI overcast_soil_puresky",
+      "path": "hdri/overcast_rain.hdr",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/overcast_soil_puresky"
+    },
+    {
+      "name": "Volumetric Dust Puff Sprite",
+      "path": "textures/vfx/dust_puff.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Rally Tyre Skid Mark Decal",
+      "path": "textures/vfx/skid_mark.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Rain Streak Particle Sprite",
+      "path": "textures/vfx/rain_streak.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Rally Tyre Tread Albedo",
+      "path": "textures/vehicles/tyre_tread_albedo.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Rally Tyre Tread Normal",
+      "path": "textures/vehicles/tyre_tread_normal.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Conifer Pine Needle Foliage Albedo",
+      "path": "textures/props/pine_foliage_albedo.png",
+      "author": "Ultimate Rally Team (Generated)",
+      "license": "PROPRIETARY-OWNED",
+      "source": "scripts/fetch_cc0_assets.py"
+    },
+    {
+      "name": "Poly Haven aerial_sand (Albedo)",
+      "path": "textures/pbr/sand/sand_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_sand"
+    },
+    {
+      "name": "Poly Haven aerial_sand (Normal)",
+      "path": "textures/pbr/sand/sand_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_sand"
+    },
+    {
+      "name": "Poly Haven aerial_sand (ORM)",
+      "path": "textures/pbr/sand/sand_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_sand"
+    },
+    {
+      "name": "Poly Haven fern_02 (1k glTF Model)",
+      "path": "models/photogrammetry/fern_02/fern_02_1k.gltf",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02"
+    },
+    {
+      "name": "Poly Haven fern_02 (textures/fern_02_arm_1k.jpg)",
+      "path": "models/photogrammetry/fern_02/textures/fern_02_arm_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02"
+    },
+    {
+      "name": "Poly Haven fern_02 (textures/fern_02_diff_1k.jpg)",
+      "path": "models/photogrammetry/fern_02/textures/fern_02_diff_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02"
+    },
+    {
+      "name": "Poly Haven fern_02 (textures/fern_02_nor_gl_1k.jpg)",
+      "path": "models/photogrammetry/fern_02/textures/fern_02_nor_gl_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02"
+    },
+    {
+      "name": "Poly Haven rock_07 (1k glTF Model)",
+      "path": "models/photogrammetry/rock_07/rock_07_1k.gltf",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_07"
+    },
+    {
+      "name": "Poly Haven rock_07 (textures/rock_07_arm_1k.jpg)",
+      "path": "models/photogrammetry/rock_07/textures/rock_07_arm_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_07"
+    },
+    {
+      "name": "Poly Haven rock_07 (textures/rock_07_diff_1k.jpg)",
+      "path": "models/photogrammetry/rock_07/textures/rock_07_diff_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_07"
+    },
+    {
+      "name": "Poly Haven rock_07 (textures/rock_07_nor_gl_1k.jpg)",
+      "path": "models/photogrammetry/rock_07/textures/rock_07_nor_gl_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_07"
+    },
+    {
+      "name": "Poly Haven volcanic_rock_tiles (Albedo)",
+      "path": "textures/pbr/volcanic/volcanic_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/volcanic_rock_tiles"
+    },
+    {
+      "name": "Poly Haven volcanic_rock_tiles (Normal)",
+      "path": "textures/pbr/volcanic/volcanic_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/volcanic_rock_tiles"
+    },
+    {
+      "name": "Poly Haven volcanic_rock_tiles (ORM)",
+      "path": "textures/pbr/volcanic/volcanic_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/volcanic_rock_tiles"
+    },
+    {
+      "name": "Poly Haven dry_decay_leaves (Albedo)",
+      "path": "textures/pbr/autumn_leaves/autumn_leaves_albedo.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/dry_decay_leaves"
+    },
+    {
+      "name": "Poly Haven dry_decay_leaves (Normal)",
+      "path": "textures/pbr/autumn_leaves/autumn_leaves_normal.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/dry_decay_leaves"
+    },
+    {
+      "name": "Poly Haven dry_decay_leaves (ORM)",
+      "path": "textures/pbr/autumn_leaves/autumn_leaves_orm.png",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/dry_decay_leaves"
+    },
+    {
+      "name": "Poly Haven boulder_01 (1k glTF Model)",
+      "path": "models/photogrammetry/boulder_01/boulder_01_1k.gltf",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/boulder_01"
+    },
+    {
+      "name": "Poly Haven boulder_01 (boulder_01_arm_1k.jpg)",
+      "path": "models/photogrammetry/boulder_01/textures/boulder_01_arm_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/boulder_01"
+    },
+    {
+      "name": "Poly Haven boulder_01 (boulder_01_diff_1k.jpg)",
+      "path": "models/photogrammetry/boulder_01/textures/boulder_01_diff_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/boulder_01"
+    },
+    {
+      "name": "Poly Haven boulder_01 (boulder_01.bin)",
+      "path": "models/photogrammetry/boulder_01/boulder_01.bin",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/boulder_01"
+    },
+    {
+      "name": "Poly Haven boulder_01 (boulder_01_nor_gl_1k.jpg)",
+      "path": "models/photogrammetry/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
+      "author": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/boulder_01"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_alpine_tarmac)",
+      "path": "previews/track_alpine_tarmac.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_desert_canyon)",
+      "path": "previews/track_desert_canyon.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_forest_gravel)",
+      "path": "previews/track_forest_gravel.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_nordic_snow)",
+      "path": "previews/track_nordic_snow.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_volcanic_ash)",
+      "path": "previews/track_volcanic_ash.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_tropical_rainforest)",
+      "path": "previews/track_tropical_rainforest.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_coastal_cliff)",
+      "path": "previews/track_coastal_cliff.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_autumn_highland)",
+      "path": "previews/track_autumn_highland.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_night_mountain)",
+      "path": "previews/track_night_mountain.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "name": "Ultimate Rally Track Preview (track_savannah_dirt)",
+      "path": "previews/track_savannah_dirt.png",
+      "author": "Ultimate Rally Project",
+      "license": "CC0-1.0",
+      "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    }
+  ]
+}

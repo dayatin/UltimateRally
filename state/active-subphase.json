@@ -1,0 +1,13 @@
+{
+  "stage_id": "STAGE R16",
+  "phase_id": "R16.3",
+  "subphase_id": "R16.3.3",
+  "title": "Generate and validate release builds",
+  "status": "COMPLETED",
+  "approval_status": "PENDING_USER_APPROVAL",
+  "assigned_agents": [
+    "AGENT 09: PLATFORM ENGINEER"
+  ],
+  "next_subphase": null,
+  "updated_at": "2026-12-28T16:13:15+05:30"
+}
