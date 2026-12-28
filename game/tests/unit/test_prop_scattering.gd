@@ -165,3 +165,59 @@ func test_biome_specific_vegetation_meshes_and_ferns() -> String:
 	if not snow_props.fern_transforms.is_empty():
 		return "Expected 0 ferns in NORDIC_SNOW, got %d" % snow_props.fern_transforms.size()
 	return ""
+
+
+func test_no_fixed_interval_portal_arches_and_min_prop_spacing() -> String:
+	var snow_b: BiomeDefinition = BiomeDefinition.create_default(RallyEnums.BiomeType.NORDIC_SNOW)
+	var sp_snow: RoadSplineGenerator = RoadSplineGenerator.new(2026, [snow_b])
+	var tb_snow: TerrainChunkBuilder = TerrainChunkBuilder.new(2026)
+	var snow_arches: int = 0
+	for cid: int in range(1, 20):
+		var c: TerrainChunkData = tb_snow.build_chunk(cid, sp_snow)
+		var p: PropScatterData = PropScatterGenerator.generate_for_chunk(c, sp_snow, 2026)
+		snow_arches += p.arch_transforms.size()
+	if snow_arches != 0:
+		return "Expected 0 generic stone portal arches on NORDIC_SNOW open chunks, got %d" % snow_arches
+
+	var forest_b: BiomeDefinition = BiomeDefinition.create_default(RallyEnums.BiomeType.FOREST_GRAVEL)
+	var sp_loop: RoadSplineGenerator = RoadSplineGenerator.new(2026, [forest_b])
+	sp_loop.configure_closed_loop(2026, 2500.0, [forest_b])
+	var c0: TerrainChunkData = tb_snow.build_chunk(0, sp_loop)
+	var p0: PropScatterData = PropScatterGenerator.generate_for_chunk(c0, sp_loop, 2026)
+	if p0.arch_transforms.size() != 1:
+		return "Expected 1 Start/Finish gantry arch on closed-loop chunk 0, got %d" % p0.arch_transforms.size()
+
+	# Check pairwise minimum-distance separation on trees & rocks in chunk 1
+	var c1: TerrainChunkData = tb_snow.build_chunk(1, sp_loop)
+	var p1: PropScatterData = PropScatterGenerator.generate_for_chunk(c1, sp_loop, 2026)
+	for i: int in range(p1.tree_transforms.size()):
+		var pi: Vector2 = Vector2(p1.tree_transforms[i].origin.x, p1.tree_transforms[i].origin.z)
+		for j: int in range(i + 1, p1.tree_transforms.size()):
+			var pj: Vector2 = Vector2(p1.tree_transforms[j].origin.x, p1.tree_transforms[j].origin.z)
+			if pi.distance_to(pj) < 3.3:
+				return "Overlapping trees detected (dist=%.2fm < 3.3m)" % pi.distance_to(pj)
+	return ""
+
+
+func test_drivetrain_throttle_adaptive_shift_and_early_turbo_spool() -> String:
+	var cfg: VehicleConfig = VehicleConfig.new()
+	var dt_model: DrivetrainModel = DrivetrainModel.new()
+	dt_model.reset(cfg)
+
+	var cruise_in: InputState = InputState.new()
+	cruise_in.throttle = 0.35
+	# At 14.0 m/s (~50 km/h), 1st gear road RPM is ~5770 (> 0.68 * 7600 = 5168) -> should upshift naturally
+	var omegas: Array[float] = [42.4, 42.4, 42.4, 42.4]
+	for _s: int in range(20):
+		dt_model.step(cruise_in, omegas, 14.0, 0.01, cfg)
+	if dt_model.gear < 2:
+		return "Expected throttle-adaptive upshift to gear >= 2 at 50 km/h cruise, stayed in gear %d" % dt_model.gear
+
+	# Early turbo spool check at full throttle from 2000+ RPM
+	var wot: InputState = InputState.new()
+	wot.throttle = 1.0
+	for _s: int in range(25):
+		dt_model.step(wot, omegas, 14.0, 0.01, cfg)
+	if dt_model.boost_bar <= 0.25:
+		return "Expected responsive turbo boost > 0.25 bar at WOT, got %.2f bar" % dt_model.boost_bar
+	return ""

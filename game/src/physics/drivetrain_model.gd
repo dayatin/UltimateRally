@@ -79,10 +79,12 @@ func step(
 	var target_rpm: float = lerpf(free_target_rpm, maxf(wheel_rpm, launch_floor_rpm), clutch_engaged)
 	rpm = clampf(lerpf(rpm, target_rpm, clampf(dt * 20.0, 0.0, 1.0)), config.idle_rpm, config.redline_rpm)
 
-	# Responsive rally turbo anti-lag spool model
-	var rpm_norm: float = clampf((rpm - 1700.0) / maxf(config.redline_rpm - 1700.0, 1.0), 0.0, 1.0)
-	var target_boost: float = config.max_boost_bar * input.throttle * rpm_norm * (1.0 if shift_timer_s <= 0.0 else 0.25)
-	var spool_rate: float = 9.5 if target_boost > boost_bar else 8.0
+	# Responsive rally turbo anti-lag spool model (spools early from 1400 RPM, holds brief residual pressure on lift)
+	var rpm_norm: float = clampf((rpm - 1400.0) / maxf(config.redline_rpm - 1400.0, 1.0), 0.0, 1.0)
+	var target_boost: float = config.max_boost_bar * input.throttle * clampf(rpm_norm * 1.15, 0.0, 1.0) * (1.0 if shift_timer_s <= 0.0 else 0.45)
+	if input.throttle < 0.05 and rpm > 2600.0:
+		target_boost = config.max_boost_bar * 0.14 # WRC anti-lag residual manifold pressure
+	var spool_rate: float = 11.5 if target_boost > boost_bar else 5.5
 	boost_bar = move_toward(boost_bar, target_boost, spool_rate * dt)
 
 	var wheel_torques: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -152,11 +154,13 @@ func _update_automatic_gearbox(input: InputState, forward_speed_mps: float, conf
 	if gear >= 1:
 		var road_omega: float = absf(forward_speed_mps) / maxf(config.wheel_radius_m, 0.1)
 		var road_rpm: float = road_omega * 60.0 / TAU * absf(config.get_gear_ratio(gear)) * config.final_drive_ratio
-		if road_rpm >= config.shift_up_rpm * 0.92 and gear < config.get_max_forward_gear() and input.throttle > 0.2:
+		# Throttle-adaptive shift schedule: natural early upshifts when cruising, peak-power upshifts at WOT
+		var upshift_frac: float = lerpf(0.68, 0.88, clampf((input.throttle - 0.2) / 0.8, 0.0, 1.0))
+		if road_rpm >= config.shift_up_rpm * upshift_frac and gear < config.get_max_forward_gear() and input.throttle > 0.2:
 			_begin_shift(gear + 1, config)
 		elif road_rpm <= config.shift_down_rpm and rpm <= config.shift_down_rpm and gear > 1:
 			var lower_rpm: float = road_omega * 60.0 / TAU * absf(config.get_gear_ratio(gear - 1)) * config.final_drive_ratio
-			if lower_rpm < config.shift_up_rpm * 0.85:
+			if lower_rpm < config.shift_up_rpm * 0.82:
 				_begin_shift(gear - 1, config)
 
 

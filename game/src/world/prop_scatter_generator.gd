@@ -46,6 +46,10 @@ static func generate_for_chunk(
 		var g_lat: float = g_side * rng.randf_range(g_min_lat, MAX_FOREST_LATERAL_M - 16.0)
 		grove_centers.append(Vector2(gd, g_lat))
 
+	# Track spatial positions for minimum-distance overlap rejection across trees, rocks, and cliffs
+	var placed_tree_xz: Array[Vector2] = []
+	var placed_rock_xz: Array[Vector2] = []
+
 	for _t: int in range(profile.tree_density_per_100m):
 		var dist_m: float = 0.0
 		var lat: float = 0.0
@@ -53,8 +57,9 @@ static func generate_for_chunk(
 		var pos: Vector3 = Vector3.ZERO
 		var in_grove: bool = (not grove_centers.is_empty() and rng.randf() < 0.72)
 		var radial_factor: float = 1.0
+		var valid_spot: bool = false
 
-		for _attempt: int in range(4):
+		for _attempt: int in range(5):
 			if in_grove:
 				var gc: Vector2 = grove_centers[rng.randi_range(0, grove_centers.size() - 1)]
 				var ang: float = rng.randf_range(0.0, TAU)
@@ -76,9 +81,14 @@ static func generate_for_chunk(
 
 			pos = _sample_chunk_surface(chunk_data, dist_m, lat, sample)
 			var ny: float = _estimate_surface_normal_y(chunk_data, dist_m, lat)
-			# Avoid planting trees on ultra-steep cliff faces when a gentler nearby spot exists
-			if ny >= 0.72:
+			# Avoid planting trees on ultra-steep cliff faces or overlapping another tree trunk
+			if ny >= 0.72 and _has_min_clearance(placed_tree_xz, Vector2(pos.x, pos.z), 3.4):
+				valid_spot = true
 				break
+
+		if not valid_spot:
+			continue
+		placed_tree_xz.append(Vector2(pos.x, pos.z))
 
 		# Mature taller trees cluster near grove interiors; saplings taper toward edges
 		var base_sc: float = rng.randf_range(profile.tree_scale_range.x, profile.tree_scale_range.y)
@@ -89,14 +99,26 @@ static func generate_for_chunk(
 		var xf: Transform3D = Transform3D(Basis.from_euler(lean).scaled(Vector3(sc, sc * height_bias, sc)), pos)
 		out.tree_transforms.append(xf)
 
-	# 2. Scatter sculpted angular boulders outside clearance corridor (embedded cleanly into slope)
+	# 2. Scatter sculpted angular boulders outside clearance corridor (embedded cleanly into slope, non-overlapping)
 	for _r: int in range(profile.rock_density_per_100m):
-		var dist_m: float = rng.randf_range(chunk_data.start_dist_m, chunk_data.end_dist_m)
-		var sample: SplineSample = spline.sample_at_distance(dist_m)
-		var min_lat: float = sample.road_half_width + MIN_OBSTACLE_CLEARANCE_EXTRA_M
-		var side: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var lat: float = side * rng.randf_range(min_lat, MAX_SCATTER_LATERAL_M)
-		var pos: Vector3 = _sample_chunk_surface(chunk_data, dist_m, lat, sample)
+		var dist_m: float = 0.0
+		var lat: float = 0.0
+		var sample: SplineSample = null
+		var pos: Vector3 = Vector3.ZERO
+		var rock_ok: bool = false
+		for _ra: int in range(4):
+			dist_m = rng.randf_range(chunk_data.start_dist_m, chunk_data.end_dist_m)
+			sample = spline.sample_at_distance(dist_m)
+			var min_lat: float = sample.road_half_width + MIN_OBSTACLE_CLEARANCE_EXTRA_M
+			var side: float = -1.0 if rng.randf() < 0.5 else 1.0
+			lat = side * rng.randf_range(min_lat, MAX_SCATTER_LATERAL_M)
+			pos = _sample_chunk_surface(chunk_data, dist_m, lat, sample)
+			if _has_min_clearance(placed_rock_xz, Vector2(pos.x, pos.z), 2.8) and _has_min_clearance(placed_tree_xz, Vector2(pos.x, pos.z), 2.2):
+				rock_ok = true
+				break
+		if not rock_ok:
+			continue
+		placed_rock_xz.append(Vector2(pos.x, pos.z))
 		var sc: float = rng.randf_range(profile.rock_scale_range.x, profile.rock_scale_range.y)
 		var rock_ny: float = _estimate_surface_normal_y(chunk_data, dist_m, lat)
 		var rock_sink: float = (0.14 + clampf(1.0 - rock_ny, 0.0, 0.55) * 0.85) * sc
@@ -144,18 +166,21 @@ static func generate_for_chunk(
 		var yaw: float = rng.randf_range(0.0, TAU)
 		out.shrub_transforms.append(Transform3D(Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(sc, sc, sc)), pos - Vector3(0.0, sh_sink, 0.0)))
 
-	# 4. Place rally corner chevron markers & galvanized W-beam guardrails on outside of sharp bends
-	var marker_dist: float = chunk_data.start_dist_m + 10.0
+	# 4. Place rally corner chevron markers (curvature-scaled spacing) & W-beam guardrails on outside of sharp bends
+	var marker_dist: float = chunk_data.start_dist_m + rng.randf_range(4.0, 12.0)
 	while marker_dist < chunk_data.end_dist_m:
 		var s: SplineSample = spline.sample_at_distance(marker_dist)
-		if absf(s.curvature) >= CORNER_MARKER_CURVATURE_THRESHOLD:
+		var curv_abs: float = absf(s.curvature)
+		if curv_abs >= CORNER_MARKER_CURVATURE_THRESHOLD:
 			# Positive curvature turns left -> outside edge is right (+1), negative -> left (-1)
 			var outside_side: float = 1.0 if s.curvature > 0.0 else -1.0
 			var lat: float = outside_side * (s.road_half_width + 1.3)
 			var pos: Vector3 = _sample_chunk_surface(chunk_data, marker_dist, lat, s)
 			var basis: Basis = Basis.looking_at(-s.forward, Vector3.UP)
 			out.marker_transforms.append(Transform3D(basis, pos))
-		marker_dist += 15.0
+			marker_dist += clampf(24.0 - curv_abs * 420.0, 11.0, 20.0)
+		else:
+			marker_dist += 14.0
 
 	var guard_dist: float = chunk_data.start_dist_m + 1.6
 	while guard_dist < chunk_data.end_dist_m:
@@ -169,16 +194,29 @@ static func generate_for_chunk(
 			out.guardrail_transforms.append(Transform3D(g_basis, g_pos))
 		guard_dist += 3.2
 
-	# 5. Place reflective roadside delineator bollards every 25m along both shoulders
-	var bol_dist: float = chunk_data.start_dist_m + 12.5
+	# 5. Place biome-appropriate roadside delineator bollards with jittered natural spacing
+	var bol_min_step: float = 22.0
+	var bol_max_step: float = 38.0
+	match chunk_data.biome_id:
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			bol_min_step = 18.0
+			bol_max_step = 32.0
+		RallyEnums.BiomeType.DESERT_CANYON:
+			bol_min_step = 42.0
+			bol_max_step = 76.0
+		RallyEnums.BiomeType.ALPINE_PASS:
+			bol_min_step = 20.0
+			bol_max_step = 34.0
+	var bol_dist: float = chunk_data.start_dist_m + rng.randf_range(6.0, bol_min_step)
 	while bol_dist < chunk_data.end_dist_m:
 		var sb: SplineSample = spline.sample_at_distance(bol_dist)
 		for b_side: float in [-1.0, 1.0]:
-			var b_lat: float = b_side * (sb.road_half_width + 0.85)
+			var b_lat: float = b_side * (sb.road_half_width + rng.randf_range(0.80, 1.05))
 			var b_pos: Vector3 = _sample_chunk_surface(chunk_data, bol_dist, b_lat, sb)
-			var b_basis: Basis = Basis.looking_at(-sb.forward, Vector3.UP)
+			var b_tilt: Vector3 = Vector3(rng.randf_range(-0.03, 0.03), 0.0, rng.randf_range(-0.03, 0.03))
+			var b_basis: Basis = Basis.looking_at(-sb.forward, Vector3.UP) * Basis.from_euler(b_tilt)
 			out.bollard_transforms.append(Transform3D(b_basis, b_pos))
-		bol_dist += 25.0
+		bol_dist += rng.randf_range(bol_min_step, bol_max_step)
 
 	# 6. Scatter close-range loose gravel/pebble clusters along road shoulders & berms
 	var pebble_count: int = 44 if (chunk_data.biome_id == RallyEnums.BiomeType.FOREST_GRAVEL or chunk_data.biome_id == RallyEnums.BiomeType.DESERT_CANYON) else 24
@@ -227,20 +265,47 @@ static func generate_for_chunk(
 		var f_yaw: float = rng.randf_range(0.0, TAU)
 		out.fern_transforms.append(Transform3D(Basis.from_euler(Vector3(0.0, f_yaw, 0.0)).scaled(Vector3(f_sc, f_sc, f_sc)), f_pos))
 
-	# 9. Deterministically place overhead stone portal arches spanning the road every ~5 chunks
-	if chunk_data.chunk_index > 0 and chunk_data.chunk_index % 5 == 0:
-		var arch_dist: float = chunk_data.start_dist_m + 50.0
+	# 9. Track-specific landmark arches: NEVER repeat on fixed chunk % 5 intervals.
+	# Closed-loop circuits receive a unique Start/Finish gantry at chunk 0; otherwise stone portal
+	# arches appear sparingly on biome-appropriate scenic stretches with deterministic non-periodic hashing.
+	var place_arch: bool = false
+	var arch_dist: float = chunk_data.start_dist_m + rng.randf_range(22.0, 78.0)
+	if spline.closed_loop and chunk_data.chunk_index == 0:
+		place_arch = true
+		arch_dist = 2.0
+	elif chunk_data.chunk_index >= 3:
+		var biome_supports_stone_arch: bool = (
+			chunk_data.biome_id == RallyEnums.BiomeType.ALPINE_PASS
+			or chunk_data.biome_id == RallyEnums.BiomeType.FOREST_GRAVEL
+			or chunk_data.biome_id == RallyEnums.BiomeType.COASTAL_CLIFF
+			or chunk_data.biome_id == RallyEnums.BiomeType.AUTUMN_HIGHLAND
+		)
+		if biome_supports_stone_arch:
+			var prev_hash: int = derive_chunk_seed(world_seed, chunk_data.chunk_index - 1, 4417) % 100
+			var cur_hash: int = derive_chunk_seed(world_seed, chunk_data.chunk_index, 4417) % 100
+			if cur_hash < 11 and prev_hash >= 11:
+				place_arch = true
+
+	if place_arch:
 		var sa: SplineSample = spline.sample_at_distance(arch_dist)
 		var flat_fwd: Vector3 = Vector3(sa.forward.x, 0.0, sa.forward.z)
 		if flat_fwd.length_squared() < 0.001:
 			flat_fwd = Vector3.FORWARD
 		else:
 			flat_fwd = flat_fwd.normalized()
-		# Yaw-only upright basis so abutment pillars stay plumb regardless of road grade/banking
-		var arch_basis: Basis = Basis.looking_at(flat_fwd, Vector3.UP)
+		var arch_sc: float = rng.randf_range(0.95, 1.12) if chunk_data.chunk_index > 0 else 1.04
+		var arch_basis: Basis = Basis.looking_at(flat_fwd, Vector3.UP).scaled(Vector3(arch_sc, rng.randf_range(0.94, 1.08), 1.0))
 		out.arch_transforms.append(Transform3D(arch_basis, sa.position))
 
 	return out
+
+
+static func _has_min_clearance(existing: Array[Vector2], candidate: Vector2, min_dist_m: float) -> bool:
+	var min_sq: float = min_dist_m * min_dist_m
+	for p: Vector2 in existing:
+		if p.distance_squared_to(candidate) < min_sq:
+			return false
+	return true
 
 
 static func _sample_chunk_surface(
