@@ -498,6 +498,60 @@
       "source_url": "https://github.com/dayatin/UltimateRally",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_service_garage_01/bldg_service_garage_01.glb",
+      "title": "bldg_service_garage_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_timing_tower_01/bldg_timing_tower_01.glb",
+      "title": "bldg_timing_tower_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_grandstand_01/bldg_grandstand_01.glb",
+      "title": "bldg_grandstand_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
+      "title": "bldg_alpine_chalet_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
+      "title": "bldg_desert_outpost_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+      "title": "bldg_nordic_cabin_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }
