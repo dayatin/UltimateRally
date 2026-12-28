@@ -289,6 +289,94 @@
       ],
       "validation_status": "GLB_VALIDATED",
       "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "util_wood_pole_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_wood_pole_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_wood_pole_01/util_wood_pole_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_wood_pole_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "autumn_highland",
+        "nordic_snow",
+        "savannah_dirt"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "util_concrete_pole_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_concrete_pole_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_concrete_pole_01/util_concrete_pole_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_concrete_pole_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "coastal_cliff",
+        "night_mountain"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "util_street_lamp_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_street_lamp_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_street_lamp_01/util_street_lamp_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_street_lamp_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "util_catenary_cable_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_catenary_cable_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_catenary_cable_01/util_catenary_cable_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_catenary_cable_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "alpine_pass",
+        "coastal_cliff",
+        "nordic_snow"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "util_sign_gantry_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_sign_gantry_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_sign_gantry_01/util_sign_gantry_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_sign_gantry_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
     }
   ]
 }
