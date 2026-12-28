@@ -471,6 +471,33 @@
       "source_url": "https://github.com/dayatin/UltimateRally",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
+      "title": "tunnel_alpine_concrete_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
+      "title": "tunnel_nordic_snowshed_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
+      "title": "tunnel_rockcut_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }

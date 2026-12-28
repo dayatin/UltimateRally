@@ -139,6 +139,58 @@
       ],
       "validation_status": "GLB_VALIDATED",
       "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "tunnel_alpine_concrete_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_alpine_concrete_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_alpine_concrete_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "night_mountain"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "tunnel_nordic_snowshed_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_nordic_snowshed_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_nordic_snowshed_01.blend"
+      ],
+      "target_tracks": [
+        "nordic_snow",
+        "alpine_pass"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
+    },
+    {
+      "asset_id": "tunnel_rockcut_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_rockcut_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_rockcut_01.blend"
+      ],
+      "target_tracks": [
+        "volcanic_ash",
+        "desert_canyon",
+        "coastal_cliff"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "LOW_POLY_PBR_READY_FOR_INTEGRATION"
     }
   ]
 }
