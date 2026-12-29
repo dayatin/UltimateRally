@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `46 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.1.2` — Vehicle PBR Materials & Reflections)** | Rollback baseline: `5ba70b1`
+**Overall Summary:** `47 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.1.3` — Optimized Vehicle LODs)** | Rollback baseline: `fc6aa1a`
 
 ---
 
@@ -128,7 +128,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `6.1.1` | Improve body panels, wheels, lights, mirrors, windows, proportions, exterior micro-details | `COMPLETED` | Verified 14 procedural cars already ship full micro-details (`RallyCarMeshBuilder` / `RallyVehicleRig`). Added `compute_model_bounds()` and AABB-fitted soft radial `ContactShadowQuad` to `GlbVehicleAdapter` so all 9 external CC0 GLB cars sit grounded on road surfaces. **`200/200 PASS`**. |
-| `6.1.2` | Improve paint, glass, rubber, metals, reflections, realistic vehicle materials | `NOT STARTED` | |
+| `6.1.2` | Improve paint, glass, rubber, metals, reflections, realistic vehicle materials | `COMPLETED` | Added `_polish_glb_materials()` in `glb_vehicle_adapter.gd` (automotive clearcoat body paint `clearcoat=0.88`, glass `rough=0.08`/`metallic=0.55`, matte rubber tyres `rough=0.88`, brushed chrome/rims `metallic=0.88`, PBR albedo clamp). **Bonus fix:** added `NEW_YORK_CITY`, `DESERT_CITY`, and `RUSSIAN_CITY` tarmac PBR texture layers to `pbr_material_factory.gd`. **`200/200 PASS`**. |
 | `6.1.3` | Implement optimized vehicle LODs with smooth transitions | `NOT STARTED` | |
 
 ### Phase 6.2: Vehicle Animation

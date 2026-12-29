@@ -50,3 +50,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `e0f9d81` | `5.4.2` | `200 passed, 0 failed` | City AI spawns, live landmarks, sector completion PASS; fixed missing `get_result_summary()` crash on finish | 0 script errors on finish | None | `PASS` |
 | 2026-12-29 | `c12c62e` | `5.4.3` | `200 passed, 0 failed` | `chunk_gen_p95=16.23ms`, `physics_mean=105.6us`, `mem_delta=0.43MB`; tiered vis ranges `220/520m` | **Stage 5 COMPLETE (`QG-06` PASS)** | None | `PASS` |
 | 2026-12-29 | `5ba70b1` | `6.1.1` | `200 passed, 0 failed` | `GlbVehicleAdapter` AABB bounds + soft radial contact shadow quad grounded all 9 CC0 cars | 14 procedural cars verified intact | None | `PASS` |
+| 2026-12-29 | `fc6aa1a` | `6.1.2` | `200 passed, 0 failed` | GLB automotive clearcoat/glass/rubber/metal polish + 3 city tarmac PBR layers added | Fixes cities defaulting to gravel road texture | None | `PASS` |

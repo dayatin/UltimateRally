@@ -140,6 +140,30 @@ static func create_terrain_material(profile: BiomeVisualProfile, wetness: float 
 			verge_tint = Color(0.96, 0.78, 0.52)
 			terrain_tint = Color(0.96, 0.84, 0.46)
 			rock_tint = Color(0.76, 0.60, 0.44)
+		RallyEnums.BiomeType.NEW_YORK_CITY:
+			road_folder = "tarmac"
+			verge_folder = "tarmac"
+			terrain_folder = "rock"
+			road_tint = Color(0.62, 0.64, 0.68)
+			verge_tint = Color(0.84, 0.85, 0.86)
+			terrain_tint = Color(0.56, 0.58, 0.62)
+			rock_tint = Color(0.66, 0.68, 0.72)
+		RallyEnums.BiomeType.DESERT_CITY:
+			road_folder = "tarmac"
+			verge_folder = "sand"
+			terrain_folder = "sand"
+			road_tint = Color(0.68, 0.66, 0.64)
+			verge_tint = Color(1.00, 0.82, 0.58)
+			terrain_tint = Color(1.04, 0.84, 0.60)
+			rock_tint = Color(0.92, 0.66, 0.44)
+		RallyEnums.BiomeType.RUSSIAN_CITY:
+			road_folder = "tarmac"
+			verge_folder = "snow"
+			terrain_folder = "snow"
+			road_tint = Color(0.62, 0.65, 0.72)
+			verge_tint = Color(0.92, 0.95, 0.99)
+			terrain_tint = Color(0.96, 0.98, 1.00)
+			rock_tint = Color(0.70, 0.74, 0.82)
 
 	var ok_road: bool = _bind_layer(mat, "road", road_folder)
 	var ok_verge: bool = _bind_layer(mat, "verge", verge_folder)

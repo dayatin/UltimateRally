@@ -49,6 +49,7 @@ func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_de
 	_body_pivot.add_child(_model_root)
 
 	_discover_wheels(_model_root)
+	_polish_glb_materials(_model_root)
 	_build_contact_shadow(_model_root)
 	_is_loaded = true
 	return true
@@ -182,3 +183,52 @@ func _build_contact_shadow(root3d: Node3D) -> void:
 	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_contact_shadow.position = Vector3(0.0, 0.03, 0.0)
 	add_child(_contact_shadow)
+
+
+func _polish_glb_materials(node: Node) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var surf_count: int = mi.mesh.get_surface_count()
+		for si: int in range(surf_count):
+			var base_mat: Material = mi.get_active_material(si)
+			var std: StandardMaterial3D = base_mat as StandardMaterial3D
+			if std == null:
+				continue
+			var mat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
+			var mname: String = mat.resource_name.to_lower()
+			var nname: String = mi.name.to_lower()
+			if mname.contains("glass") or mname.contains("window") or mname.contains("windshield"):
+				mat.roughness = 0.08
+				mat.metallic = 0.55
+				mat.metallic_specular = 0.85
+				mat.clearcoat_enabled = true
+				mat.clearcoat = 0.9
+				mat.clearcoat_roughness = 0.06
+			elif mname.contains("tire") or mname.contains("tyre") or mname.contains("rubber") or nname.contains("wheel") and (mname.contains("black") or mname.contains("dark")):
+				mat.roughness = 0.88
+				mat.metallic = 0.0
+				mat.metallic_specular = 0.25
+				mat.clearcoat_enabled = false
+			elif mname.contains("chrome") or mname.contains("rim") or mname.contains("metal") or mname.contains("exhaust") or mname.contains("steel"):
+				mat.roughness = 0.22
+				mat.metallic = 0.88
+				mat.metallic_specular = 0.80
+			elif mname.contains("light") or mname.contains("lamp") or mname.contains("head") or mname.contains("tail"):
+				mat.roughness = 0.14
+				mat.clearcoat_enabled = true
+				mat.clearcoat = 0.75
+			elif mname.contains("plastic") or mname.contains("trim") or mname.contains("bumper") or mname.contains("grill"):
+				mat.roughness = 0.62
+				mat.metallic = 0.10
+			else:
+				# Automotive clearcoat body paint response
+				mat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(mat.albedo_color)
+				mat.roughness = clampf(mat.roughness, 0.24, 0.38)
+				mat.metallic = maxf(mat.metallic, 0.35)
+				mat.metallic_specular = 0.65
+				mat.clearcoat_enabled = true
+				mat.clearcoat = 0.88
+				mat.clearcoat_roughness = 0.12
+			mi.set_surface_override_material(si, mat)
+	for child: Node in node.get_children():
+		_polish_glb_materials(child)
