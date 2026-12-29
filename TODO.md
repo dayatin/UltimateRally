@@ -10,7 +10,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage 3 (`S3.1.1`–`S3.3.2`)** — Terrain, Mountains, Water/Coasts & Microdetail Shaders (`5 / 5 VERIFIED`)
 
 ## Next Up (Stage 4 — Urban City Reconstruction, Foliage, Traffic & Full-Lap Population)
-- [ ] `S4.1.1`: Implement `building_window_parallax.gdshader` (3D recessed rooms, blinds, sky reflections, dusk/night warm-cool interior lighting)
+- [x] `S4.1.1`: Implement `building_window_parallax.gdshader` (3D recessed rooms, blinds, sky reflections, dusk/night warm-cool interior lighting)
 - [ ] `S4.1.2`: Rebuild NYC, Desert & Russian buildings (`>= 8` archetypes/city) with shopfronts, doors, signage, awnings, cornices, fire escapes, mashrabiya, onion domes & rooftop HVAC
 - [ ] `S4.2.1`: Eliminate icosphere tree fallbacks; rebuild regional trees with tapered bark trunks/branches + layered alpha-scissor leaf/needle cards with wind sway
 - [ ] `S4.2.2`: Replace moss pillow blobs with `MultiMesh` grass tufts, shrubs, ferns, wildflowers, desert scrub, fallen leaves & rock scree

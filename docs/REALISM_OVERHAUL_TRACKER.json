@@ -393,10 +393,10 @@
       "phase": "4.1",
       "agent": "shader-compat-architect",
       "title": "Implement building_window_parallax.gdshader (3D recessed rooms, blinds, sky reflections, night lighting)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "gl_compatibility building_window_parallax.gdshader (3D ray-box recessed rooms, Venetian blinds, mullions/spandrels, Schlick Fresnel sky reflection, warm/cool dusk-night lighting, 0 texture samplers) auto-wired into urban GLB glass slots in PbrMaterialFactory; 226/226 PASS, 82/82 live OpenGL3 frames 0 shader errors (NYC dc=631<=650, visually confirmed 3D recessed rooms), security_audit PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:53:41Z"
     },
     {
       "id": "S4.1.2",

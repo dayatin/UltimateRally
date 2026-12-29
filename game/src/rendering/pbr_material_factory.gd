@@ -3,6 +3,7 @@ extends Object
 
 const TERRAIN_SHADER_PATH: String = "res://src/rendering/shaders/pbr_terrain.gdshader"
 const WATER_SHADER_PATH: String = "res://src/rendering/shaders/water_surface.gdshader"
+const BUILDING_WINDOW_PARALLAX_SHADER_PATH: String = "res://src/rendering/shaders/building_window_parallax.gdshader"
 const PBR_BASE_DIR: String = "res://assets/textures/pbr"
 const MIN_PBR_ALBEDO: float = 0.03
 const MAX_PBR_ALBEDO: float = 0.85
@@ -349,6 +350,7 @@ static func prewarm_shaders() -> int:
 	var paths: Array[String] = [
 		"res://src/rendering/shaders/pbr_terrain.gdshader",
 		"res://src/rendering/shaders/water_surface.gdshader",
+		"res://src/rendering/shaders/building_window_parallax.gdshader",
 		"res://src/rendering/shaders/compat_hdri_reflection.gdshader",
 		"res://src/rendering/shaders/foliage_wind.gdshader",
 		"res://src/rendering/shaders/dynamic_rally_sky.gdshader",
@@ -773,6 +775,19 @@ static func create_hdri_reflection_material(
 	return mat
 
 
+static func create_building_window_parallax_material(
+	glass_tint: Color = Color(0.18, 0.28, 0.38),
+	night_emission: float = 0.32,
+	room_size_m: Vector2 = Vector2(3.2, 3.6)
+) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load(BUILDING_WINDOW_PARALLAX_SHADER_PATH) as Shader
+	mat.set_shader_parameter("glass_tint", clamp_pbr_albedo(glass_tint))
+	mat.set_shader_parameter("night_emission_strength", clampf(night_emission, 0.0, 2.5))
+	mat.set_shader_parameter("room_size_m", room_size_m)
+	return mat
+
+
 static func clamp_snow_albedo(c: Color) -> Color:
 	# S1.2.1: Enforce snow albedo <= 0.78 linear with cool blue sky fill so white-clip stays < 3%
 	var lin: Color = c.srgb_to_linear()
@@ -802,7 +817,14 @@ static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 				continue
 			var cache_key: String = "glb_pbr::%s::%s::%s" % [str(is_urban_asset), std.resource_name, std.albedo_color.to_html(false)]
 			if _shared_biome_mats.has(cache_key):
-				mi.set_surface_override_material(s_idx, _shared_biome_mats[cache_key] as StandardMaterial3D)
+				mi.set_surface_override_material(s_idx, _shared_biome_mats[cache_key] as Material)
+				continue
+			var lname_pre: String = std.resource_name.to_lower()
+			if is_urban_asset and (lname_pre.contains("glass") or lname_pre.contains("window")):
+				var w_tint: Color = clamp_pbr_albedo(std.albedo_color).lerp(Color(0.20, 0.30, 0.42), 0.40)
+				var p_mat: ShaderMaterial = create_building_window_parallax_material(w_tint, 0.30)
+				_shared_biome_mats[cache_key] = p_mat
+				mi.set_surface_override_material(s_idx, p_mat)
 				continue
 			var up: StandardMaterial3D = std.duplicate() as StandardMaterial3D
 			up.albedo_color = clamp_pbr_albedo(std.albedo_color)

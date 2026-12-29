@@ -465,3 +465,18 @@ func test_gerstner_water_shader_compat_and_presets() -> String:
 	if float(frozen.get_shader_parameter("ice_blend")) < 0.7:
 		return "frozen_river preset must activate ice_blend"
 	return ""
+
+
+func test_building_window_parallax_shader_compat() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/building_window_parallax.gdshader") as Shader
+	if sh == null:
+		return "Failed to load building_window_parallax.gdshader"
+	var code: String = sh.code
+	if code.find("room_depth") < 0 or code.find("blind_drop") < 0 or code.find("fresnel") < 0 or code.find("night_emission_strength") < 0:
+		return "building_window_parallax.gdshader missing interior parallax, blinds, Fresnel, or night lighting"
+	if code.find("hint_depth_texture") >= 0 or code.find("hint_screen_texture") >= 0:
+		return "building_window_parallax.gdshader must remain gl_compatibility safe"
+	var mat: ShaderMaterial = PbrMaterialFactory.create_building_window_parallax_material(Color(0.18, 0.28, 0.40), 0.45)
+	if mat == null or mat.shader != sh:
+		return "Failed to create building window parallax material"
+	return ""
