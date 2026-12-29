@@ -92,3 +92,14 @@
 | `DEF-MOB-001` fix + `30 Hz` HUD + GC reuse (`8.1`, `9.1`) | Live preset/chunk/LOD scaling + `60/90/120 Hz` | **`-180..360` allocs/s**, `103–134 µs` physics | **Excellent** |
 | Guardrail shadow trim + `950 m` far clip (`9.2.1`, `9.2.3`) | Improved mobile Z-precision | **`-40` total draw calls** (`1,358 -> 1,318`) | **Good** |
 | **Remaining Live Hardware Gap** | Live `iQOO 10R` 120 Hz FPS/thermals/power | **`UNVERIFIED`** (`ADB_NOT_FOUND`) | Pending device |
+
+## Subphase 10.2.3 — Desktop vs. Mobile Preset GPU Comparison (`scripts/profile_gpu.gd`, Intel Arc 130T, `1280x720`)
+| Preset | `draw_calls` | `primitives` | `objects` | `vram_mb` | `texture_mem_mb` | `static_mem_mb` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Desktop `high` (`10.2.3`) | `1,318` | `766,266` | `1,541` | `148.81 MB` | `127.65 MB` | `66.24 MB` |
+| `mobile_balanced` (`10.2.3`) | `1,318` | `765,768` | `1,541` | **`134.75 MB`** (`-14.06 MB`) | **`113.58 MB`** (`-14.07 MB`) | `66.24 MB` |
+| `mobile_battery` (`10.2.3`) | `1,318` | `765,768` | `1,541` | **`134.75 MB`** (`-14.06 MB`) | **`113.58 MB`** (`-14.07 MB`) | `66.24 MB` |
+
+- **vs. `1.2.2` Baseline:** `primitives` dropped **`2,572,506 -> 765,768 (-70.2%)`**, `draw_calls` dropped **`1,358 -> 1,318 (-40)`**, and mobile presets save **`14.07 MB` (`-11.0%`)** of texture VRAM over desktop `high` via shadow-map / environment profile scaling.
+- **Note on Proxy Measurement:** `scripts/profile_gpu.gd` applies `LightingAndQualityManager.apply_profile()` directly without triggering `rally_stage.gd`'s mobile OS `chunks_ahead`, landmark visibility (`220/300/420/520 m`), `GlbVehicleAdapter.apply_lod_policy()`, or `AdaptiveResolutionController` (`resolution_scale` stayed `1.0` in this desktop proxy harness).
+- **Live Android `iQOO 10R`:** **`UNVERIFIED`** (`ADB_NOT_FOUND`).

@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `83 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.2 Visual QA**) | Active: **None (awaiting approval for `10.2.3` — Android/Desktop Preset Visual Comparison)** | Rollback baseline: `5949b8d`
+**Overall Summary:** `84 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.2 Visual QA COMPLETE**) | Active: **None (awaiting approval for `10.3.1` — Final Stability & Leak Testing)** | Rollback baseline: `3fc105e`
 
 ---
 
@@ -221,7 +221,7 @@
 | :--- | :--- | :--- | :--- |
 | `10.2.1` | Compare environments against approved references; eliminate critical defects | `COMPLETED` | Ran `python scripts/validate_assets.py`: caught **13** untracked bespoke city GLBs missing from `game/assets/LICENSES.json` (NYC `5`, Desert City `4`, Russian City `4`). Registered all 13 as first-party `CC0-1.0` (`commercial_use: true`, `attribution_required: false`). Re-validated: **exit `0` (`107` asset files, `108` manifest entries, `0` untracked)**. |
 | `10.2.2` | Validate vehicle models, materials, animation, consistency | `COMPLETED` | Added `test_all_23_vehicles_models_materials_animations_and_consistency` in `test_vehicle_rig_animation.gd`. Verified **all `23/23` vehicles** (`14` procedural `RallyVehicleRig` + `9` external CC0 `GlbVehicleAdapter`): unique IDs, valid configs, non-empty bounds, `ContactShadowQuad`, PBR materials/clearcoat, `LOD` policies, wheel binding (`>=3`), steering, spin, and suspension animation. **`205/205 PASS`**. |
-| `10.2.3` | Compare Android/desktop graphics using equivalent scenes and appropriate presets | `NOT STARTED` | |
+| `10.2.3` | Compare Android/desktop graphics using equivalent scenes and appropriate presets | `COMPLETED` | Ran `scripts/profile_gpu.gd` across `high`, `mobile_balanced`, and `mobile_battery` (Intel Arc 130T, `1280×720`): `primitives: 2.57M -> 765,768 (-70.2%)`, `draw_calls: 1,358 -> 1,318 (-40)`, mobile VRAM `134.75 MB` vs desktop `148.81 MB` (`-14.06 MB` / `-11.0%` textures). Noted proxy harness skips `rally_stage.gd` runtime chunk/LOD/res scaling; live `iQOO 10R` honestly marked **`UNVERIFIED` (`ADB_NOT_FOUND`)**. |
 
 ### Phase 10.3: Final Validation
 | ID | Description | Status | Notes / Evidence |
