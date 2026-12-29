@@ -10,6 +10,11 @@ static var _tex_cache: Dictionary = {}
 static var _shared_biome_mats: Dictionary = {}
 
 
+static func clear_caches() -> void:
+	_tex_cache.clear()
+	_shared_biome_mats.clear()
+
+
 static func clamp_pbr_albedo(color: Color) -> Color:
 	return Color(
 		clampf(color.r, MIN_PBR_ALBEDO, MAX_PBR_ALBEDO),

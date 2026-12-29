@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `73 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.3.2` — Mesh, Texture & Asset Memory Optimization)** | Rollback baseline: `4af477f`
+**Overall Summary:** `74 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.3.3` — Fix `3 ObjectDB` Audio Exit Leaks)** | Rollback baseline: `4b53347`
 
 ---
 
@@ -197,7 +197,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `9.3.1` | Profile allocations, retained assets, memory growth, resource lifetimes | `COMPLETED` | Inventoried all **5** static resource caches (`_tex_cache`, `_shared_biome_mats`, `RallyCarMeshBuilder._mesh_cache`, `EnvironmentPropMeshBuilder._mesh_cache`, `TrackLandmarkLibrary._scene_cache`). Verified `soak_25km_mem_delta=0.43 MB`, `vram=148.81 MB`. **Pinpointed exact `3 ObjectDB` exit leaks** via `--verbose`: `3 × AudioStreamGeneratorPlayback` (`Engine`, `Surface`, `Ambience`) in `VehicleAudioSynthesizer` (fix queued in `9.3.3`). |
-| `9.3.2` | Optimize mesh, texture, audio, and asset memory consumption | `NOT STARTED` | |
+| `9.3.2` | Optimize mesh, texture, audio, and asset memory consumption | `COMPLETED` | Added `PbrMaterialFactory.clear_caches()` and wired `TrackLandmarkLibrary.clear_scene_cache()` into `rally_stage.gd._exit_tree()` so switching between city/rural tracks immediately releases unused GLB `PackedScene` caches. **`204/204 PASS`**. |
 | `9.3.3` | Eliminate memory leaks and unnecessary retention; validate repeated races/transitions | `NOT STARTED` | |
 
 ### Phase 9.4: Performance per Resource

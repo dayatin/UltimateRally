@@ -77,3 +77,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `383ac60` | `9.2.2` | `204 passed, 0 failed` | `speed_motion_blur.gdshader` early-out skips 6 taps/px across center viewport | Cuts high-speed fragment cost | None | `PASS` |
 | 2026-12-29 | `0c26f2d` | `9.2.3` | `204 passed, 0 failed` | `camera.far 1500 -> 950 m` + full LOD/vis-range verification | **Phase 9.2 COMPLETE (`72/96` = 75%)** | None | `PASS` |
 | 2026-12-29 | `4af477f` | `9.3.1` | Diagnostic-only (`204/204` baseline) | 5 static caches audited; **pinpointed 3× `AudioStreamGeneratorPlayback` exit leaks** | Fix queued in `9.3.3` | 3 ObjectDB exit leaks | `PASS` |
+| 2026-12-29 | `4b53347` | `9.3.2` | `204 passed, 0 failed` | `PbrMaterialFactory.clear_caches()` + `TrackLandmarkLibrary.clear_scene_cache()` on exit | Prevents cross-track RAM retention | 3 ObjectDB exit leaks (`9.3.3`) | `PASS` |

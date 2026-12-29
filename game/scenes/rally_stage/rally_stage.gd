@@ -405,6 +405,11 @@ func _set_paused(paused: bool) -> void:
 		hud.pause_overlay.visible = paused
 
 
+func _exit_tree() -> void:
+	# Release cached landmark GLB PackedScenes so switching tracks never accumulates city libraries in RAM.
+	TrackLandmarkLibrary.clear_scene_cache()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if is_inside_tree() and not _finish_handled and not get_tree().paused:
