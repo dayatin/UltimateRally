@@ -232,3 +232,33 @@ func _polish_glb_materials(node: Node) -> void:
 			mi.set_surface_override_material(si, mat)
 	for child: Node in node.get_children():
 		_polish_glb_materials(child)
+
+
+func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = true) -> void:
+	if _model_root == null:
+		return
+	var vis_end: float = 0.0 if is_player else 260.0
+	if not is_player:
+		match tier:
+			RallyEnums.QualityTier.LOW:
+				vis_end = 140.0
+			RallyEnums.QualityTier.MEDIUM:
+				vis_end = 190.0
+			RallyEnums.QualityTier.HIGH:
+				vis_end = 260.0
+			RallyEnums.QualityTier.ULTRA:
+				vis_end = 340.0
+	var cast_sh: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if not is_player and tier == RallyEnums.QualityTier.LOW:
+		cast_sh = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_apply_lod_recursive(_model_root, vis_end, cast_sh)
+
+
+func _apply_lod_recursive(node: Node, vis_end: float, cast_sh: GeometryInstance3D.ShadowCastingSetting) -> void:
+	var g: GeometryInstance3D = node as GeometryInstance3D
+	if g != null:
+		g.visibility_range_end = vis_end
+		g.visibility_range_end_margin = 18.0 if vis_end > 0.0 else 0.0
+		g.cast_shadow = cast_sh
+	for ch: Node in node.get_children():
+		_apply_lod_recursive(ch, vis_end, cast_sh)
