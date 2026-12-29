@@ -87,6 +87,12 @@ func get_active_terrain_materials() -> Array[ShaderMaterial]:
 	return mats
 
 
+func get_wrapped_distance_m() -> float:
+	if closed_loop and loop_length_m > 0.0:
+		return fposmod(current_distance_m, loop_length_m)
+	return current_distance_m
+
+
 func update_for_focus(local_focus_pos: Vector3) -> void:
 	if spline == null:
 		initialize_world(world_seed)
@@ -113,9 +119,9 @@ func update_for_focus(local_focus_pos: Vector3) -> void:
 	for cid: int in to_unload:
 		_recycle_chunk(cid)
 
-	# 2. Prune old spline samples only when no worker threads are actively reading them
+	# 2. Prune old spline samples only for open endless stages (closed loops wrap via fposmod across Lap 2/3)
 	var prune_dist: float = float(maxi(min_chunk - 1, 0)) * TerrainChunkBuilder.CHUNK_LENGTH_M
-	if prune_dist > 0.0 and _pending_jobs.is_empty():
+	if not closed_loop and prune_dist > 0.0 and _pending_jobs.is_empty():
 		spline.prune_before(prune_dist)
 
 	# 3. Enqueue missing chunks in window (capped by max_in_flight_jobs to avoid mobile thread storms)

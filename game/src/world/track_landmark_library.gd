@@ -239,7 +239,7 @@ static func build_stage_landmark_plan(
 			"bldg_nyc_glass_tower_01",
 			"bldg_nyc_corner_plaza_01",
 		]
-		var nyc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var nyc_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var bridge_d: float = nyc_max_d * 0.34
 		plan.append({"id": "bridge_nyc_suspension_01", "dist_m": bridge_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var city_d: float = 54.0
@@ -271,17 +271,17 @@ static func build_stage_landmark_plan(
 				var s_right: String = nyc_skyline[(ch >> 13) % nyc_skyline.size()]
 				plan.append({"id": s_left, "dist_m": city_d + 22.0, "lat_m": -(84.0 + float((ch >> 6) % 12)), "yaw_off": 0.0, "y_off": -0.35})
 				plan.append({"id": s_right, "dist_m": city_d + 22.0, "lat_m": 84.0 + float((ch >> 10) % 12), "yaw_off": PI, "y_off": -0.35})
-			# Symmetric Manhattan street lamps, bespoke maple trees, traffic lights & benches
-			if b_idx < 28 and (b_idx % 2 == 0):
+			# S1.3.1: Continuous 0%-100% Manhattan street lamps, maple trees, traffic lights, benches & parked cars
+			if b_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": -9.8, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.8, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			if b_idx < 44:
-				plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": -11.4, "yaw_off": float(ch % 6), "y_off": -0.02})
-				plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": 11.4, "yaw_off": float((ch >> 3) % 6), "y_off": -0.02})
-			if b_idx < 24 and (b_idx % 3 == 1):
+			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": -11.4, "yaw_off": float(ch % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": 11.4, "yaw_off": float((ch >> 3) % 6), "y_off": -0.02})
+			if b_idx % 6 == 1:
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": city_d + 8.0, "lat_m": 10.2, "yaw_off": PI, "y_off": -0.02})
+			if b_idx % 3 == 1:
 				plan.append({"id": "prop_urban_bench_01", "dist_m": city_d + 6.0, "lat_m": -11.2, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if b_idx < 16 and (b_idx % 3 == 0):
+			if b_idx % 3 == 0:
 				var pk_id: String = "prop_parked_sedan_01" if (ch & 1) == 0 else "prop_parked_suv_01"
 				var pk_side: float = -1.0 if ((ch >> 2) & 1) == 0 else 1.0
 				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 13.8, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": -0.02})
@@ -296,7 +296,7 @@ static func build_stage_landmark_plan(
 			"bldg_desert_windtower_01",
 			"bldg_desert_souk_arcade_01",
 		]
-		var dc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var dc_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var gate_1_d: float = dc_max_d * 0.28
 		var gate_2_d: float = dc_max_d * 0.68
 		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
@@ -327,16 +327,16 @@ static func build_stage_landmark_plan(
 			if dc_idx % 3 == 0:
 				plan.append({"id": "bldg_desert_spire_01", "dist_m": dc_d + 24.0, "lat_m": -(86.0 + float((dh >> 5) % 10)), "yaw_off": 0.0, "y_off": -0.35})
 				plan.append({"id": "bldg_desert_spire_01", "dist_m": dc_d + 24.0, "lat_m": 86.0 + float((dh >> 13) % 10), "yaw_off": PI, "y_off": -0.35})
-			if dc_idx < 24 and (dc_idx % 2 == 0):
+			if dc_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": -9.4, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			if dc_idx < 44:
-				plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": -11.2, "yaw_off": float(dh % 6), "y_off": -0.02})
-				plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": 11.2, "yaw_off": float((dh >> 3) % 6), "y_off": -0.02})
-			if dc_idx < 20 and (dc_idx % 3 == 1):
+			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": -11.2, "yaw_off": float(dh % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": 11.2, "yaw_off": float((dh >> 3) % 6), "y_off": -0.02})
+			if dc_idx % 6 == 1:
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": dc_d + 8.0, "lat_m": 9.8, "yaw_off": PI, "y_off": -0.02})
+			if dc_idx % 3 == 1:
 				plan.append({"id": "prop_urban_bench_01", "dist_m": dc_d + 6.0, "lat_m": -10.8, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if dc_idx < 14 and (dc_idx % 3 == 0):
+			if dc_idx % 3 == 0:
 				var pk_dc: String = "prop_parked_suv_01" if (dh & 1) == 0 else "prop_parked_sedan_01"
 				var pk_dc_side: float = -1.0 if ((dh >> 2) & 1) == 0 else 1.0
 				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 13.6, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": -0.02})
@@ -351,7 +351,7 @@ static func build_stage_landmark_plan(
 			"bldg_russian_neoclassical_01",
 			"bldg_russian_cathedral_01",
 		]
-		var ru_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var ru_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var ru_gate_1_d: float = ru_max_d * 0.32
 		var ru_gate_2_d: float = ru_max_d * 0.72
 		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
@@ -380,16 +380,16 @@ static func build_stage_landmark_plan(
 			if ru_idx % 3 == 0:
 				plan.append({"id": "bldg_russian_sister_tower_01", "dist_m": ru_d + 22.0, "lat_m": -(86.0 + float((rh >> 5) % 10)), "yaw_off": 0.0, "y_off": -0.35})
 				plan.append({"id": "bldg_russian_cathedral_01", "dist_m": ru_d + 22.0, "lat_m": 86.0 + float((rh >> 13) % 10), "yaw_off": PI, "y_off": -0.35})
-			if ru_idx < 24 and (ru_idx % 2 == 0):
+			if ru_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			if ru_idx < 44:
-				plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": -11.4, "yaw_off": float(rh % 6), "y_off": -0.02})
-				plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": 11.4, "yaw_off": float((rh >> 3) % 6), "y_off": -0.02})
-			if ru_idx < 20 and (ru_idx % 3 == 1):
+			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": -11.4, "yaw_off": float(rh % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": 11.4, "yaw_off": float((rh >> 3) % 6), "y_off": -0.02})
+			if ru_idx % 6 == 1:
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": ru_d + 8.0, "lat_m": 10.0, "yaw_off": PI, "y_off": -0.02})
+			if ru_idx % 3 == 1:
 				plan.append({"id": "prop_urban_bench_01", "dist_m": ru_d + 6.0, "lat_m": -11.0, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if ru_idx < 14 and (ru_idx % 3 == 0):
+			if ru_idx % 3 == 0:
 				var pk_ru: String = "prop_parked_sedan_01" if (rh & 1) == 0 else "prop_parked_suv_01"
 				var pk_ru_side: float = -1.0 if ((rh >> 2) & 1) == 0 else 1.0
 				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 13.8, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": -0.02})
@@ -505,7 +505,8 @@ static func spawn_landmarks_for_stage(
 
 	for entry: Dictionary in plan:
 		var aid: String = str(entry["id"])
-		var d_m: float = float(entry["dist_m"])
+		var raw_d_m: float = float(entry["dist_m"])
+		var d_m: float = fposmod(raw_d_m, stage_length_m) if (spline.closed_loop and stage_length_m > 0.0) else raw_d_m
 		var lat_m: float = float(entry["lat_m"])
 		var yaw_off: float = float(entry["yaw_off"])
 		var y_off: float = float(entry["y_off"])
@@ -788,14 +789,14 @@ static func _spawn_urban_avenue_details(
 	var ped_xfs: Array[Transform3D] = []
 	var d_ped: float = 24.0
 	var p_i: int = 0
-	while d_ped < max_d and p_i < 110:
-		var sp: SplineSample = spline.sample_at_distance(d_ped)
+	while d_ped < max_d:
+		var sp: SplineSample = spline.sample_at_distance(fposmod(d_ped, max_d))
 		var fwdp: Vector3 = Vector3(sp.forward.x, 0.0, sp.forward.z).normalized()
 		var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
 		var side_p: float = -1.0 if (p_i % 2 == 0) else 1.0
 		var lat_p: float = side_p * (half_w + 2.6 + float(p_i % 3) * 0.7)
 		ped_xfs.append(Transform3D(Basis.IDENTITY, sp.position + rightp * lat_p + Vector3(0.0, 0.88, 0.0)))
-		d_ped += 38.0
+		d_ped += 40.0
 		p_i += 1
 	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, true)
 

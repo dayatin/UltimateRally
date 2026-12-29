@@ -290,3 +290,34 @@ func test_pcf_shadows_and_compat_hdri_reflection_shader() -> String:
 	if not bias_ok or not split_ok:
 		return "Cascaded PCF shadow tuning mismatch"
 	return ""
+
+
+func test_wrap_safe_urban_population_continuity_across_full_lap() -> String:
+	var city_ids: Array[StringName] = [&"new_york_city_gp", &"desert_city_mirage", &"russian_city_winter_gp"]
+	for eid: StringName in city_ids:
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(eid)
+		var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc.biome, tc.world_seed, tc.length_m)
+		# Verify lamps, trees, benches & parked cars continue into the final 20% of the lap (80%-100%)
+		var late_lamps: int = 0
+		var late_trees: int = 0
+		var late_benches: int = 0
+		var late_parked: int = 0
+		var thresh: float = tc.length_m * 0.80
+		for e: Dictionary in plan:
+			var d: float = float(e["dist_m"])
+			if d < thresh:
+				continue
+			var aid: String = str(e["id"])
+			if aid == "util_street_lamp_01":
+				late_lamps += 1
+			elif aid.begins_with("prop_tree_"):
+				late_trees += 1
+			elif aid == "prop_urban_bench_01":
+				late_benches += 1
+			elif aid.begins_with("prop_parked_"):
+				late_parked += 1
+		if late_lamps < 4 or late_trees < 6 or late_benches < 2 or late_parked < 2:
+			return "Urban population dropped off in final 20%% of %s (lamps=%d, trees=%d, benches=%d, parked=%d)" % [
+				String(eid), late_lamps, late_trees, late_benches, late_parked
+			]
+	return ""
