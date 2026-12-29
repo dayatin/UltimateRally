@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `51 / 96` subphases `COMPLETED` (**Stage 6 COMPLETE**) | Active: **None (awaiting approval for `7.1.1` — Direct/Ambient Lighting & Reflections)** | Rollback baseline: `79086c5`
+**Overall Summary:** `52 / 96` subphases `COMPLETED` (**Stage 7 IN PROGRESS**) | Active: **None (awaiting approval for `7.1.2` — Shadow Resolution, Filtering & Stability)** | Rollback baseline: `b7e144f`
 
 ---
 
@@ -143,7 +143,7 @@
 ### Phase 7.1: Rendering
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `7.1.1` | Improve direct/ambient lighting, illumination, reflections | `NOT STARTED` | |
+| `7.1.1` | Improve direct/ambient lighting, illumination, reflections | `COMPLETED` | Aligned `LightingAndQualityManager.configure_environment()` baseline exposure (`0.90 -> 0.98`), sky IBL energy (`1.05 -> 1.10`), ambient sky contribution (`0.88 -> 0.92`), and grading (`contrast=1.07`, `saturation=1.09`) so Garage, Menu, and initial stage frames match calibrated `4.3.1` daylight. **`201/201 PASS`**. |
 | `7.1.2` | Optimize shadow resolution, filtering, distance, stability | `NOT STARTED` | |
 | `7.1.3` | Improve anti-aliasing, image clarity, resolution scaling/reconstruction | `NOT STARTED` | |
 

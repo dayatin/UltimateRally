@@ -85,12 +85,12 @@ static func configure_environment(
 		sky_shader_mat.set_shader_parameter("use_panorama", 1.0 if tex != null else 0.0)
 		if tex != null:
 			sky_shader_mat.set_shader_parameter("panorama_tex", tex)
-		sky_shader_mat.set_shader_parameter("energy_multiplier", 1.05)
+		sky_shader_mat.set_shader_parameter("energy_multiplier", 1.10)
 		sky.sky_material = sky_shader_mat
 	elif tex != null:
 		var pano: PanoramaSkyMaterial = PanoramaSkyMaterial.new()
 		pano.panorama = tex
-		pano.energy_multiplier = 1.05
+		pano.energy_multiplier = 1.10
 		sky.sky_material = pano
 	else:
 		var proc_sky: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
@@ -114,14 +114,14 @@ static func configure_environment(
 			sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.88
+	env.ambient_light_sky_contribution = 0.92
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
 	# ACES Filmic tonemapping & calibrated physical exposure + cinematic color grading (ADR-0002)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.90
+	env.tonemap_exposure = 0.98
 	env.tonemap_white = 6.0
-	apply_cinematic_color_grading(env, 1.0, 1.06, 1.08)
+	apply_cinematic_color_grading(env, 1.0, 1.07, 1.09)
 
 	# Tier-gated post-processing & GI (Forward+-only features guarded against OpenGL3/Compatibility & Mobile)
 	var is_forward_plus: bool = RenderingServer.get_current_rendering_method() == "forward_plus"

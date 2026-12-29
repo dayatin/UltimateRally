@@ -55,3 +55,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `2cafe29` | `6.2.1` | `200 passed, 0 failed` | GLB centered suspension compression/extension + airborne droop (`wt.grounded`) | 0 script errors | None | `PASS` |
 | 2026-12-29 | `0ffe5e8` | `6.2.2` | `201 passed, 0 failed` | Front-axle steer isolation, shadow fade, Quaternius `BackWheels` fix (`50/96` done) | 0 script errors | None | `PASS` |
 | 2026-12-29 | `79086c5` | `6.2.3` | `201 passed, 0 failed` | Tier-scaled `SkidMarksMMI` visibility range + full surface VFX audit | **Stage 6 COMPLETE (`51/96`)** | None | `PASS` |
+| 2026-12-29 | `b7e144f` | `7.1.1` | `201 passed, 0 failed` | Baseline ACES exposure `0.98`, sky IBL `1.10`, ambient `0.92`, grading `1.07/1.09` | Garage/Menu/Stage lighting parity | None | `PASS` |
