@@ -80,3 +80,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `4b53347` | `9.3.2` | `204 passed, 0 failed` | `PbrMaterialFactory.clear_caches()` + `TrackLandmarkLibrary.clear_scene_cache()` on exit | Prevents cross-track RAM retention | 3 ObjectDB exit leaks (`9.3.3`) | `PASS` |
 | 2026-12-29 | `0e7d5a0` | `9.3.3` | `204 passed, 0 failed` | Explicit audio teardown + `0.43 MB` 25 km soak delta verified | **Phase 9.3 COMPLETE (`75/96`)** | Headless `Dummy` audio exit quirk | `PASS` |
 | 2026-12-29 | `977003f` | `9.4.1` | Benchmark + GPU PASS | `tris -70.2%`, `draws -40`, `vram +0.10 MB` vs `1.2.1`, `chunk_p95=18.40 ms` | Full repeatable profile archived | Live Android thermals `UNVERIFIED` | `PASS` |
+| 2026-12-29 | `2a9042f` | `9.4.2` | Docs/analysis (`204/204` unchanged) | Quality-to-resource matrix logged in `PERFORMANCE_BASELINE.md` | Net win across every category | Live Android thermals `UNVERIFIED` | `PASS` |

@@ -80,3 +80,15 @@
 | `draw_calls` | `1367` | `1351` | `-16` |
 | `objects_in_frame` | `1590` | `1574` | `-16` |
 | `texture_mem_mb` / `vram_mb` | `127.60` / `148.77 MB` | `127.60` / `148.77 MB` | `0.00 MB` |
+
+## Subphase 9.4.2 — Visual-Quality-to-Resource Ratio Summary (`1.2.1` → `9.4.1`)
+| Enhancement | Quality Gain | Measured Cost / Saving | Efficiency Verdict |
+| :--- | :--- | :--- | :--- |
+| GLB PBR + ORM/AO upgrade (`3.3.1–3.3.3`) | Packed roughness/AO/normal across all landmarks | **`+0.00 MB`** texture VRAM (shared cache) | **Excellent** |
+| Rock/cliff shadow trim & vis ranges (`4.1.3`) | Same close-range fidelity | **`-1.80M tris/frame (-70.0%)`**, `-16` draws | **Excellent** |
+| 3 City tracks + 13 bespoke GLBs (`5.1–5.4`) | NYC, Desert City, Russian City w/ towers & gates | **`+0.05 MB` texture**, **`+0.10 MB` VRAM** total | **Excellent** |
+| Car contact shadows, clearcoat & LODs (`6.1–6.2`) | Grounded CC0 cars + working Quaternius axles | `0` extra draw calls on hidden rigs (`9.1.1`) | **Excellent** |
+| ACES/IBL/shadow/fog tuning (`4.3`, `7.1–7.2`) | Crisp sky, horizon depth, `200–300 km/h` FOV/blur | Fragment early-out skips 6 taps/px center (`9.2.2`) | **Excellent** |
+| `DEF-MOB-001` fix + `30 Hz` HUD + GC reuse (`8.1`, `9.1`) | Live preset/chunk/LOD scaling + `60/90/120 Hz` | **`-180..360` allocs/s**, `103–134 µs` physics | **Excellent** |
+| Guardrail shadow trim + `950 m` far clip (`9.2.1`, `9.2.3`) | Improved mobile Z-precision | **`-40` total draw calls** (`1,358 -> 1,318`) | **Good** |
+| **Remaining Live Hardware Gap** | Live `iQOO 10R` 120 Hz FPS/thermals/power | **`UNVERIFIED`** (`ADB_NOT_FOUND`) | Pending device |
