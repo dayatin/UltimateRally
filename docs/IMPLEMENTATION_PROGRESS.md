@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `21 / 96` subphases `COMPLETED` (**Phase 3.2 COMPLETE**) | Active: **None (awaiting approval for `3.3.1`)** | Rollback baseline: `fcc7443`
+**Overall Summary:** `22 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `3.3.2`)** | Rollback baseline: `45ed49d`
 
 ---
 
@@ -65,8 +65,8 @@
 ### Phase 3.3: Materials & Textures
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `3.3.1` | Implement consistent PBR materials and realistic lighting response | `NOT STARTED` | |
-| `3.3.2` | Improve albedo, normals, roughness, metallic, AO, resolution, and texture clarity | `NOT STARTED` | |
+| `3.3.1` | Implement consistent PBR materials and realistic lighting response | `COMPLETED` | Added cached `PbrMaterialFactory.upgrade_glb_materials()` wired into `track_landmark_library.gd`: clamps albedo `[0.03, 0.85]`, enables anisotropic mipmap filtering, and binds Poly Haven normal/roughness maps across stone/concrete/snow/wood/glass/steel GLB surfaces. **`196/196 PASS`**. |
+| `3.3.2` | Improve albedo, normals, roughness, metallic, AO, resolution, and texture clarity | `NOT STARTED` | Next subphase |
 | `3.3.3` | Optimize compression, mipmaps, atlases, material reuse; measure memory/rendering savings | `NOT STARTED` | |
 
 ## STAGE 4: Terrain, Roads & Environments

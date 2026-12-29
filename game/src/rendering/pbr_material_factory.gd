@@ -516,3 +516,60 @@ static func create_anodized_metal_material(
 	mat.roughness = 0.28
 	mat.clearcoat_enabled = false
 	return mat
+
+
+static func upgrade_glb_materials(node: Node) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var surf_cnt: int = mi.mesh.get_surface_count()
+		for s_idx: int in range(surf_cnt):
+			var src_mat: Material = mi.get_active_material(s_idx)
+			var std: StandardMaterial3D = src_mat as StandardMaterial3D
+			if std == null or std.albedo_texture != null:
+				continue
+			var cache_key: String = "glb_pbr::%s::%s" % [std.resource_name, std.albedo_color.to_html(false)]
+			if _shared_biome_mats.has(cache_key):
+				mi.set_surface_override_material(s_idx, _shared_biome_mats[cache_key] as StandardMaterial3D)
+				continue
+			var up: StandardMaterial3D = std.duplicate() as StandardMaterial3D
+			up.albedo_color = clamp_pbr_albedo(std.albedo_color)
+			up.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			var lname: String = std.resource_name.to_lower()
+			if lname.contains("glass") or lname.contains("window"):
+				if not up.emission_enabled:
+					up.roughness = minf(up.roughness, 0.16)
+					up.metallic = maxf(up.metallic, 0.55)
+			elif lname.contains("steel") or lname.contains("metal") or lname.contains("hardware") or lname.contains("crossarm"):
+				up.roughness = clampf(up.roughness, 0.32, 0.52)
+				up.metallic = maxf(up.metallic, 0.78)
+			elif lname.contains("snow"):
+				var sn_nrm: Texture2D = _load_pbr_tex("snow", "normal")
+				if sn_nrm != null:
+					up.normal_enabled = true
+					up.normal_texture = sn_nrm
+					up.normal_scale = 0.45
+					up.uv1_triplanar = true
+					up.uv1_scale = Vector3(0.35, 0.35, 0.35)
+				up.roughness = 0.88
+			elif lname.contains("concrete") or lname.contains("stone") or lname.contains("adobe") or lname.contains("rock") or lname.contains("plinth"):
+				var rk_nrm: Texture2D = _load_pbr_tex("gravel", "normal")
+				if rk_nrm != null:
+					up.normal_enabled = true
+					up.normal_texture = rk_nrm
+					up.normal_scale = 0.52
+					up.uv1_triplanar = true
+					up.uv1_scale = Vector3(0.28, 0.28, 0.28)
+				up.roughness = 0.90
+			elif lname.contains("wood") or lname.contains("timber") or lname.contains("falu") or lname.contains("pergola"):
+				var wd_nrm: Texture2D = _load_pbr_tex("mud", "normal")
+				if wd_nrm != null:
+					up.normal_enabled = true
+					up.normal_texture = wd_nrm
+					up.normal_scale = 0.35
+					up.uv1_triplanar = true
+					up.uv1_scale = Vector3(0.45, 0.45, 0.45)
+				up.roughness = 0.84
+			_shared_biome_mats[cache_key] = up
+			mi.set_surface_override_material(s_idx, up)
+	for child: Node in node.get_children():
+		upgrade_glb_materials(child)

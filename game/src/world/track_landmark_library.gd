@@ -195,6 +195,7 @@ static func spawn_landmarks_for_stage(
 			target_pos.y = builder.sample_blended_terrain_height(target_pos, lat_m, s.road_half_width, spline, d_m) - 0.25
 		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
 		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
+		PbrMaterialFactory.upgrade_glb_materials(inst)
 		_apply_visibility_range(inst, vis_range_end)
 		root.add_child(inst)
 	return root
