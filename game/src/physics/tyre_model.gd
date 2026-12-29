@@ -2,7 +2,7 @@ class_name TyreModel
 extends RefCounted
 
 const NOMINAL_WHEEL_LOAD_N: float = 3200.0
-const LOAD_SENSITIVITY: float = 0.08
+const LOAD_SENSITIVITY: float = 0.095
 
 
 static func pacejka_normalized(slip: float, b_stiff: float, c_shape: float, e_curv: float) -> float:
@@ -46,11 +46,14 @@ func solve_wheel_forces(
 		w.surface.grip_multiplier
 	)
 
-	# High-speed wet hydroplaning grip loss (tarmac/gravel/mud standing water above ~18 m/s)
+	# High-speed wet hydroplaning & shallow-water ford grip loss (S2.3.1)
+	var is_shallow_water: bool = (w.surface.surface_type == RallyEnums.SurfaceType.SHALLOW_WATER)
 	var hydro_sens: float = float(params.get("hydroplane_sens", 0.0))
-	if w.surface.wetness > 0.35 and absf(v_long) > 18.0 and hydro_sens > 0.0:
-		var speed_t: float = clampf((absf(v_long) - 18.0) / 28.0, 0.0, 1.0)
-		var wet_t: float = clampf((w.surface.wetness - 0.35) / 0.65, 0.0, 1.0)
+	var eff_wetness: float = 1.0 if is_shallow_water else w.surface.wetness
+	var hydro_onset_mps: float = 10.0 if is_shallow_water else 18.0
+	if eff_wetness > 0.35 and absf(v_long) > hydro_onset_mps and hydro_sens > 0.0:
+		var speed_t: float = clampf((absf(v_long) - hydro_onset_mps) / 24.0, 0.0, 1.0)
+		var wet_t: float = clampf((eff_wetness - 0.35) / 0.65, 0.0, 1.0)
 		var hydro_mult: float = 1.0 - hydro_sens * speed_t * wet_t
 		mu_long = maxf(mu_long * hydro_mult, 0.08)
 		mu_lat = maxf(mu_lat * hydro_mult, 0.08)
@@ -102,25 +105,40 @@ func solve_wheel_forces(
 		float(params["c_shape"]),
 		float(params["e_curv"])
 	)
+	# S2.3.1: Loose-surface rally power-slide plateau — gravel/snow/dirt/sand tyres dig in smoothly at 12-34 deg slip
+	var is_loose_rally: bool = w.surface.surface_type in [
+		RallyEnums.SurfaceType.GRAVEL,
+		RallyEnums.SurfaceType.DIRT,
+		RallyEnums.SurfaceType.SNOW,
+		RallyEnums.SurfaceType.SAND,
+		RallyEnums.SurfaceType.VOLCANIC_ASH,
+	]
+	if is_loose_rally and absf(slip_angle) > 0.20 and absf(slip_angle) < 0.65:
+		var slide_floor: float = peak_fy * 0.84
+		if absf(fy_raw) < slide_floor:
+			fy_raw = -signf(slip_angle) * slide_floor
 
 	# Handbrake rear lateral grip reduction for authentic progressive loose-surface drift initiation
 	if not w.is_front and input.handbrake > 0.15:
 		var hb_blend: float = clampf((input.handbrake - 0.15) / 0.50, 0.0, 1.0)
 		fy_raw *= lerpf(1.0, 0.42, hb_blend)
 
-	# Combined-slip friction ellipse clamping
+	# Combined-slip friction ellipse clamping (loose surfaces allow slight lateral/longitudinal overlap for power-slides)
 	var norm_x: float = fx_raw / maxf(peak_fx, 1.0)
 	var norm_y: float = fy_raw / maxf(peak_fy, 1.0)
+	var ellipse_limit: float = 1.06 if is_loose_rally else 1.0
 	var combined_mag: float = sqrt(norm_x * norm_x + norm_y * norm_y)
 	var fx: float = fx_raw
 	var fy: float = fy_raw
-	if combined_mag > 1.0:
-		fx /= combined_mag
-		fy /= combined_mag
+	if combined_mag > ellipse_limit:
+		var inv_m: float = ellipse_limit / combined_mag
+		fx *= inv_m
+		fy *= inv_m
 
-	# Apply rolling resistance + speed-dependent surface plowing drag (mud/snow/grass verge pull)
+	# Apply rolling resistance + speed-dependent plowing / shallow-water quadratic hydroplaning drag
 	var viscous_c: float = float(params.get("viscous_drag", 0.0))
-	var rolling_res: float = w.normal_load_n * (float(params["rolling_res"]) + viscous_c * absf(v_long))
+	var water_quad_drag: float = (0.00045 * v_long * v_long) if is_shallow_water else 0.0
+	var rolling_res: float = w.normal_load_n * (float(params["rolling_res"]) + viscous_c * absf(v_long) + water_quad_drag)
 	if absf(v_long) > 0.15:
 		fx -= signf(v_long) * rolling_res
 	elif brake_torque > 200.0 and absf(drive_torque) < brake_torque * 0.5:

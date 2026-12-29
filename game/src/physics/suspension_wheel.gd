@@ -82,17 +82,20 @@ func solve_suspension(
 	var k_arb: float = config.anti_roll_front if is_front else config.anti_roll_rear
 
 	var spring_force: float = k_spring * compression_m
-	# Progressive bump-stop when exceeding 85% travel
+	# Progressive bump-stop + extra compression damping when exceeding 85% travel (S2.3.1)
 	var travel_ratio: float = compression_m / maxf(config.suspension_travel_m, 0.05)
+	var bump_stop_damp: float = 0.0
 	if travel_ratio > 0.85:
 		var bump_pen: float = (travel_ratio - 0.85) / 0.15
-		spring_force += k_spring * config.suspension_travel_m * 0.65 * bump_pen * bump_pen
+		spring_force += k_spring * config.suspension_travel_m * 0.72 * bump_pen * bump_pen
+		if compression_vel_mps > 0.0:
+			bump_stop_damp = c_damper * 0.45 * bump_pen * compression_vel_mps
 
 	# Digressive dual-slope rally damper: firm low-speed body control, softer high-speed blow-off for ruts/landings
 	var knee_v: float = 0.35
 	var abs_v: float = absf(compression_vel_mps)
 	var eff_v: float = abs_v if abs_v <= knee_v else (knee_v + (abs_v - knee_v) * 0.38)
-	var damper_force: float = c_damper * eff_v * signf(compression_vel_mps)
+	var damper_force: float = c_damper * eff_v * signf(compression_vel_mps) + bump_stop_damp
 	var arb_force: float = k_arb * (compression_m - opposite_compression_m)
 
 	normal_load_n = clampf(spring_force + damper_force + arb_force, 0.0, config.mass_kg * 45.0)
