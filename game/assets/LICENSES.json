@@ -732,6 +732,123 @@
       "source_url": "https://kenney.nl/assets/car-kit",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
+      "title": "New York City suspension bridge (bridge_nyc_suspension_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_artdeco_tower_01/bldg_nyc_artdeco_tower_01.glb",
+      "title": "New York City Art Deco tower (bldg_nyc_artdeco_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
+      "title": "New York City brownstone block (bldg_nyc_brownstone_block_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
+      "title": "New York City corner plaza (bldg_nyc_corner_plaza_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
+      "title": "New York City glass tower (bldg_nyc_glass_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
+      "title": "Desert City arch gate (bldg_desert_arch_gate_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
+      "title": "Desert City souk arcade (bldg_desert_souk_arcade_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_spire_01/bldg_desert_spire_01.glb",
+      "title": "Desert City spire tower (bldg_desert_spire_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
+      "title": "Desert City windtower (bldg_desert_windtower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_avenue_gate_01/bldg_russian_avenue_gate_01.glb",
+      "title": "Russian City avenue gate (bldg_russian_avenue_gate_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_cathedral_01/bldg_russian_cathedral_01.glb",
+      "title": "Russian City cathedral (bldg_russian_cathedral_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_neoclassical_01/bldg_russian_neoclassical_01.glb",
+      "title": "Russian City neoclassical block (bldg_russian_neoclassical_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_sister_tower_01/bldg_russian_sister_tower_01.glb",
+      "title": "Russian City Seven-Sisters tower (bldg_russian_sister_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }
