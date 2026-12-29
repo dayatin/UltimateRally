@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `11 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.2.3`)** | Rollback baseline: `9144579`
+**Overall Summary:** `12 / 96` subphases `COMPLETED` (**Phase 2.2 COMPLETE**) | Active: **None (awaiting approval for `2.3.1`)** | Rollback baseline: `2fe2eba`
 
 ---
 
@@ -37,7 +37,7 @@
 | :--- | :--- | :--- | :--- |
 | `2.2.1` | Diagnose throttle, torque, gears, drivetrain, drag, speed limits, and acceleration bottlenecks | `COMPLETED` | Real 120 Hz 15 s WOT diagnostic confirmed **4 root causes**: `rally_fwd_junior` hits only **`73 km/h` on SNOW / `102 km/h` on TARMAC** (pegged at 8600 RPM in g1–g2); `rally_dune_raider` (980 Nm) ties `rally_awd_wrc` (700 Nm) at **`162 km/h` on SNOW** due to traction cap. Full data in `docs/ULTIMATERALLY_MASTER_PLAN.md`. |
 | `2.2.2` | Correct throttle response, acceleration, and top speed; verify vehicle-specific performance targets | `COMPLETED` | Fixed all 4 root causes: FWD snow `73->104 km/h`, tarmac `102->144 km/h`; WRC `0–106 in 3 s` (`202` snow / `213` tarmac); Dune Raider `0–111 in 3 s` (`219` snow / `233` tarmac, still pulling in g5). **`196/196 PASS`**. |
-| `2.2.3` | Improve overtaking, AI speeds, passing opportunities, and collision behavior; verify competitive racing | `NOT STARTED` | Next subphase |
+| `2.2.3` | Improve overtaking, AI speeds, passing opportunities, and collision behavior; verify competitive racing | `COMPLETED` | Staggered AI grid (`start_d = 17 + i*10`, `lat_off = ±2.45 m`) and pack torque spread (`[0.86, 0.92, 0.97]`) in `rally_stage.gd`. Verified all AI overtaking/recovery/adaptive tests (`196/196 PASS`). |
 
 ### Phase 2.3: Handling & Motion
 | ID | Description | Status | Notes / Evidence |

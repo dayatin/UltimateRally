@@ -286,10 +286,10 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 	ai_glb_adapters.clear()
 	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
 	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
-	var ai_tq_mults: Array[float] = [0.90, 0.94, 0.98]
+	var ai_tq_mults: Array[float] = [0.86, 0.92, 0.97]
 	for i: int in range(clampi(count, 0, 3)):
-		var start_d: float = 16.0 + float(i) * 9.0
-		var lat_off: float = -2.2 if (i % 2) == 0 else 2.2
+		var start_d: float = 17.0 + float(i) * 10.0
+		var lat_off: float = -2.45 if (i % 2) == 0 else 2.45
 		var s: SplineSample = streamer.spline.sample_at_distance(start_d)
 		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
 		var base_ai_cfg: VehicleConfig = entry["config"] as VehicleConfig
