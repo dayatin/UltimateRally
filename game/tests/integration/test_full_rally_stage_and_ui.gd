@@ -54,6 +54,7 @@ func test_hud_speedometer_rpm_gear_and_shift_light() -> String:
 		and hud.tachometer.tc_active
 		and hud.speed_label.text == "126 km/h"
 		and hud.gear_label.text == "GEAR 4"
+		and hud.tachometer.get_needle_inner_radius() > hud.tachometer.get_digital_hub_radius()
 	)
 	hud.free()
 	if not ok_vals:

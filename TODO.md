@@ -9,7 +9,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S0.1.1`: Implement canonical `VehicleBuildSpec` (`game/src/vehicles/vehicle_build_spec.gd`)
 - [x] `S0.1.2`: Wire `SaveManager` → `StageLaunchConfig` → `rally_stage.gd` for full `VehicleBuildSpec` parity
 - [x] `S0.1.3`: Fix duplicate `(CC0) (CC0 4x4)` labels, dynamic `TrackConfig` track count, and live garage turntable sync
-- [ ] `S0.2.1`: Fix `TachometerDial` z-order/layout so RPM needle never overlaps `KM/H` or gear digits
+- [x] `S0.2.1`: Fix `TachometerDial` z-order/layout so RPM needle never overlaps `KM/H` or gear digits
 - [ ] `S0.2.2`: Replace shared `UR-07` plates with unique per-vehicle plates & distinct AI team liveries
 - [ ] `S0.2.3`: Fix `AiRaceCoordinator` start-grid spacing (`>= 6.5 m` longitudinal, `>= 3.8 m` lateral staggered)
 - [ ] `S0.3.1`: Create `scripts/capture_full_lap_audit.gd` (`0%`–`90%` across all 13 tracks + garage/night)

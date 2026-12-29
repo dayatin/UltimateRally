@@ -41,9 +41,25 @@ func set_values(
 	queue_redraw()
 
 
+func get_digital_hub_radius() -> float:
+	var r: float = minf(size.x, size.y) * 0.46
+	if r <= 1.0:
+		r = minf(custom_minimum_size.x, custom_minimum_size.y) * 0.46
+	return maxf(r - 32.0, 24.0)
+
+
+func get_needle_inner_radius() -> float:
+	var r: float = minf(size.x, size.y) * 0.46
+	if r <= 1.0:
+		r = minf(custom_minimum_size.x, custom_minimum_size.y) * 0.46
+	return maxf(r - 24.0, get_digital_hub_radius() + 4.0)
+
+
 func _draw() -> void:
 	var c: Vector2 = size * 0.5
 	var r: float = minf(size.x, size.y) * 0.46
+	var hub_r: float = get_digital_hub_radius()
+	var needle_r_in: float = get_needle_inner_radius()
 
 	# Dark-glass motorsport dial backing & outer metallic bezel
 	draw_circle(c, r + 6.0, Color(0.04, 0.05, 0.08, 0.86))
@@ -80,25 +96,29 @@ func _draw() -> void:
 		var tick_col: Color = Color(0.95, 0.22, 0.18) if tick >= 7 else Color(0.88, 0.91, 0.96, 0.85)
 		draw_line(p_in, p_out, tick_col, 2.2, true)
 		if font != null and tick % 2 == 0:
-			var np: Vector2 = c + Vector2(cos(ang), sin(ang)) * (r - 30.0)
-			draw_string(font, np + Vector2(-6.0, 4.0), str(tick), HORIZONTAL_ALIGNMENT_CENTER, 12.0, 10, tick_col * Color(1.0, 1.0, 1.0, 0.72))
+			var np: Vector2 = c + Vector2(cos(ang), sin(ang)) * (r - 27.0)
+			draw_string(font, np + Vector2(-6.0, 4.0), str(tick), HORIZONTAL_ALIGNMENT_CENTER, 12.0, 10, tick_col * Color(1.0, 1.0, 1.0, 0.78))
 
-	# Sharp glowing needle with tip halo near redline
+	# Outer-annulus motorsport pointer needle: strictly outside digital hub (zero overlap with KM/H or gear!)
 	var needle_ang: float = a_start + a_span * rpm_t
-	var n_tip: Vector2 = c + Vector2(cos(needle_ang), sin(needle_ang)) * (r - 6.0)
-	var n_tail: Vector2 = c - Vector2(cos(needle_ang), sin(needle_ang)) * 12.0
+	var n_dir: Vector2 = Vector2(cos(needle_ang), sin(needle_ang))
+	var n_tail: Vector2 = c + n_dir * needle_r_in
+	var n_tip: Vector2 = c + n_dir * (r - 3.0)
 	if rpm >= redline_rpm * 0.92:
-		draw_line(n_tail, n_tip, Color(1.0, 0.22, 0.12, 0.35), 7.0, true)
-	draw_line(n_tail, n_tip, Color(1.0, 0.25, 0.15, 0.96), 3.0, true)
-	draw_circle(c, 5.5, Color(0.86, 0.88, 0.92))
+		draw_line(n_tail, n_tip, Color(1.0, 0.22, 0.12, 0.40), 7.0, true)
+	draw_line(n_tail, n_tip, Color(1.0, 0.28, 0.16, 0.98), 3.2, true)
 
-	# Boost sub-arc along bottom-right rim (42 deg -> 98 deg)
+	# Boost sub-arc along bottom-right outer rim (42 deg -> 98 deg)
 	var b_start: float = deg_to_rad(42.0)
 	var b_span: float = deg_to_rad(56.0)
 	var b_t: float = clampf(boost_bar / 1.8, 0.0, 1.0)
-	draw_arc(c, r - 24.0, b_start, b_start + b_span, 16, Color(0.14, 0.18, 0.24, 0.85), 5.0, true)
+	draw_arc(c, r - 22.0, b_start, b_start + b_span, 16, Color(0.14, 0.18, 0.24, 0.85), 4.5, true)
 	if b_t > 0.01:
-		draw_arc(c, r - 24.0, b_start, b_start + b_span * b_t, 16, Color(0.18, 0.90, 1.0, 0.95), 5.0, true)
+		draw_arc(c, r - 22.0, b_start, b_start + b_span * b_t, 16, Color(0.18, 0.90, 1.0, 0.95), 4.5, true)
+
+	# Protected inner digital hub bezel (drawn on top, cleanly isolated from RPM needle)
+	draw_circle(c, hub_r, Color(0.05, 0.06, 0.09, 0.94))
+	draw_arc(c, hub_r, 0.0, TAU, 48, Color(0.24, 0.28, 0.36, 0.65), 1.4, true)
 
 	# Digital readout inside dial
 	if font != null:
