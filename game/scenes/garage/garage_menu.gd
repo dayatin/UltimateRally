@@ -684,6 +684,9 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 			preview_glb_adapter = null
 
 	status_label.text = ""
+	SaveManager.ensure_free_vehicles_unlocked(profile)
+	if selected_vehicle_id in profile.unlocked_vehicles:
+		profile.active_vehicle_id = selected_vehicle_id
 	_sync_ui_from_state(entry, cfg)
 	_refresh_rig_visuals()
 
@@ -713,6 +716,7 @@ func apply_tyre_compound(compound_id: StringName, label_txt: String) -> void:
 
 
 func save_current_setup() -> bool:
+	SaveManager.ensure_free_vehicles_unlocked(profile)
 	profile.vehicle_tunings[String(selected_vehicle_id)] = current_tuning.to_dict()
 	if selected_vehicle_id in profile.unlocked_vehicles:
 		profile.active_vehicle_id = selected_vehicle_id

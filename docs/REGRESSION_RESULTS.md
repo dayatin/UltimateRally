@@ -11,3 +11,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `c716dc4` | `1.2.2` | `194 passed, 0 failed` (unchanged code) | **Mobile presets: `1,358` draw calls / `2.57M` tris / `1.0` scale** (`138.71` / `134.65 MB` VRAM) | `ADB_NOT_FOUND` (live iQOO 10R `UNVERIFIED`) | None introduced (profiling-only; exposed `DEF-MOB-001`) | `PASS` |
 | 2026-12-29 | `3f379cb` | `1.2.3` | `194 passed, 0 failed` (unchanged code) | Ranked 7 bottlenecks (#1 `2.57M` tris, #2 `1,358` draw calls, #3 `DEF-MOB-001`) | Stage 1 COMPLETE | None introduced (analysis-only subphase) | `PASS` |
 | 2026-12-29 | `0a95022` | `2.1.1` | `194 passed, 0 failed` (unchanged code) | Unchanged (`0a95022`) | Confirmed `DEF-GARAGE-001` root cause | None introduced (trace-only subphase) | `PASS` |
+| 2026-12-29 | `70298ea` | `2.1.2` | `195 passed, 0 failed` (+1 regression test) | Unchanged | `DEF-GARAGE-001` fixed (`save_manager.gd`, `garage_menu.gd`) | None | `PASS` |

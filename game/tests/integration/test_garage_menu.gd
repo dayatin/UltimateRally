@@ -56,3 +56,39 @@ func test_garage_menu_3d_turntable_livery_and_tuning_persistence() -> String:
 	if not is_equal_approx(persisted_tuning.lsd_lock_ratio, 0.75) or not is_equal_approx(persisted_tuning.steer_angle_scale, 1.15) or persisted_tuning.tyre_compound != &"tarmac_soft" or persisted_tuning.mudflaps_installed:
 		return "New Garage controls (LSD/steer/tyre/mudflaps) did not persist cleanly"
 	return ""
+
+
+func test_free_glb_vehicle_selection_persists_without_buy_click() -> String:
+	var test_save: String = "user://test_saves/garage_selection_persist.json"
+	for suf: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(test_save + suf):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save + suf))
+
+	var packed: PackedScene = load("res://scenes/garage/garage_menu.tscn") as PackedScene
+	if packed == null:
+		return "Failed to load garage_menu.tscn"
+	var garage: Node3D = packed.instantiate() as Node3D
+	garage.save_path = test_save
+	_tree.root.add_child(garage)
+	await _tree.physics_frame
+
+	var target_id: StringName = &"car_ext_quaternius_sportscar"
+	garage.select_vehicle_preview(target_id)
+	var saved_ok: bool = garage.save_current_setup()
+	garage.queue_free()
+	await _tree.physics_frame
+
+	var loaded: Dictionary = SaveManager.load_profile(test_save)
+	var prof: SaveProfileData = loaded["profile"] as SaveProfileData
+	var ok_id: bool = prof.active_vehicle_id == target_id
+	var ok_unlocked: bool = target_id in prof.unlocked_vehicles
+
+	for suf: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(test_save + suf):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save + suf))
+
+	if not saved_ok or not ok_unlocked or not ok_id:
+		return "Free CC0 vehicle selection did not persist (saved=%s, unlocked=%s, active=%s)" % [
+			str(saved_ok), str(ok_unlocked), String(prof.active_vehicle_id)
+		]
+	return ""
