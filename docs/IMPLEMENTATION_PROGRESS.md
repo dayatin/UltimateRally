@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `42 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS — Phase 5.3 Russian City COMPLETE**) | Active: **None (awaiting approval for `5.4.1` — Career & Track Selection Integration)** | Rollback baseline: `25c9ad3`
+**Overall Summary:** `43 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.4.2` — AI, Checkpoints & Race Completion on City Tracks)** | Rollback baseline: `f74f890`
 
 ---
 
@@ -118,7 +118,7 @@
 ### Phase 5.4: Integration
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `5.4.1` | Integrate all tracks into selection UI; verify launching and loading | `NOT STARTED` | |
+| `5.4.1` | Integrate all tracks into selection UI; verify launching and loading | `COMPLETED` | Added `new_york_city_gp`, `desert_city_mirage`, and `russian_city_winter_gp` to `TrackConfig.get_additional_tracks()` (`13` total events). Updated event-count assertions in `test_career_progression.gd` & `test_full_rally_stage_and_ui.gd`. All 13 tracks instantiate cleanly in `rally_stage.tscn` and `career_menu.tscn`. **`199/199 PASS`**. |
 | `5.4.2` | Integrate AI navigation, checkpoints, spawning, overtaking, race completion | `NOT STARTED` | |
 | `5.4.3` | Optimize large-world asset streaming/loading/unloading; prevent memory spikes and stuttering | `NOT STARTED` | |
 

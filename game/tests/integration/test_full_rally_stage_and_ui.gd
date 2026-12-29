@@ -217,7 +217,7 @@ func test_full_end_to_end_rally_stage_scene_runs_cleanly() -> String:
 		var cm: Control = career_packed.instantiate() as Control
 		_tree.root.add_child(cm)
 		await _tree.physics_frame
-		ok_career = cm.event_buttons.size() == 10
+		ok_career = cm.event_buttons.size() == 13
 		cm.queue_free()
 		await _tree.physics_frame
 
@@ -379,8 +379,8 @@ func test_mobile_lifecycle_pause_and_resume_behavior() -> String:
 
 func test_championship_events_launch_distinct_locked_biomes() -> String:
 	var events: Array[Dictionary] = CareerManager.get_championship_events()
-	if events.size() != 10:
-		return "Expected 10 championship events, got %d" % events.size()
+	if events.size() != 13:
+		return "Expected 13 championship events, got %d" % events.size()
 
 	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
 	for ev: Dictionary in events:
