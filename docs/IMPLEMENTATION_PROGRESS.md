@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `54 / 96` subphases `COMPLETED` (**Stage 7 IN PROGRESS — Phase 7.1 COMPLETE**) | Active: **None (awaiting approval for `7.2.1` — Fog, Haze, Dust & Atmospheric Depth)** | Rollback baseline: `f058caf`
+**Overall Summary:** `55 / 96` subphases `COMPLETED` (**Stage 7 IN PROGRESS**) | Active: **None (awaiting approval for `7.2.2` — Reflections, Motion Effects & Speed Perception)** | Rollback baseline: `2e783fa`
 
 ---
 
@@ -150,7 +150,7 @@
 ### Phase 7.2: Effects & Presets
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `7.2.1` | Improve fog, haze, dust, atmospheric depth | `NOT STARTED` | |
+| `7.2.1` | Improve fog, haze, dust, atmospheric depth | `COMPLETED` | Fixed overly dense `gl_compatibility` fog fallback in `LightingAndQualityManager.configure_environment()` (`0.0012 -> 0.00072`), tuned `fog_density = 0.00068`, `fog_sun_scatter = 0.30`, `fog_aerial_perspective = 0.48`, `fog_sky_affect = 0.10` for crisp city skyline and mountain horizons. **`201/201 PASS`**. |
 | `7.2.2` | Enhance vehicle reflections, motion effects, particles, speed perception | `NOT STARTED` | |
 | `7.2.3` | Implement persistent Low/Medium/High/Ultra platform-specific graphics presets | `NOT STARTED` | |
 

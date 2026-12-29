@@ -149,12 +149,12 @@ static func configure_environment(
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.72, 0.79, 0.88)
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.24
-	env.fog_aerial_perspective = 0.56
-	env.fog_sky_affect = 0.12
+	env.fog_sun_scatter = 0.30
+	env.fog_aerial_perspective = 0.48
+	env.fog_sky_affect = 0.10
 	env.fog_height = -6.0
-	env.fog_height_density = 0.005
-	env.fog_density = 0.00078
+	env.fog_height_density = 0.004
+	env.fog_density = 0.00068
 	var allow_volumetric: bool = profile.volumetric_fog_enabled and RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	env.volumetric_fog_enabled = allow_volumetric
 	if allow_volumetric:
@@ -163,7 +163,7 @@ static func configure_environment(
 		env.volumetric_fog_length = 140.0
 		env.volumetric_fog_ambient_inject = 0.35
 	else:
-		env.fog_density = 0.0012
+		env.fog_density = 0.00072
 
 
 static func configure_sun_light(sun: DirectionalLight3D, profile: GraphicsQualityProfile) -> void:

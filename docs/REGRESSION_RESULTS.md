@@ -58,3 +58,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `b7e144f` | `7.1.1` | `201 passed, 0 failed` | Baseline ACES exposure `0.98`, sky IBL `1.10`, ambient `0.92`, grading `1.07/1.09` | Garage/Menu/Stage lighting parity | None | `PASS` |
 | 2026-12-29 | `7b5392d` | `7.1.2` | `201 passed, 0 failed` | Shadow bias `0.025`, normal_bias `1.05`, fade `0.86`, blur `0.65/0.85/1.15` | Anti-shimmer tuning | None | `PASS` |
 | 2026-12-29 | `f058caf` | `7.1.3` | `201 passed, 0 failed` | Desktop min_scale `0.65` (mobile `0.50`), cooldown `0.85s`, `texture_mipmap_bias` wired | Phase 7.1 COMPLETE | None | `PASS` |
+| 2026-12-29 | `2e783fa` | `7.2.1` | `201 passed, 0 failed` | `gl_compatibility` fog fallback `0.0012 -> 0.00072`, aerial perspective `0.48` | Crisp skyline & mountain depth | None | `PASS` |
