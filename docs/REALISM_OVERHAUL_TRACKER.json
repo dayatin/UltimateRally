@@ -249,10 +249,10 @@
       "phase": "2.1",
       "agent": "shader-compat-architect",
       "title": "Replace segmented curb bricks with continuous spline-extruded cambered road, gutter, bevelled curb & 3-5m sidewalk",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Replaced segmented UrbanCurbs bricks with continuous spline-extruded UrbanSidewalkRibbon (gutter -> bevelled curb with crosswalk curb cuts -> 4.2m paved sidewalk -> buried skirt, 1 draw call, vertex AO) in TrackLandmarkLibrary + test_continuous_spline_extruded_curb_and_sidewalk_ribbon; 217/217 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:56:11Z"
     },
     {
       "id": "S2.1.2",

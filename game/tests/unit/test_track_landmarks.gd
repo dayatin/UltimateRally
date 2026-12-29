@@ -342,3 +342,25 @@ func test_shader_prewarm_and_chunk_multimesh_pool_recycling() -> String:
 	if reuses <= 0:
 		return "Expected TerrainChunkNode MultiMesh pool recycling (mmi_pool_reuses > 0), got %d" % reuses
 	return ""
+
+
+func test_continuous_spline_extruded_curb_and_sidewalk_ribbon() -> String:
+	var tc: TrackConfig = TrackConfig.get_track_by_event_id(&"desert_city_mirage")
+	var spline: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+	spline.configure_closed_loop(tc.world_seed, 1200.0, [BiomeDefinition.create_default(tc.biome)])
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var lm_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, spline, tc.biome, tc.world_seed, 1200.0, 420.0)
+	var old_bricks: Node = lm_root.get_node_or_null("UrbanCurbs")
+	var ribbon: MeshInstance3D = lm_root.get_node_or_null("UrbanSidewalkRibbon") as MeshInstance3D
+	var has_mesh: bool = ribbon != null and ribbon.mesh != null and ribbon.mesh.get_surface_count() > 0
+	var vert_count: int = 0
+	if has_mesh:
+		var arr: Array = ribbon.mesh.surface_get_arrays(0)
+		vert_count = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	holder.queue_free()
+	if old_bricks != null:
+		return "Legacy segmented UrbanCurbs bricks should be replaced by continuous UrbanSidewalkRibbon"
+	if not has_mesh or vert_count < 1000:
+		return "Continuous UrbanSidewalkRibbon missing or degenerate (verts=%d)" % vert_count
+	return ""

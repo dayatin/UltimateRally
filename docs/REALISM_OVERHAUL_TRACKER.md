@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`20 / 56` (35.7%)**  
-**Status Breakdown:** `VERIFIED`: 20 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 36  
-**Active Subphase:** `NONE` | **Next Queued:** `S2.1.1`
+**Verified Progress:** **`21 / 56` (37.5%)**  
+**Status Breakdown:** `VERIFIED`: 21 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 35  
+**Active Subphase:** `NONE` | **Next Queued:** `S2.1.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -10,7 +10,7 @@
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
 | `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 8 | 8 | 100.0% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 6 | 6 | 100.0% |
-| `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 0 | 7 | 0.0% |
+| `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 1 | 7 | 14.3% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 0 | 7 | 0.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 0 | 5 | 0.0% |
@@ -41,7 +41,7 @@
 | `S1.2.2` | `S1` | `1.2` | `shader-compat-architect` | `VERIFIED` | Tune cascaded PCF shadows, bake Blender vertex AO, and add HDRI sky reflection lookup | Tuned cascaded PCF shadows in LightingAndQualityManager + Blender bake_vertex_ao() & export_colors=True in blender_pipeline.py + vertex_color_use_as_albedo & create_hdri_reflection_material() in PbrMaterialFactory + compat_hdri_reflection.gdshader + wet-tarmac Fresnel sky reflection in pbr_terrain.gdshader; OpenGL 3.3 shader compile OK (dc=637), 214/214 PASS, 0 SCRIPT ERROR |
 | `S1.3.1` | `S1` | `1.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Fix modular spline wrap fposmod(s, track_length) in WorldStreamer/TrackLandmarkLibrary across laps | Removed mid-lap index caps & 60m seam gaps across NYC/Desert/Russian in TrackLandmarkLibrary + fposmod wrap on closed-loop landmarks/pedestrians + closed-loop prune guard & get_wrapped_distance_m() in WorldStreamer + test_wrap_safe_urban_population_continuity_across_full_lap; 215/215 PASS, 0 SCRIPT ERROR |
 | `S1.3.2` | `S1` | `1.3` | `shader-compat-architect` | `VERIFIED` | Add boot/load shader pre-warm and MultiMesh/particle pool recycling (chunk_p95<=14ms, mem<=1.0MB) | Boot shader prewarm (PbrMaterialFactory.prewarm_shaders() -> ShadersPrewarmed: 5) + MultiMeshInstance3D pool recycling in TerrainChunkNode/PropScatterData + hoisted row-level biome lookahead in TerrainChunkBuilder; benchmark chunk_gen_p95_ms=8.26ms (<=14ms), soak_25km_mem_delta_mb=0.46MB (<=1.0MB), 216/216 PASS, 0 SCRIPT ERROR |
-| `S2.1.1` | `S2` | `2.1` | `shader-compat-architect` | `TODO` | Replace segmented curb bricks with continuous spline-extruded cambered road, gutter, bevelled curb & 3-5m sidewalk | — |
+| `S2.1.1` | `S2` | `2.1` | `shader-compat-architect` | `VERIFIED` | Replace segmented curb bricks with continuous spline-extruded cambered road, gutter, bevelled curb & 3-5m sidewalk | Replaced segmented UrbanCurbs bricks with continuous spline-extruded UrbanSidewalkRibbon (gutter -> bevelled curb with crosswalk curb cuts -> 4.2m paved sidewalk -> buried skirt, 1 draw call, vertex AO) in TrackLandmarkLibrary + test_continuous_spline_extruded_curb_and_sidewalk_ribbon; 217/217 PASS, 0 SCRIPT ERROR |
 | `S2.1.2` | `S2` | `2.1` | `vehicle-dynamics-engineer` | `TODO` | Replace rideable guardrail boxes with continuous inward-deflecting ribbon colliders + test_guardrail_deflection.gd | — |
 | `S2.2.1` | `S2` | `2.2` | `vehicle-dynamics-engineer` | `TODO` | Fix SurfacePhysicsTable per-wheel surface detection via physics raycast metadata + spline road half-width | — |
 | `S2.2.2` | `S2` | `2.2` | `vehicle-dynamics-engineer` | `TODO` | Gate dust/sand/snow/water/smoke/skids strictly to per-wheel contact tag + test_surface_truth_on_all_tracks.gd | — |

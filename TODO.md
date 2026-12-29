@@ -8,7 +8,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage 1 (`S1.1.1`–`S1.3.2`)** — `gl_compatibility` Render Pipeline, Instancing & Exposure (`6 / 6 VERIFIED`)
 
 ## Next Up (Stage 2 — Spline Road Kit, Colliders, Surface Truth & Vehicle Physics)
-- [ ] `S2.1.1`: Continuous spline-extruded road cross-sections (cambered road → gutter → bevelled curb → `3–5 m` paved sidewalk)
+- [x] `S2.1.1`: Continuous spline-extruded road cross-sections (cambered road → gutter → bevelled curb → `3–5 m` paved sidewalk)
 - [ ] `S2.1.2`: Replace rideable guardrail boxes with continuous inward-deflecting ribbon colliders (`height 1.1–1.4 m`, `friction 0.08`) + `test_guardrail_deflection.gd`
 - [ ] `S2.2.1`: Fix `SurfacePhysicsTable` per-wheel surface detection via physics raycast metadata + exact spline road half-width
 - [ ] `S2.2.2`: Gate dust/sand/snow/water/smoke/skids strictly to per-wheel contact tag + `test_surface_truth_on_all_tracks.gd`

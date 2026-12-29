@@ -721,23 +721,8 @@ static func _spawn_urban_avenue_details(
 		d_line += 10.0
 	_add_multimesh(parent, "UrbanLaneMarkings", dash_mesh, dash_mat, dash_xfs, minf(vis_range_end, 260.0), false)
 
-	# 2. Raised concrete curb blocks along both sides of the avenue (single MultiMesh)
-	var curb_mesh: BoxMesh = BoxMesh.new()
-	curb_mesh.size = Vector3(0.48, 0.28, 11.5)
-	var curb_mat: StandardMaterial3D = StandardMaterial3D.new()
-	curb_mat.albedo_color = Color(0.62, 0.62, 0.60) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.76, 0.68, 0.56) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.70, 0.72, 0.76))
-	curb_mat.roughness = 0.88
-	var curb_xfs: Array[Transform3D] = []
-	var d_curb: float = 6.0
-	while d_curb < max_d:
-		var sc: SplineSample = spline.sample_at_distance(d_curb)
-		var fwdc: Vector3 = Vector3(sc.forward.x, 0.0, sc.forward.z).normalized()
-		var rightc: Vector3 = fwdc.cross(Vector3.UP).normalized()
-		var bc: Basis = Basis.looking_at(fwdc, Vector3.UP)
-		curb_xfs.append(Transform3D(bc, sc.position - rightc * (half_w + 0.55) + Vector3(0.0, 0.10, 0.0)))
-		curb_xfs.append(Transform3D(bc, sc.position + rightc * (half_w + 0.55) + Vector3(0.0, 0.10, 0.0)))
-		d_curb += 12.0
-	_add_multimesh(parent, "UrbanCurbs", curb_mesh, curb_mat, curb_xfs, minf(vis_range_end, 260.0), false)
+	# 2. Continuous spline-extruded gutter -> bevelled curb (with crosswalk curb cuts) -> 4.2m paved sidewalk (S2.1.1)
+	_build_continuous_curb_and_sidewalk_ribbon(parent, spline, biome, max_d, half_w)
 
 	# 3. Crisp zebra crosswalk stripes at regular urban avenue intersections (single MultiMesh)
 	var xwalk_mesh: BoxMesh = BoxMesh.new()
@@ -801,6 +786,104 @@ static func _spawn_urban_avenue_details(
 	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, true)
 
 
+## Builds a continuous spline-extruded road edge cross-section (gutter -> bevelled curb with
+## crosswalk curb cuts -> 4.2m paved concrete/stone sidewalk -> buried skirt) in 1 draw call (S2.1.1).
+static func _build_continuous_curb_and_sidewalk_ribbon(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	max_d: float,
+	half_w: float
+) -> void:
+	var step_m: float = 6.0
+	var num_steps: int = maxi(int(round(max_d / step_m)), 16)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# 5-point profile: [lat_offset_from_half_w, y_when_full_curb, y_when_curb_cut, vertex_ao, u_coord]
+	var prof_lat: Array[float] = [0.02, 0.28, 0.42, 4.62, 4.86]
+	var prof_y_full: Array[float] = [-0.02, 0.00, 0.18, 0.21, -0.22]
+	var prof_y_cut: Array[float] = [-0.02, 0.00, 0.03, 0.16, -0.22]
+	var prof_ao: Array[float] = [0.62, 0.68, 0.94, 0.96, 0.65]
+	var prof_u: Array[float] = [0.0, 0.06, 0.10, 0.95, 1.0]
+	var p_cnt: int = prof_lat.size()
+
+	for side: float in [-1.0, 1.0]:
+		var rings: Array[Array] = []
+		var ring_v: Array[float] = []
+		for i: int in range(num_steps + 1):
+			var d: float = (float(i) / float(num_steps)) * max_d
+			var sample_d: float = fposmod(d, max_d) if spline.closed_loop else minf(d, max_d)
+			var s: SplineSample = spline.sample_at_distance(sample_d)
+			var fwd: Vector3 = Vector3(s.forward.x, 0.0, s.forward.z)
+			fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
+			var right: Vector3 = fwd.cross(Vector3.UP).normalized()
+			# Smooth curb cut within +-5.0m of every 140m crosswalk intersection (d = 34 + 140*k)
+			var xw_phase: float = absf(fposmod(d - 34.0 + 70.0, 140.0) - 70.0)
+			var cut_t: float = 1.0 - smoothstep(2.2, 5.2, xw_phase)
+			var ring: Array[Vector3] = []
+			for p: int in range(p_cnt):
+				var y_h: float = lerpf(prof_y_full[p], prof_y_cut[p], cut_t)
+				var pt: Vector3 = s.position + right * (side * (half_w + prof_lat[p])) + Vector3(0.0, y_h, 0.0)
+				ring.append(pt)
+			rings.append(ring)
+			ring_v.append(d * 0.22)
+
+		for i: int in range(num_steps):
+			var r0: Array = rings[i]
+			var r1: Array = rings[i + 1]
+			var v0: float = ring_v[i]
+			var v1: float = ring_v[i + 1]
+			for p: int in range(p_cnt - 1):
+				var p00: Vector3 = r0[p] as Vector3
+				var p01: Vector3 = r0[p + 1] as Vector3
+				var p10: Vector3 = r1[p] as Vector3
+				var p11: Vector3 = r1[p + 1] as Vector3
+				var c0: Color = Color(prof_ao[p], prof_ao[p], prof_ao[p], 1.0)
+				var c1: Color = Color(prof_ao[p + 1], prof_ao[p + 1], prof_ao[p + 1], 1.0)
+				var uv00: Vector2 = Vector2(prof_u[p], v0)
+				var uv01: Vector2 = Vector2(prof_u[p + 1], v0)
+				var uv10: Vector2 = Vector2(prof_u[p], v1)
+				var uv11: Vector2 = Vector2(prof_u[p + 1], v1)
+				if side > 0.0:
+					st.set_color(c0); st.set_uv(uv00); st.add_vertex(p00)
+					st.set_color(c0); st.set_uv(uv10); st.add_vertex(p10)
+					st.set_color(c1); st.set_uv(uv11); st.add_vertex(p11)
+					st.set_color(c0); st.set_uv(uv00); st.add_vertex(p00)
+					st.set_color(c1); st.set_uv(uv11); st.add_vertex(p11)
+					st.set_color(c1); st.set_uv(uv01); st.add_vertex(p01)
+				else:
+					st.set_color(c0); st.set_uv(uv00); st.add_vertex(p00)
+					st.set_color(c1); st.set_uv(uv11); st.add_vertex(p11)
+					st.set_color(c0); st.set_uv(uv10); st.add_vertex(p10)
+					st.set_color(c0); st.set_uv(uv00); st.add_vertex(p00)
+					st.set_color(c1); st.set_uv(uv01); st.add_vertex(p01)
+					st.set_color(c1); st.set_uv(uv11); st.add_vertex(p11)
+
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = (
+		Color(0.56, 0.57, 0.58) if biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		else (Color(0.72, 0.65, 0.54) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.62, 0.65, 0.70))
+	)
+	mat.albedo_texture = PbrMaterialFactory.get_urban_facade_atlas()
+	mat.uv1_scale = Vector3(0.48, 0.48, 1.0)
+	mat.uv1_offset = Vector3(0.50, 0.50, 0.0)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.86
+	mat.metallic = 0.04
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "UrbanSidewalkRibbon"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 0.0
+	mi.set_meta("full_loop_mesh", true)
+	parent.add_child(mi)
+
+
 ## Cycles urban traffic signal lens emissions smoothly (green -> amber -> red) for living city avenues.
 static func update_urban_animations(landmark_root: Node3D, time_s: float) -> int:
 	if landmark_root == null:
@@ -845,7 +928,7 @@ static func update_spatial_streaming(landmark_root: Node3D, focus_pos: Vector3, 
 	var r_sq: float = active_radius_m * active_radius_m
 	var active_count: int = 0
 	for ch: Node in landmark_root.get_children():
-		if ch is MultiMeshInstance3D:
+		if ch is MultiMeshInstance3D or ch.get_meta("full_loop_mesh", false):
 			active_count += 1
 			continue
 		var n3: Node3D = ch as Node3D
