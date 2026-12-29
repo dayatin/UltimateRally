@@ -137,7 +137,7 @@ func _ready() -> void:
 	TrackLandmarkLibrary.update_spatial_streaming(landmark_root, spawn_s.position, 640.0)
 	var active_vid: StringName = loaded_prof.active_vehicle_id
 	var player_spec: VehicleBuildSpec = StageLaunchConfig.player_build_spec
-	if player_spec == null or player_spec.vehicle_id != active_vid:
+	if player_spec == null:
 		player_spec = loaded_prof.get_build_spec(active_vid)
 	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(player_spec.vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
