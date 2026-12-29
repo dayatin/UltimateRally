@@ -72,6 +72,11 @@ static func get_available_asset_count() -> int:
 	return count
 
 
+## Releases cached PackedScenes when switching tracks so unused city GLB libraries don't accumulate in RAM.
+static func clear_scene_cache() -> void:
+	_scene_cache.clear()
+
+
 ## Builds a deterministic, biome-exclusive composition plan for a stage (shared start/finish
 ## precinct + non-periodic landmark bridges, tunnels, buildings, and utility lines).
 static func build_stage_landmark_plan(
@@ -311,7 +316,12 @@ static func spawn_landmarks_for_stage(
 		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
 		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
 		PbrMaterialFactory.upgrade_glb_materials(inst)
-		_apply_visibility_range(inst, vis_range_end)
+		var asset_vis_end: float = vis_range_end
+		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary"):
+			asset_vis_end = minf(vis_range_end, 220.0)
+		elif aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_") or aid.begins_with("bridge_nyc_"):
+			asset_vis_end = maxf(vis_range_end, 520.0)
+		_apply_visibility_range(inst, asset_vis_end)
 		root.add_child(inst)
 	return root
 
