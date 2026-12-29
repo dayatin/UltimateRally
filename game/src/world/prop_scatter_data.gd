@@ -68,7 +68,9 @@ func build_multimesh_instances(profile: BiomeVisualProfile) -> Array[MultiMeshIn
 
 	if not guardrail_transforms.is_empty():
 		var guard_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_guardrail_mesh(profile)
-		nodes.append(_make_mmi("GuardrailsMMI", guard_mesh, guardrail_transforms, 180.0, 16.0))
+		var guard_mmi: MultiMeshInstance3D = _make_mmi("GuardrailsMMI", guard_mesh, guardrail_transforms, 180.0, 16.0)
+		guard_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(guard_mmi)
 
 	if not bollard_transforms.is_empty():
 		var bollard_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_bollard_mesh()
