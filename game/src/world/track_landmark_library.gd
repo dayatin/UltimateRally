@@ -45,6 +45,13 @@ const ASSET_PATHS: Dictionary = {
 	"util_street_lamp_01": "res://assets/models/utilities/util_street_lamp_01/util_street_lamp_01.glb",
 	"util_catenary_cable_01": "res://assets/models/utilities/util_catenary_cable_01/util_catenary_cable_01.glb",
 	"util_sign_gantry_01": "res://assets/models/utilities/util_sign_gantry_01/util_sign_gantry_01.glb",
+	# Urban Trees & Street Furniture (6)
+	"prop_tree_nyc_maple_01": "res://assets/models/urban_props/prop_tree_nyc_maple_01/prop_tree_nyc_maple_01.glb",
+	"prop_tree_desert_palm_01": "res://assets/models/urban_props/prop_tree_desert_palm_01/prop_tree_desert_palm_01.glb",
+	"prop_tree_russian_birch_01": "res://assets/models/urban_props/prop_tree_russian_birch_01/prop_tree_russian_birch_01.glb",
+	"prop_urban_traffic_light_01": "res://assets/models/urban_props/prop_urban_traffic_light_01/prop_urban_traffic_light_01.glb",
+	"prop_urban_bench_01": "res://assets/models/urban_props/prop_urban_bench_01/prop_urban_bench_01.glb",
+	"prop_urban_race_arch_01": "res://assets/models/urban_props/prop_urban_race_arch_01/prop_urban_race_arch_01.glb",
 }
 
 static var _scene_cache: Dictionary = {} # String -> PackedScene
@@ -93,11 +100,17 @@ static func build_stage_landmark_plan(
 		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
 	)
 	var lamp_lat: float = 9.6 if is_city else 7.6
-	var sf_off: float = 5.0 if is_city else 0.0
-	plan.append({"id": "util_sign_gantry_01", "dist_m": 2.0, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
-	plan.append({"id": "bldg_timing_tower_01", "dist_m": 6.0, "lat_m": 13.5 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
-	plan.append({"id": "bldg_service_garage_01", "dist_m": 22.0, "lat_m": 15.0 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
-	plan.append({"id": "bldg_grandstand_01", "dist_m": 14.0, "lat_m": -(14.8 + sf_off), "yaw_off": PI * 0.5, "y_off": -0.15})
+	if is_city:
+		# Modern wide-span urban Grand Prix Start/Finish arch (NO rural rally garage/grandstand inside cities!)
+		plan.append({"id": "prop_urban_race_arch_01", "dist_m": 4.0, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
+		plan.append({"id": "prop_urban_traffic_light_01", "dist_m": 32.0, "lat_m": lamp_lat + 0.5, "yaw_off": PI, "y_off": -0.02})
+		plan.append({"id": "prop_urban_bench_01", "dist_m": 18.0, "lat_m": -(lamp_lat + 1.4), "yaw_off": PI * 0.5, "y_off": -0.02})
+		plan.append({"id": "prop_urban_bench_01", "dist_m": 18.0, "lat_m": lamp_lat + 1.4, "yaw_off": -PI * 0.5, "y_off": -0.02})
+	else:
+		plan.append({"id": "util_sign_gantry_01", "dist_m": 2.0, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
+		plan.append({"id": "bldg_timing_tower_01", "dist_m": 6.0, "lat_m": 13.5, "yaw_off": -PI * 0.5, "y_off": -0.15})
+		plan.append({"id": "bldg_service_garage_01", "dist_m": 22.0, "lat_m": 15.0, "yaw_off": -PI * 0.5, "y_off": -0.15})
+		plan.append({"id": "bldg_grandstand_01", "dist_m": 14.0, "lat_m": -14.8, "yaw_off": PI * 0.5, "y_off": -0.15})
 	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": lamp_lat, "yaw_off": -PI * 0.5, "y_off": -0.05})
 	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": -lamp_lat, "yaw_off": PI * 0.5, "y_off": -0.05})
 
@@ -141,10 +154,16 @@ static func build_stage_landmark_plan(
 				var s_right: String = nyc_skyline[(ch >> 13) % nyc_skyline.size()]
 				plan.append({"id": s_left, "dist_m": city_d + 22.0, "lat_m": -(84.0 + float((ch >> 6) % 12)), "yaw_off": 0.0, "y_off": -0.35})
 				plan.append({"id": s_right, "dist_m": city_d + 22.0, "lat_m": 84.0 + float((ch >> 10) % 12), "yaw_off": PI, "y_off": -0.35})
-			# Symmetric Manhattan street lamps along both sidewalks
+			# Symmetric Manhattan street lamps, bespoke maple trees, traffic lights & benches
 			if b_idx < 28 and (b_idx % 2 == 0):
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": -9.8, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.8, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			if b_idx < 44:
+				plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": -11.4, "yaw_off": float(ch % 6), "y_off": -0.02})
+				plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": 11.4, "yaw_off": float((ch >> 3) % 6), "y_off": -0.02})
+			if b_idx < 24 and (b_idx % 3 == 1):
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": city_d + 8.0, "lat_m": 10.2, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_bench_01", "dist_m": city_d + 6.0, "lat_m": -11.2, "yaw_off": PI * 0.5, "y_off": -0.02})
 			city_d += 40.0 + float((ch >> 16) % 12)
 			b_idx += 1
 		return plan
@@ -185,6 +204,12 @@ static func build_stage_landmark_plan(
 			if dc_idx < 24 and (dc_idx % 2 == 0):
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": -9.4, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			if dc_idx < 44:
+				plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": -11.2, "yaw_off": float(dh % 6), "y_off": -0.02})
+				plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": 11.2, "yaw_off": float((dh >> 3) % 6), "y_off": -0.02})
+			if dc_idx < 20 and (dc_idx % 3 == 1):
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": dc_d + 8.0, "lat_m": 9.8, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_bench_01", "dist_m": dc_d + 6.0, "lat_m": -10.8, "yaw_off": PI * 0.5, "y_off": -0.02})
 			dc_d += 46.0 + float((dh >> 16) % 14)
 			dc_idx += 1
 		return plan
@@ -223,6 +248,12 @@ static func build_stage_landmark_plan(
 			if ru_idx < 24 and (ru_idx % 2 == 0):
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			if ru_idx < 44:
+				plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": -11.4, "yaw_off": float(rh % 6), "y_off": -0.02})
+				plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": 11.4, "yaw_off": float((rh >> 3) % 6), "y_off": -0.02})
+			if ru_idx < 20 and (ru_idx % 3 == 1):
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": ru_d + 8.0, "lat_m": 10.0, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_bench_01", "dist_m": ru_d + 6.0, "lat_m": -11.0, "yaw_off": PI * 0.5, "y_off": -0.02})
 			ru_d += 44.0 + float((rh >> 16) % 14)
 			ru_idx += 1
 		return plan
@@ -360,9 +391,13 @@ static func spawn_landmarks_for_stage(
 		# Attach subterranean foundation plinth & solid StaticBody3D collider on urban buildings
 		if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
 			_attach_foundation_and_collider(inst, aid)
+		elif aid == "prop_urban_race_arch_01" or aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
+			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
-		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary"):
-			asset_vis_end = minf(vis_range_end, 260.0)
+		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary") or aid.begins_with("prop_urban_bench"):
+			asset_vis_end = minf(vis_range_end, 240.0)
+		elif aid.begins_with("prop_tree_") or aid.begins_with("prop_urban_traffic_light"):
+			asset_vis_end = minf(vis_range_end, 340.0)
 		elif aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_") or aid.begins_with("bridge_nyc_"):
 			asset_vis_end = maxf(vis_range_end, 680.0)
 		_apply_visibility_range(inst, asset_vis_end)
@@ -426,6 +461,19 @@ static func _attach_foundation_and_collider(inst: Node3D, aid: String) -> void:
 	inst.add_child(body)
 
 
+static func _attach_span_pier_colliders(inst: Node3D, pier_offset_x: float) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "PierColliders"
+	for side_x: float in [-pier_offset_x, pier_offset_x]:
+		var col: CollisionShape3D = CollisionShape3D.new()
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = Vector3(2.2, 10.0, 2.8)
+		col.shape = shape
+		col.position = Vector3(side_x, 5.0, 0.0)
+		body.add_child(col)
+	inst.add_child(body)
+
+
 static func _spawn_urban_avenue_details(
 	parent: Node3D,
 	spline: RoadSplineGenerator,
@@ -477,41 +525,25 @@ static func _spawn_urban_avenue_details(
 		d_curb += 12.0
 	_add_multimesh(parent, "UrbanCurbs", curb_mesh, curb_mat, curb_xfs, minf(vis_range_end, 260.0), false)
 
-	# 3. Regional urban avenue trees (ZERO conifer pines!):
-	#    NYC = lush green plane/maple canopy | Desert = slender date palms | Russian = silver birch
-	var trunk_mesh: CylinderMesh = CylinderMesh.new()
-	trunk_mesh.top_radius = 0.14 if biome != RallyEnums.BiomeType.DESERT_CITY else 0.16
-	trunk_mesh.bottom_radius = 0.22 if biome != RallyEnums.BiomeType.DESERT_CITY else 0.28
-	trunk_mesh.height = 4.2 if biome != RallyEnums.BiomeType.DESERT_CITY else 7.2
-	trunk_mesh.radial_segments = 6
-	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.28, 0.20, 0.14) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.46, 0.34, 0.22) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.84, 0.83, 0.80))
-	trunk_mat.roughness = 0.90
-
-	var crown_mesh: SphereMesh = SphereMesh.new()
-	crown_mesh.radius = 2.4 if biome != RallyEnums.BiomeType.DESERT_CITY else 2.6
-	crown_mesh.height = 3.8 if biome != RallyEnums.BiomeType.DESERT_CITY else 1.5
-	crown_mesh.radial_segments = 8
-	crown_mesh.rings = 5
-	var crown_mat: StandardMaterial3D = StandardMaterial3D.new()
-	crown_mat.albedo_color = Color(0.18, 0.36, 0.15) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.26, 0.42, 0.16) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.68, 0.74, 0.76))
-	crown_mat.roughness = 0.85
-
-	var trunk_xfs: Array[Transform3D] = []
-	var crown_xfs: Array[Transform3D] = []
-	var tree_h: float = trunk_mesh.height
-	var d_tree: float = 40.0
-	while d_tree < max_d:
-		var st: SplineSample = spline.sample_at_distance(d_tree)
-		var fwdt: Vector3 = Vector3(st.forward.x, 0.0, st.forward.z).normalized()
-		var rightt: Vector3 = fwdt.cross(Vector3.UP).normalized()
-		for side: float in [-1.0, 1.0]:
-			var base_p: Vector3 = st.position + rightt * (side * (half_w + 2.8)) + Vector3(0.0, 0.04, 0.0)
-			trunk_xfs.append(Transform3D(Basis.IDENTITY, base_p + Vector3(0.0, tree_h * 0.5, 0.0)))
-			crown_xfs.append(Transform3D(Basis.IDENTITY, base_p + Vector3(0.0, tree_h + 0.6, 0.0)))
-		d_tree += 32.0
-	_add_multimesh(parent, "UrbanTreeTrunks", trunk_mesh, trunk_mat, trunk_xfs, minf(vis_range_end, 300.0), false)
-	_add_multimesh(parent, "UrbanTreeCrowns", crown_mesh, crown_mat, crown_xfs, minf(vis_range_end, 300.0), true)
+	# 3. Crisp zebra crosswalk stripes at regular urban avenue intersections (single MultiMesh)
+	var xwalk_mesh: BoxMesh = BoxMesh.new()
+	xwalk_mesh.size = Vector3(0.55, 0.04, 3.4)
+	var xwalk_mat: StandardMaterial3D = StandardMaterial3D.new()
+	xwalk_mat.albedo_color = Color(0.92, 0.92, 0.90)
+	xwalk_mat.roughness = 0.65
+	var xwalk_xfs: Array[Transform3D] = []
+	var d_xw: float = 34.0
+	while d_xw < max_d:
+		var sxw: SplineSample = spline.sample_at_distance(d_xw)
+		var fwdx: Vector3 = Vector3(sxw.forward.x, 0.0, sxw.forward.z).normalized()
+		var rightx: Vector3 = fwdx.cross(Vector3.UP).normalized()
+		var bx: Basis = Basis.looking_at(fwdx, Vector3.UP)
+		var stripe_lat: float = -(half_w - 1.2)
+		while stripe_lat <= (half_w - 1.2):
+			xwalk_xfs.append(Transform3D(bx, sxw.position + rightx * stripe_lat + Vector3(0.0, 0.03, 0.0)))
+			stripe_lat += 1.45
+		d_xw += 140.0
+	_add_multimesh(parent, "UrbanCrosswalks", xwalk_mesh, xwalk_mat, xwalk_xfs, 0.0, false)
 
 
 static func _add_multimesh(

@@ -28,3 +28,17 @@
 - **10 Mandatory Realism Techniques (`R02`–`R09`):** Photogrammetry, high-poly vehicles, ridged noise & erosion, HDRI lighting, shadow maps, edge wear/dirt/rust, volumetric smoke, skid decals, instanced particles, and motion blur/filmic grading.
 - **Championship UI Redesign (`R12.1`):** Owned by `AGENT 13` using real captured track preview images (never generic placeholders).
 - **Visual Comparison Gate:** `AGENT 11` + `AGENT 15` must visually verify actual rendered screenshots for every track and visual overhaul subphase.
+
+## Urban Reconstruction 10-Agent Alignment (`S11.2`)
+| Urban Role | Mapped Core Agent(s) | Scope |
+| :--- | :--- | :--- |
+| **Architecture Agent** | `AGENT 02` | Modular boundaries, ADRs, cross-platform contracts |
+| **Blender Agent** | `AGENT 06` / `AGENT 07` | Blender 3.4.1 modeling, urban architecture, regional trees & street furniture GLBs |
+| **Procedural Cities Agent** | `AGENT 06` | Flat urban corridors, districts, cross-streets, instanced population |
+| **Racing Agent** | `AGENT 03` / `AGENT 08` / `AGENT 14` | 3-lap urban circuits, checkpoints, AI navigation, spatial urban audio |
+| **Physics Agent** | `AGENT 04` | Footprint seating, solid building/pier colliders, impact & overlap verification |
+| **Rendering Agent** | `AGENT 05` | Daylight calibration, zero-aliasing urban PBR, shadows, reflections, grading |
+| **Performance Agent** | `AGENT 10` | Spatial landmark streaming, LOD, MultiMesh instancing, GPU/CPU/RAM benchmarks |
+| **QA Agent** | `AGENT 11` / `AGENT 15` | Automated tests, multi-point screenshots, gameplay captures, acceptance review |
+| **Security/Integration Agent** | `AGENT 12` | Asset licenses, security audits, `.agents/` framework validation |
+| **Tracking/Release Agent** | `AGENT 01` / `AGENT 09` | 159-subphase `IMPLEMENTATION_TRACKER.json`/`.md`, rollback checkpoints, builds |

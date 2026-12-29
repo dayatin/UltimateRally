@@ -849,6 +849,60 @@
       "source_url": "tools/blender/build_russian_city_architecture.py",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_tree_nyc_maple_01/prop_tree_nyc_maple_01.glb",
+      "title": "New York City maple street tree (prop_tree_nyc_maple_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_tree_desert_palm_01/prop_tree_desert_palm_01.glb",
+      "title": "Desert City oasis date palm (prop_tree_desert_palm_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_tree_russian_birch_01/prop_tree_russian_birch_01.glb",
+      "title": "Russian City winter silver birch (prop_tree_russian_birch_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_urban_traffic_light_01/prop_urban_traffic_light_01.glb",
+      "title": "Urban cantilevered traffic light (prop_urban_traffic_light_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_urban_bench_01/prop_urban_bench_01.glb",
+      "title": "Urban cast-iron bench and litter bin (prop_urban_bench_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/urban_props/prop_urban_race_arch_01/prop_urban_race_arch_01.glb",
+      "title": "Urban Grand Prix start/finish arch (prop_urban_race_arch_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_urban_props.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }

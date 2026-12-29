@@ -7,7 +7,7 @@ func _get_tree() -> SceneTree:
 
 func test_all_18_bespoke_glb_landmarks_load_cleanly() -> String:
 	var loaded: int = TrackLandmarkLibrary.get_available_asset_count()
-	if loaded != TrackLandmarkLibrary.ASSET_PATHS.size() or loaded < 31:
+	if loaded != TrackLandmarkLibrary.ASSET_PATHS.size() or loaded < 37:
 		return "Expected all %d bespoke Blender GLBs to load, got %d" % [TrackLandmarkLibrary.ASSET_PATHS.size(), loaded]
 	return ""
 
@@ -99,4 +99,52 @@ func test_glb_vehicle_adapter_handles_missing_path_safely() -> String:
 	adapter.queue_free()
 	if ok or bound != 0:
 		return "Expected GlbVehicleAdapter to return false cleanly for missing GLB"
+	return ""
+
+
+func test_urban_cities_zero_rural_scatter_3_laps_and_solid_colliders() -> String:
+	var city_events: Array[StringName] = [&"new_york_city_gp", &"desert_city_mirage", &"russian_city_winter_gp"]
+	for eid: StringName in city_events:
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(eid)
+		if tc == null or tc.default_laps < 3:
+			return "Expected urban track %s to default to >= 3 laps" % String(eid)
+		var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc.biome, tc.world_seed, tc.length_m)
+		var has_urban_arch: bool = false
+		var has_tree: bool = false
+		var has_signal: bool = false
+		for e: Dictionary in plan:
+			var aid: String = str(e["id"])
+			if aid == "bldg_service_garage_01" or aid == "bldg_grandstand_01":
+				return "Rural start/finish building %s leaked into %s" % [aid, String(eid)]
+			if aid == "prop_urban_race_arch_01":
+				has_urban_arch = true
+			if aid.begins_with("prop_tree_"):
+				has_tree = true
+			if aid == "prop_urban_traffic_light_01":
+				has_signal = true
+		if not (has_urban_arch and has_tree and has_signal):
+			return "Urban track %s missing urban arch/tree/signal (%s/%s/%s)" % [String(eid), str(has_urban_arch), str(has_tree), str(has_signal)]
+
+		var spline: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+		spline.configure_closed_loop(true, 1200.0)
+		var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(tc.world_seed)
+		var chunk: TerrainChunkData = builder.build_chunk(0, spline)
+		var scatter: PropScatterData = PropScatterGenerator.generate_for_chunk(chunk, spline, tc.world_seed)
+		if not scatter.tree_transforms.is_empty() or not scatter.rock_transforms.is_empty() or not scatter.cliff_transforms.is_empty() or not scatter.debris_transforms.is_empty() or not scatter.bollard_transforms.is_empty():
+			return "Rural scatter leaked into urban biome %s" % String(eid)
+
+		var holder: Node3D = Node3D.new()
+		_get_tree().root.add_child(holder)
+		var lm_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, spline, tc.biome, tc.world_seed, 1200.0, 420.0)
+		var bldg_colliders: int = 0
+		var pier_colliders: int = 0
+		for ch: Node in lm_root.get_children():
+			if ch.get_node_or_null("SolidCollider") != null:
+				bldg_colliders += 1
+			if ch.get_node_or_null("PierColliders") != null:
+				pier_colliders += 1
+		var has_xwalk: bool = lm_root.get_node_or_null("UrbanCrosswalks") != null
+		holder.queue_free()
+		if bldg_colliders < 10 or pier_colliders < 1 or not has_xwalk:
+			return "Urban track %s missing colliders or crosswalks (bldg=%d, pier=%d, xwalk=%s)" % [String(eid), bldg_colliders, pier_colliders, str(has_xwalk)]
 	return ""
