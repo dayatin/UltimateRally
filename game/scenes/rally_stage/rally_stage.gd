@@ -264,17 +264,17 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 		weather_ctrl.biome_fog_blend = 0.55
 		match b_type:
 			RallyEnums.BiomeType.NORDIC_SNOW:
-				weather_ctrl.biome_exposure_bias = -0.08
+				weather_ctrl.biome_exposure_bias = -0.12
 			RallyEnums.BiomeType.FOREST_GRAVEL:
 				weather_ctrl.biome_exposure_bias = -0.03
 			RallyEnums.BiomeType.ALPINE_PASS:
-				weather_ctrl.biome_exposure_bias = 0.03
+				weather_ctrl.biome_exposure_bias = 0.02
 			RallyEnums.BiomeType.NEW_YORK_CITY:
-				weather_ctrl.biome_exposure_bias = 0.01
+				weather_ctrl.biome_exposure_bias = 0.00
 			RallyEnums.BiomeType.DESERT_CITY:
 				weather_ctrl.biome_exposure_bias = -0.14
 			RallyEnums.BiomeType.RUSSIAN_CITY:
-				weather_ctrl.biome_exposure_bias = -0.08
+				weather_ctrl.biome_exposure_bias = -0.14
 			_:
 				weather_ctrl.biome_exposure_bias = 0.0
 	if world_env != null and world_env.environment != null:
@@ -294,8 +294,9 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 			RallyEnums.BiomeType.DESERT_CANYON:
 				sun_light.light_color = Color(1.0, 0.90, 0.76)
 				sun_light.light_energy = maxf(sun_light.light_energy, 1.35)
-			RallyEnums.BiomeType.NORDIC_SNOW:
-				sun_light.light_color = Color(0.86, 0.93, 1.0)
+			RallyEnums.BiomeType.NORDIC_SNOW, RallyEnums.BiomeType.RUSSIAN_CITY:
+				sun_light.light_color = Color(0.84, 0.91, 1.0)
+				sun_light.light_energy = minf(sun_light.light_energy, 1.15)
 			RallyEnums.BiomeType.ALPINE_PASS:
 				sun_light.light_color = Color(0.88, 0.92, 0.98)
 

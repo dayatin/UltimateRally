@@ -125,11 +125,11 @@ static func configure_environment(
 	env.ambient_light_sky_contribution = 0.92
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
-	# ACES Filmic tonemapping & calibrated physical exposure + cinematic color grading (ADR-0002)
+	# ACES Filmic tonemapping & calibrated physical exposure + cinematic color grading (S1.2.1 / ADR-0002)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.98
-	env.tonemap_white = 6.0
-	apply_cinematic_color_grading(env, 1.0, 1.07, 1.09)
+	env.tonemap_exposure = 0.96
+	env.tonemap_white = 6.5
+	apply_cinematic_color_grading(env, 1.0, 1.06, 1.08)
 
 	# Tier-gated post-processing & GI (Forward+-only features guarded against OpenGL3/Compatibility & Mobile)
 	var is_forward_plus: bool = RenderingServer.get_current_rendering_method() == "forward_plus"

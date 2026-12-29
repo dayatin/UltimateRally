@@ -60,33 +60,34 @@ func _build_studio_3d() -> void:
 	env.ambient_light_color = Color(0.32, 0.38, 0.48)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.92
+	env.tonemap_white = 6.5
 	env.glow_enabled = true
-	env.glow_intensity = 0.22
+	env.glow_intensity = 0.16
 	env.glow_bloom = 0.0
 	var w_env: WorldEnvironment = WorldEnvironment.new()
 	w_env.environment = env
 	add_child(w_env)
 
-	# 3-point studio lighting: warm key, cool fill, crisp rim
+	# 3-point studio lighting: warm key, cool fill, crisp rim (calibrated <= 5% white-clip)
 	var key_light: DirectionalLight3D = DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-36.0, 38.0, 0.0)
 	key_light.light_color = Color(1.0, 0.96, 0.90)
-	key_light.light_energy = 2.0
+	key_light.light_energy = 1.60
 	key_light.shadow_enabled = true
 	add_child(key_light)
 
 	var fill_light: DirectionalLight3D = DirectionalLight3D.new()
 	fill_light.rotation_degrees = Vector3(-22.0, -135.0, 0.0)
 	fill_light.light_color = Color(0.62, 0.78, 1.0)
-	fill_light.light_energy = 0.75
+	fill_light.light_energy = 0.70
 	add_child(fill_light)
 
 	var rim_spot: SpotLight3D = SpotLight3D.new()
 	rim_spot.position = Vector3(-4.2, 3.6, -4.6)
 	rim_spot.look_at_from_position(rim_spot.position, Vector3(0.0, 0.65, 0.0), Vector3.UP)
 	rim_spot.light_color = Color(0.98, 0.62, 0.34)
-	rim_spot.light_energy = 5.5
+	rim_spot.light_energy = 3.6
 	rim_spot.spot_range = 16.0
 	rim_spot.spot_angle = 45.0
 	add_child(rim_spot)

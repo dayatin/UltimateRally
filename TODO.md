@@ -9,7 +9,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 ## Next Up (Stage 1 — `gl_compatibility` Render Pipeline, Instancing & Exposure)
 - [x] `S1.1.1`: Batch repeated props/curbs/trees/lights/benches/parked cars into `MultiMeshInstance3D` pools (`<= 650` High / `<= 320` Mobile)
 - [x] `S1.1.2`: Consolidate urban/prop textures into mipmapped atlases (`8–16x` Desktop, `4x` Mobile) & `2–3` material slots/building
-- [ ] `S1.2.1`: Calibrate ACES tonemapping & per-biome exposure (Russian snow `< 3%` white-clip)
+- [x] `S1.2.1`: Calibrate ACES tonemapping & per-biome exposure (Russian snow `< 3%` white-clip)
 - [ ] `S1.2.2`: Tune PCF shadows + Blender vertex AO (`COLOR`) + equirectangular HDRI sky reflections
 - [ ] `S1.3.1`: Fix modular spline wrap (`fposmod`) in `WorldStreamer`/`TrackLandmarkLibrary` for `0%–100%` population continuity
 - [ ] `S1.3.2`: Add boot/load shader pre-warm and `MultiMesh`/particle pool recycling

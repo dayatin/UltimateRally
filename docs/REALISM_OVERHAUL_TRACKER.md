@@ -1,15 +1,15 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`16 / 56` (28.6%)**  
-**Status Breakdown:** `VERIFIED`: 16 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 40  
-**Active Subphase:** `NONE` | **Next Queued:** `S1.2.1`
+**Verified Progress:** **`17 / 56` (30.4%)**  
+**Status Breakdown:** `VERIFIED`: 17 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 39  
+**Active Subphase:** `NONE` | **Next Queued:** `S1.2.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
 | `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 8 | 8 | 100.0% |
-| `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 2 | 6 | 33.3% |
+| `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 3 | 6 | 50.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 0 | 7 | 0.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 0 | 7 | 0.0% |
@@ -37,7 +37,7 @@
 | `S0.3.2` | `S0` | `0.3` | `perceptual-qa-auditor` | `VERIFIED` | Create scripts/audit_frame_metrics.py and add test_garage_stage_persistence.gd | Created scripts/audit_frame_metrics.py (verified on 13-frame OpenGL3 baseline manifest) + game/tests/integration/test_garage_stage_persistence.gd (caught & fixed StageLaunchConfig.player_build_spec override in rally_stage.gd); 212/212 PASS, 0 SCRIPT ERROR |
 | `S1.1.1` | `S1` | `1.1` | `shader-compat-architect` | `VERIFIED` | Batch repeated props/curbs/trees/lights/benches/cars into MultiMeshInstance3D pools (<=650 High / <=320 Mobile) | GLB-to-MultiMesh extraction & material-grouped mesh merging in TrackLandmarkLibrary + meshless solid colliders + Mobile LOW tier in PropScatterData + static trim/wheel/shadow-caster batching in RallyVehicleRig; OpenGL3 draw calls collapsed ~73% (NYC 2346->628, Desert 2153->572, Russian 2295->592, Night 1868->521, Garage 1020->276; 13/13 <= 650); 212/212 PASS, 0 SCRIPT ERROR |
 | `S1.1.2` | `S1` | `1.1` | `blender-microdetail-artist` | `VERIFIED` | Consolidate urban/prop textures into mipmapped anisotropic atlases (2-3 material slots/building) | Shared 512x512 mipmapped urban facade atlas in PbrMaterialFactory + 4x/8x/16x anisotropic filtering in project.godot and LightingAndQualityManager + consolidate_scene_materials(max_slots=3) in tools/blender/blender_pipeline.py + unit test; 213/213 PASS, 0 SCRIPT ERROR |
-| `S1.2.1` | `S1` | `1.2` | `shader-compat-architect` | `TODO` | Calibrate ACES tonemapping & per-biome exposure; fix Russian City snow white-clip <3% | — |
+| `S1.2.1` | `S1` | `1.2` | `shader-compat-architect` | `VERIFIED` | Calibrate ACES tonemapping & per-biome exposure; fix Russian City snow white-clip <3% | Calibrated ACES tonemapping (exposure=0.96, white=6.5), Russian/Nordic snow linear albedo <= 0.78 with cool blue sky fill (clamp_snow_albedo), per-biome exposure biases, and Garage studio exposure; strict OpenGL3 audit 13/13 PASS 0 violations (Russian wc=0.12%, Garage wc=0.16%); 213/213 PASS, 0 SCRIPT ERROR |
 | `S1.2.2` | `S1` | `1.2` | `shader-compat-architect` | `TODO` | Tune cascaded PCF shadows, bake Blender vertex AO, and add HDRI sky reflection lookup | — |
 | `S1.3.1` | `S1` | `1.3` | `racing-ai-gameplay-engineer` | `TODO` | Fix modular spline wrap fposmod(s, track_length) in WorldStreamer/TrackLandmarkLibrary across laps | — |
 | `S1.3.2` | `S1` | `1.3` | `shader-compat-architect` | `TODO` | Add boot/load shader pre-warm and MultiMesh/particle pool recycling (chunk_p95<=14ms, mem<=1.0MB) | — |

@@ -253,12 +253,12 @@ func apply_to_scene(
 		env.ambient_light_energy = lerpf(0.68, 1.08, day_factor)
 		env.ambient_light_sky_contribution = lerpf(0.54, 0.90, day_factor)
 
-		# Dynamic ACES auto-exposure & cinematic color-temperature grading (vibrant sunny -> crisp overcast -> readable twilight)
-		var cloud_exp_boost: float = lerpf(0.0, 0.14, current_weather.cloud_cover)
-		env.tonemap_exposure = clampf(lerpf(1.34, 0.98, day_factor) + cloud_exp_boost + biome_exposure_bias, 0.84, 1.55)
-		var target_bright: float = lerpf(1.04, 1.02, day_factor)
-		var target_contrast: float = lerpf(1.08, 1.13, day_factor) * lerpf(1.0, 0.99, current_weather.cloud_cover)
-		var target_sat: float = lerpf(1.04, 1.14, day_factor) * lerpf(1.0, 0.94, current_weather.cloud_cover)
+		# Dynamic ACES auto-exposure & cinematic color-temperature grading (S1.2.1: prevents snow/sky white-clip)
+		var cloud_exp_boost: float = lerpf(0.0, 0.12, current_weather.cloud_cover)
+		env.tonemap_exposure = clampf(lerpf(1.30, 0.94, day_factor) + cloud_exp_boost + biome_exposure_bias, 0.78, 1.48)
+		var target_bright: float = lerpf(1.03, 1.00, day_factor)
+		var target_contrast: float = lerpf(1.07, 1.11, day_factor) * lerpf(1.0, 0.99, current_weather.cloud_cover)
+		var target_sat: float = lerpf(1.04, 1.12, day_factor) * lerpf(1.0, 0.94, current_weather.cloud_cover)
 		LightingAndQualityManager.apply_cinematic_color_grading(env, target_bright, target_contrast, target_sat)
 
 	for mat: ShaderMaterial in terrain_materials:

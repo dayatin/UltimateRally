@@ -166,9 +166,9 @@ static func create_terrain_material(profile: BiomeVisualProfile, wetness: float 
 			verge_folder = "snow"
 			terrain_folder = "snow"
 			road_tint = Color(0.62, 0.65, 0.72)
-			verge_tint = Color(0.92, 0.95, 0.99)
-			terrain_tint = Color(0.96, 0.98, 1.00)
-			rock_tint = Color(0.70, 0.74, 0.82)
+			verge_tint = clamp_snow_albedo(Color(0.74, 0.80, 0.88))
+			terrain_tint = clamp_snow_albedo(Color(0.78, 0.83, 0.90))
+			rock_tint = Color(0.66, 0.70, 0.78)
 
 	var ok_road: bool = _bind_layer(mat, "road", road_folder)
 	var ok_verge: bool = _bind_layer(mat, "verge", verge_folder)
@@ -647,6 +647,15 @@ static func get_urban_facade_atlas() -> ImageTexture:
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
 	_tex_cache[cache_key] = tex
 	return tex
+
+
+static func clamp_snow_albedo(c: Color) -> Color:
+	# S1.2.1: Enforce snow albedo <= 0.78 linear with cool blue sky fill so white-clip stays < 3%
+	var lin: Color = c.srgb_to_linear()
+	lin.r = clampf(lin.r, 0.04, 0.72)
+	lin.g = clampf(lin.g, 0.05, 0.75)
+	lin.b = clampf(lin.b, 0.06, 0.78)
+	return lin.linear_to_srgb()
 
 
 static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:

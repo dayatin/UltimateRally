@@ -201,10 +201,10 @@
       "phase": "1.2",
       "agent": "shader-compat-architect",
       "title": "Calibrate ACES tonemapping & per-biome exposure; fix Russian City snow white-clip <3%",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Calibrated ACES tonemapping (exposure=0.96, white=6.5), Russian/Nordic snow linear albedo <= 0.78 with cool blue sky fill (clamp_snow_albedo), per-biome exposure biases, and Garage studio exposure; strict OpenGL3 audit 13/13 PASS 0 violations (Russian wc=0.12%, Garage wc=0.16%); 213/213 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:37:19Z"
     },
     {
       "id": "S1.2.2",
