@@ -11,7 +11,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage 4 (`S4.1.1`–`S4.4.2`)** — Urban City Reconstruction, Foliage, Traffic & Full-Lap Population (`7 / 7 VERIFIED`)
 
 ## Next Up (Stage 5 — Vehicle Model Overhaul, Interiors, Damage & Customization)
-- [ ] `S5.1.1`: Upgrade all 14 procedural + 9 CC0 GLB cars with weighted smooth normals, panel-gap normal maps, grilles, splitters, mirrors, handles, wipers, tow hooks, mudflaps, exhaust tips & tucked suspension
+- [x] `S5.1.1`: Upgrade all 14 procedural + 9 CC0 GLB cars with weighted smooth normals, panel-gap normal maps, grilles, splitters, mirrors, handles, wipers, tow hooks, mudflaps, exhaust tips & tucked suspension
 - [ ] `S5.1.2`: Add multi-spoke rims, lug nuts, treaded tyres, visible brake rotors + painted calipers, transparent tinted safety glass, 3D headlight housings, multi-segment taillights & dirt/mud/snow masks
 - [ ] `S5.2.1`: Add shared class-matched cockpit interiors (dash, roll-cage, A-pillars, seats, animated wheel, live digital speed/gear/RPM + shift LEDs, handbrake/shifter, rearview mirror)
 - [ ] `S5.3.1`: Wire `VehicleDamageController` to mesh crumple/debris detachment, cracked glass overlay, broken lights, radiator/engine smoke & garage repair

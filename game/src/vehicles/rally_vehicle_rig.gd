@@ -185,10 +185,11 @@ func _build_rig() -> void:
 	far_lod_proxy.visible = false
 	body_root.add_child(far_lod_proxy)
 
-	# 2. Carbon aero trim: front splitter, radiator grille, side skirts, roof intake, rear diffuser
+	# 2. Carbon aero trim: front splitter, radiator grille & tow hook on ALL 14 procedural cars (S5.1.1)
+	_add_box(body_root, "FrontSplitter", Vector3(1.88, 0.05, 0.26), Vector3(0.0, -0.10, -2.10), carbon_material)
+	_add_box(body_root, "FrontGrille", Vector3(1.12, 0.19, 0.06), Vector3(0.0, 0.12, -2.135), carbon_material)
+	_add_box(body_root, "FrontTowHook", Vector3(0.08, 0.025, 0.09), Vector3(-0.46, 0.04, -2.16), mudflap_mat)
 	if b_style == &"wrc_hatch":
-		_add_box(body_root, "FrontSplitter", Vector3(1.88, 0.05, 0.26), Vector3(0.0, -0.10, -2.10), carbon_material)
-		_add_box(body_root, "FrontGrille", Vector3(1.12, 0.19, 0.06), Vector3(0.0, 0.12, -2.135), carbon_material)
 		_add_box(body_root, "HoodVentL", Vector3(0.28, 0.03, 0.36), Vector3(-0.34, 0.53, -1.30), carbon_material)
 		_add_box(body_root, "HoodVentR", Vector3(0.28, 0.03, 0.36), Vector3(0.34, 0.53, -1.30), carbon_material)
 		_add_box(body_root, "RoofAirScoop", Vector3(0.32, 0.08, 0.42), Vector3(0.0, 1.03, 0.08), carbon_material)

@@ -50,7 +50,9 @@ func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_de
 	_body_pivot.add_child(_model_root)
 
 	_discover_wheels(_model_root)
+	_apply_weighted_smooth_normals(_model_root)
 	_polish_glb_materials(_model_root)
+	_attach_exterior_microdetails(_model_root)
 	_build_contact_shadow(_model_root)
 	_is_loaded = true
 	return true
@@ -92,11 +94,11 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 	var rl_comp: float = telemetry.wheel_states[2].compression if telemetry.wheel_states.size() >= 4 else 0.0
 	var rr_comp: float = telemetry.wheel_states[3].compression if telemetry.wheel_states.size() >= 4 else 0.0
 
-	# Drive chassis roll, pitch & vertical heave bounce from actual suspension compression differentials
+	# Drive chassis roll, pitch & clamped vertical heave bounce (fixes Q-Dakar suspension clipping)
 	var avg_comp: float = (fl_comp + fr_comp + rl_comp + rr_comp) * 0.25
-	var heave_m: float = clampf((avg_comp - 0.55) * travel_m * 0.35, -0.08, 0.08)
-	var roll_rad: float = clampf(((fl_comp + rl_comp) - (fr_comp + rr_comp)) * 0.055, -0.09, 0.09)
-	var pitch_rad: float = clampf(((rl_comp + rr_comp) - (fl_comp + fr_comp)) * 0.045, -0.07, 0.07)
+	var heave_m: float = clampf((avg_comp - 0.55) * travel_m * 0.24, -0.045, 0.045)
+	var roll_rad: float = clampf(((fl_comp + rl_comp) - (fr_comp + rr_comp)) * 0.048, -0.075, 0.075)
+	var pitch_rad: float = clampf(((rl_comp + rr_comp) - (fl_comp + fr_comp)) * 0.040, -0.06, 0.06)
 	var blend: float = clampf(delta * 14.0, 0.0, 1.0)
 	_body_pivot.position.y = lerpf(_body_pivot.position.y, heave_m, blend)
 	_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, roll_rad, blend)
@@ -111,11 +113,11 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 		if wn == null:
 			continue
 		_wheel_spin_rad[i] = fmod(_wheel_spin_rad[i] + wt.angular_vel_rad_s * delta, TAU)
-		# Centered suspension articulation: droop smoothly when airborne, compress upward under load
+		# Tucked suspension articulation clamp prevents wheels from clipping fender arches or ground
 		var target_y_off: float = (
-			(clampf(wt.compression, 0.0, 1.0) - 0.35) * travel_m * 0.72
+			clampf((clampf(wt.compression, 0.0, 1.0) - 0.35) * travel_m * 0.52, -0.075, 0.085)
 			if wt.grounded
-			else -travel_m * 0.28
+			else clampf(-travel_m * 0.24, -0.085, -0.02)
 		)
 		var wheel_blend: float = clampf(delta * 20.0, 0.0, 1.0)
 		wn.position.y = lerpf(wn.position.y, _wheel_rest_y[i] + target_y_off, wheel_blend)
@@ -240,7 +242,7 @@ func _polish_glb_materials(node: Node) -> void:
 				mat.roughness = 0.62
 				mat.metallic = 0.10
 			else:
-				# Automotive clearcoat body paint response
+				# Automotive clearcoat body paint response + panel-gap normal map (S5.1.1)
 				mat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(mat.albedo_color)
 				mat.roughness = clampf(mat.roughness, 0.24, 0.38)
 				mat.metallic = maxf(mat.metallic, 0.35)
@@ -248,9 +250,124 @@ func _polish_glb_materials(node: Node) -> void:
 				mat.clearcoat_enabled = true
 				mat.clearcoat = 0.88
 				mat.clearcoat_roughness = 0.12
+				mat.normal_enabled = true
+				mat.normal_texture = PbrMaterialFactory.get_panel_gap_normal_map()
+				mat.normal_scale = 0.26
+				mat.uv1_triplanar = true
+				mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
 			mi.set_surface_override_material(si, mat)
 	for child: Node in node.get_children():
 		_polish_glb_materials(child)
+
+
+## Computes area-weighted crease-aware smooth normals across CC0 GLB body meshes (52 deg crease cap)
+## eliminating faceted flat-shaded triangles while preserving crisp bumper/arch edges (S5.1.1).
+static func _apply_weighted_smooth_normals(node: Node) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null and not mi.name.to_lower().contains("wheel"):
+		var src_mesh: Mesh = mi.mesh
+		var surf_cnt: int = src_mesh.get_surface_count()
+		if surf_cnt > 0:
+			var new_mesh: ArrayMesh = ArrayMesh.new()
+			var cos_crease: float = cos(deg_to_rad(52.0))
+			for si: int in range(surf_cnt):
+				var arr: Array = src_mesh.surface_get_arrays(si)
+				if arr.is_empty():
+					continue
+				var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX] as PackedVector3Array
+				if verts.is_empty():
+					continue
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] as PackedInt32Array
+				var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] as PackedVector3Array
+				if norms.size() != verts.size():
+					norms.resize(verts.size())
+				var face_accum: Dictionary = {} # Vector3i quantized pos -> Array[Vector3]
+				var tri_count: int = (idx.size() / 3) if not idx.is_empty() else (verts.size() / 3)
+				var tri_norms: PackedVector3Array = PackedVector3Array()
+				tri_norms.resize(tri_count)
+				for ti: int in range(tri_count):
+					var i0: int = idx[ti * 3] if not idx.is_empty() else ti * 3
+					var i1: int = idx[ti * 3 + 1] if not idx.is_empty() else ti * 3 + 1
+					var i2: int = idx[ti * 3 + 2] if not idx.is_empty() else ti * 3 + 2
+					var fn: Vector3 = (verts[i1] - verts[i0]).cross(verts[i2] - verts[i0]) # area-weighted!
+					tri_norms[ti] = fn
+					for vi: int in [i0, i1, i2]:
+						var p: Vector3 = verts[vi]
+						var key: Vector3i = Vector3i(int(round(p.x * 1000.0)), int(round(p.y * 1000.0)), int(round(p.z * 1000.0)))
+						if not face_accum.has(key):
+							face_accum[key] = []
+						(face_accum[key] as Array).append(fn)
+				for ti: int in range(tri_count):
+					var fn_t: Vector3 = tri_norms[ti]
+					var fn_dir: Vector3 = fn_t.normalized() if fn_t.length_squared() > 1e-8 else Vector3.UP
+					for k: int in range(3):
+						var vi: int = idx[ti * 3 + k] if not idx.is_empty() else ti * 3 + k
+						var p: Vector3 = verts[vi]
+						var key: Vector3i = Vector3i(int(round(p.x * 1000.0)), int(round(p.y * 1000.0)), int(round(p.z * 1000.0)))
+						var acc: Vector3 = Vector3.ZERO
+						for cand_v: Variant in (face_accum[key] as Array):
+							var cand: Vector3 = cand_v as Vector3
+							if cand.length_squared() > 1e-8 and fn_dir.dot(cand.normalized()) >= cos_crease:
+								acc += cand
+						norms[vi] = acc.normalized() if acc.length_squared() > 1e-8 else fn_dir
+				arr[Mesh.ARRAY_NORMAL] = norms
+				new_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				var s_mat: Material = src_mesh.surface_get_material(si)
+				if s_mat != null:
+					new_mesh.surface_set_material(si, s_mat)
+			mi.mesh = new_mesh
+	for child: Node in node.get_children():
+		_apply_weighted_smooth_normals(child)
+
+
+## Attaches crisp motorsport exterior microdetails scaled to each CC0 GLB's actual AABB (S5.1.1):
+## splitter, radiator grille, mirrors, door handles, wipers, tow hooks, mudflaps & twin exhaust tips.
+func _attach_exterior_microdetails(root3d: Node3D) -> void:
+	if root3d == null or _body_pivot == null:
+		return
+	var b: AABB = compute_model_bounds()
+	var sc: float = maxf(root3d.scale.x, 0.25)
+	var hw: float = clampf(b.size.x * sc * 0.5, 0.72, 1.15)
+	var hl: float = clampf(b.size.z * sc * 0.5, 1.70, 2.45)
+	var top_y: float = clampf(b.size.y * sc, 1.15, 2.10)
+	var belt_y: float = clampf(top_y * 0.56, 0.56, 1.05)
+
+	var det: Node3D = Node3D.new()
+	det.name = "ExteriorMicrodetails"
+	_body_pivot.add_child(det)
+
+	var trim_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.11, 0.12, 0.14))
+	var chrome_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.84, 0.86, 0.88), 0.18)
+	var tow_mat: StandardMaterial3D = PbrMaterialFactory.create_anodized_metal_material(Color(0.88, 0.12, 0.08))
+
+	_add_detail_box(det, "FrontSplitter", Vector3(hw * 1.94, 0.045, 0.24), Vector3(0.0, 0.18, -hl - 0.02), trim_mat)
+	_add_detail_box(det, "FrontGrille", Vector3(hw * 1.12, 0.20, 0.05), Vector3(0.0, 0.42, -hl + 0.04), trim_mat)
+	_add_detail_box(det, "FrontTowHook", Vector3(0.08, 0.025, 0.09), Vector3(-hw * 0.42, 0.26, -hl - 0.04), tow_mat)
+	_add_detail_box(det, "RearTowHook", Vector3(0.08, 0.025, 0.09), Vector3(hw * 0.42, 0.28, hl + 0.04), tow_mat)
+	_add_detail_box(det, "Wiper_L", Vector3(0.42, 0.02, 0.025), Vector3(-0.22, belt_y + 0.18, -hl * 0.36), trim_mat)
+	_add_detail_box(det, "Wiper_R", Vector3(0.42, 0.02, 0.025), Vector3(0.24, belt_y + 0.18, -hl * 0.36), trim_mat)
+	for side: float in [-1.0, 1.0]:
+		var tag: String = "L" if side < 0.0 else "R"
+		_add_detail_box(det, "Mirror_%s" % tag, Vector3(0.16, 0.085, 0.11), Vector3(side * (hw + 0.07), belt_y + 0.12, -hl * 0.28), trim_mat)
+		_add_detail_box(det, "DoorHandle_%s" % tag, Vector3(0.035, 0.035, 0.15), Vector3(side * (hw + 0.01), belt_y - 0.04, hl * 0.06), chrome_mat)
+		_add_detail_box(det, "ExhaustTip_%s" % tag, Vector3(0.09, 0.09, 0.16), Vector3(side * 0.36, 0.24, hl + 0.02), chrome_mat)
+	for wi: int in range(4):
+		var ws: float = -1.0 if (wi % 2 == 0) else 1.0
+		var wz: float = (-hl * 0.56 + 0.34) if wi < 2 else (hl * 0.56 + 0.34)
+		_add_detail_box(det, "Mudflap_%d" % wi, Vector3(0.26, 0.22, 0.024), Vector3(ws * (hw - 0.06), 0.24, wz), tow_mat)
+
+
+static func _add_detail_box(parent: Node3D, node_name: String, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
 
 
 var applied_plate_text: String = ""

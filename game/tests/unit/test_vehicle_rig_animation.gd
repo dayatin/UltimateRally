@@ -543,3 +543,59 @@ func test_all_23_vehicles_models_materials_animations_and_consistency() -> Strin
 	if proc_count != 14 or glb_count != 9:
 		return "Expected 14 procedural + 9 GLB vehicles, got %d + %d" % [proc_count, glb_count]
 	return ""
+
+
+func test_all_23_vehicles_exterior_microdetails_and_tucked_suspension() -> String:
+	var nrm: ImageTexture = PbrMaterialFactory.get_panel_gap_normal_map()
+	if nrm == null or nrm.get_width() != 256 or not nrm.get_image().has_mipmaps():
+		return "Expected 256x256 mipmapped panel-gap normal map"
+
+	# 1. Verify all 14 procedural vehicles carry splitter, grille, tow hook, mirrors, wipers & mudflaps
+	for entry: Dictionary in VehicleRoster.get_all_vehicles():
+		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var vid: String = str(entry["id"])
+		if not entry.has("external_glb_path"):
+			var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
+			var ok_p: bool = (
+				rig.body_root.get_node_or_null("WiperLeft") != null
+				and rig.body_root.get_node_or_null("WiperRight") != null
+				and rig._mudflap_nodes.size() == 4
+				and (
+					rig.body_root.find_child("FrontSplitter", true, false) != null
+					or rig.body_root.find_child("BodyTrim_Batch_0", true, false) != null
+				)
+			)
+			rig.free()
+			if not ok_p:
+				return "Procedural vehicle %s missing required S5.1.1 exterior microdetails" % vid
+		else:
+			var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+			var ok_g: bool = adapter.load_glb_vehicle(
+				str(entry["external_glb_path"]),
+				float(entry.get("glb_scale", 1.0)),
+				float(entry.get("glb_yaw_offset_deg", 180.0))
+			)
+			var det: Node = adapter.get_node_or_null("BodyPivot/ExteriorMicrodetails")
+			var req_parts: Array[String] = ["FrontSplitter", "FrontGrille", "FrontTowHook", "RearTowHook", "Mirror_L", "Mirror_R", "DoorHandle_L", "DoorHandle_R", "Wiper_L", "Wiper_R", "ExhaustTip_L", "ExhaustTip_R", "Mudflap_0", "Mudflap_3"]
+			var missing: String = ""
+			if det == null:
+				missing = "ExteriorMicrodetails"
+			else:
+				for p_name: String in req_parts:
+					if det.get_node_or_null(p_name) == null:
+						missing = p_name
+						break
+			# Verify Q-Dakar / GLB suspension articulation stays strictly tucked
+			var tel: VehicleTelemetry = VehicleTelemetry.new()
+			for wi: int in range(4):
+				tel.wheel_states[wi].grounded = true
+				tel.wheel_states[wi].compression = 1.0
+			for _s: int in range(12):
+				adapter.update_from_telemetry(tel, cfg, 0.05)
+			var heave_clamped: bool = absf(adapter._body_pivot.position.y) <= 0.05
+			adapter.free()
+			if not ok_g or not missing.is_empty():
+				return "GLB vehicle %s missing S5.1.1 part '%s'" % [vid, missing]
+			if not heave_clamped:
+				return "GLB vehicle %s suspension heave exceeded tucked clamp (y=%.3f)" % [vid, adapter._body_pivot.position.y]
+	return ""

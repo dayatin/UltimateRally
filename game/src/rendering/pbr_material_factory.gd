@@ -433,6 +433,45 @@ static func prewarm_all_biomes() -> void:
 		prewarm_biome(b_val as RallyEnums.BiomeType)
 
 
+static func get_panel_gap_normal_map() -> ImageTexture:
+	var cache_key: String = "__vehicle_panel_gap_nrm_256"
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var sz: int = 256
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
+	img.fill(Color(0.5, 0.5, 1.0))
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var nx: float = 0.0
+			var ny: float = 0.0
+			var dx: int = x % 128
+			var dy: int = y % 128
+			if dx == 0:
+				nx = -0.58
+			elif dx == 1:
+				nx = 0.58
+			elif dx == 64 and y > 40 and y < 216:
+				nx = -0.28
+			elif dx == 65 and y > 40 and y < 216:
+				nx = 0.28
+			if dy == 0:
+				ny = -0.52
+			elif dy == 1:
+				ny = 0.52
+			var fx: int = x - 196
+			var fy: int = y - 84
+			var r_sq: int = fx * fx + fy * fy
+			if r_sq >= 196 and r_sq <= 256:
+				var len_f: float = maxf(sqrt(float(r_sq)), 1.0)
+				nx = (float(fx) / len_f) * 0.42
+				ny = (float(fy) / len_f) * 0.42
+			img.set_pixel(x, y, Color(clampf(0.5 + nx * 0.5, 0.0, 1.0), clampf(0.5 + ny * 0.5, 0.0, 1.0), 1.0))
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
 static func create_vehicle_paint_material(
 	base_color: Color,
 	metallic: float = 0.62,
@@ -457,6 +496,12 @@ static func create_vehicle_paint_material(
 		mat.normal_scale = 0.20
 		mat.uv1_triplanar = true
 		mat.uv1_scale = Vector3(10.0, 10.0, 10.0)
+	else:
+		mat.normal_enabled = true
+		mat.normal_texture = get_panel_gap_normal_map()
+		mat.normal_scale = 0.26
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
 	return mat
 
 

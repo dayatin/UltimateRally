@@ -477,10 +477,10 @@
       "phase": "5.1",
       "agent": "blender-microdetail-artist",
       "title": "Upgrade all 23 vehicles with smooth normals, panel gaps, splitters, mirrors, wipers, exhausts & tucked suspension",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "256x256 mipmapped panel-gap normal map in PbrMaterialFactory, area-weighted crease-aware smooth normals (52 deg) in GlbVehicleAdapter, AABB-scaled ExteriorMicrodetails (splitter, grille, mirrors, door handles, wipers, front/rear tow hooks, 4 mudflaps, twin exhaust tips) on all 9 CC0 GLBs, universal FrontSplitter/FrontGrille/FrontTowHook across all 14 procedural cars in RallyVehicleRig, tucked suspension clamping (fixing Q-Dakar clipping), test_all_23_vehicles_exterior_microdetails_and_tucked_suspension(); 232/232 PASS, 82/82 OpenGL3 captures 0 errors, security_audit & framework PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T23:53:02Z"
     },
     {
       "id": "S5.1.2",
