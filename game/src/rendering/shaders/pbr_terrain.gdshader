@@ -34,6 +34,9 @@ uniform float macro_breakup_strength : hint_range(0.0, 1.0) = 0.65;
 uniform float height_blend_depth : hint_range(0.04, 0.35) = 0.14;
 uniform float snowline_altitude_m = 999.0;
 uniform vec3 snow_tint : source_color = vec3(0.75, 0.79, 0.86);
+uniform float is_paved_road : hint_range(0.0, 1.0) = 0.0;
+uniform float is_urban_circuit : hint_range(0.0, 1.0) = 0.0;
+uniform float double_yellow_center : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -240,6 +243,96 @@ void fragment() {
 	// Drainage ditch retains damp darker silt along shoulder trough
 	col_verge *= mix(1.0, 0.72, ditch_drain * 0.85);
 
+	// S3.2.1: Paved asphalt/concrete road microdetails (tar cracks, rubber wear, chipped markings,
+	// FIA apex kerbs, manholes, gutter drain grates, bridge expansion joints & cat's-eye studs)
+	float road_metal = 0.0;
+	float road_rough_override = -1.0;
+	vec3 road_emission = vec3(0.0);
+	if (is_paved_road > 0.5 && w_road > 0.05) {
+		float lat_m = v_road_uv.x;
+		float abs_l = abs(lat_m);
+		float lon_m = v_road_uv.y;
+		float chip_n = value_noise(v_world_pos.xz * 3.8 + vec2(5.1, -2.7));
+
+		// 1. Rubber racing-line wear & polished tyre tracks
+		float race_lane = (exp(-pow((abs_l - 1.55) / 0.62, 2.0)) + exp(-pow((abs_l - 3.35) / 0.58, 2.0)) * is_urban_circuit) * w_road;
+		float rubber_var = smoothstep(0.28, 0.78, value_noise(vec2(lat_m * 0.5, lon_m * 0.045)));
+		float rubber_w = clamp(race_lane * (0.45 + 0.55 * rubber_var), 0.0, 1.0);
+		col_road *= mix(1.0, 0.76, rubber_w * 0.65);
+
+		// 2. Sealed tar cracks (tar snakes) meandering across aged asphalt
+		float crack_warp = value_noise(v_world_pos.xz * 0.48) * 2.4;
+		float crack_a = 1.0 - smoothstep(0.0, 0.055, abs(fract((lon_m * 0.085 + crack_warp * 0.25)) - 0.5));
+		float crack_b = 1.0 - smoothstep(0.0, 0.045, abs(fract((lat_m * 0.24 + crack_warp * 0.35)) - 0.5));
+		float tar_crack = max(crack_a, crack_b * 0.75) * smoothstep(0.35, 0.72, n_mid) * w_road;
+		col_road = mix(col_road, vec3(0.055, 0.058, 0.064), tar_crack * 0.82);
+
+		// 3. Faded / chipped road markings (NYC double-yellow center, dashed white center, edge lines)
+		float dash_on = step(0.42, fract(lon_m / 9.0));
+		float center_white = (1.0 - smoothstep(0.055, 0.085, abs_l)) * dash_on * (1.0 - double_yellow_center);
+		float dbl_yellow = (1.0 - smoothstep(0.045, 0.070, abs(abs_l - 0.14))) * double_yellow_center;
+		float edge_line = (1.0 - smoothstep(0.055, 0.085, abs(abs_l - 4.55))) * (1.0 - is_urban_circuit * 0.25);
+		float paint_chip = smoothstep(0.24, 0.68, chip_n) * (1.0 - rubber_w * 0.35);
+		vec3 mark_white = vec3(0.76, 0.77, 0.75);
+		vec3 mark_yellow = vec3(0.78, 0.60, 0.14);
+		col_road = mix(col_road, mark_white, clamp((center_white + edge_line) * paint_chip * 0.82 * w_road, 0.0, 0.85));
+		col_road = mix(col_road, mark_yellow, clamp(dbl_yellow * paint_chip * 0.86 * w_road, 0.0, 0.88));
+
+		// 4. FIA red/white apex kerbs along circuit edges in corner sectors
+		float kerb_sector = smoothstep(0.52, 0.76, value_noise(vec2(lon_m * 0.014, 3.1)));
+		float kerb_band = smoothstep(4.78, 4.86, abs_l) * (1.0 - smoothstep(5.32, 5.42, abs_l)) * kerb_sector * w_road;
+		if (kerb_band > 0.02) {
+			float kerb_stripe = step(0.5, fract(lon_m / 1.6));
+			vec3 kerb_col = mix(vec3(0.76, 0.12, 0.10), vec3(0.80, 0.80, 0.78), kerb_stripe);
+			col_road = mix(col_road, kerb_col * mix(0.84, 1.0, chip_n), kerb_band * 0.90);
+		}
+
+		// 5. Bridge / viaduct steel expansion joints every 90m
+		float exp_d = abs(fract(lon_m / 90.0) - 0.5) * 90.0;
+		float exp_joint = (1.0 - smoothstep(0.08, 0.14, exp_d)) * step(abs_l, 4.95) * w_road;
+		if (exp_joint > 0.02) {
+			float teeth = step(0.5, fract(lat_m * 6.0));
+			col_road = mix(col_road, mix(vec3(0.11, 0.12, 0.13), vec3(0.24, 0.25, 0.27), teeth), exp_joint * 0.90);
+			road_metal = max(road_metal, exp_joint * 0.55);
+			road_rough_override = mix(0.55, 0.36, exp_joint);
+		}
+
+		// 6. Urban cast-iron manholes (every 48m) & slotted gutter storm drain grates (every 32m)
+		if (is_urban_circuit > 0.5) {
+			float mh_lon = (fract(lon_m / 48.0) - 0.5) * 48.0;
+			float mh_dist = length(vec2(lat_m - 2.15, mh_lon));
+			float mh_mask = (1.0 - smoothstep(0.38, 0.44, mh_dist)) * w_road;
+			if (mh_mask > 0.02) {
+				float mh_ring = smoothstep(0.32, 0.38, mh_dist);
+				float mh_grid = step(0.5, fract(lat_m * 14.0)) * step(0.5, fract(lon_m * 14.0));
+				vec3 iron_col = mix(vec3(0.14, 0.15, 0.16), vec3(0.24, 0.25, 0.26), mh_grid * 0.6 + mh_ring * 0.4);
+				col_road = mix(col_road, iron_col, mh_mask * 0.92);
+				road_metal = max(road_metal, mh_mask * 0.58);
+				road_rough_override = 0.42;
+			}
+			float gr_lon = abs((fract(lon_m / 32.0) - 0.5) * 32.0);
+			float gr_mask = (1.0 - smoothstep(0.36, 0.42, gr_lon)) * smoothstep(4.62, 4.70, abs_l) * (1.0 - smoothstep(5.16, 5.24, abs_l)) * w_road;
+			if (gr_mask > 0.02) {
+				float slots = step(0.42, fract(lon_m * 16.0));
+				col_road = mix(col_road, mix(vec3(0.04, 0.04, 0.05), vec3(0.22, 0.23, 0.25), slots), gr_mask * 0.94);
+				road_metal = max(road_metal, gr_mask * 0.50);
+			}
+		}
+
+		// 7. Retroreflective cat's-eye road studs (centerline every 12m, shoulders every 16m)
+		float stud_c_lon = abs((fract(lon_m / 12.0) - 0.5) * 12.0);
+		float stud_c = (1.0 - smoothstep(0.055, 0.085, abs_l)) * (1.0 - smoothstep(0.06, 0.095, stud_c_lon)) * w_road;
+		float stud_e_lon = abs((fract(lon_m / 16.0) - 0.5) * 16.0);
+		float stud_e = (1.0 - smoothstep(0.055, 0.085, abs(abs_l - 4.55))) * (1.0 - smoothstep(0.06, 0.095, stud_e_lon)) * w_road;
+		if (stud_c > 0.05 || stud_e > 0.05) {
+			col_road = mix(col_road, vec3(0.75, 0.72, 0.65), max(stud_c, stud_e) * 0.85);
+			road_emission = vec3(0.95, 0.72, 0.22) * stud_c * 0.55 + vec3(0.82, 0.88, 0.96) * stud_e * 0.45;
+		}
+		if (tar_crack > 0.2) {
+			road_rough_override = 0.26;
+		}
+	}
+
 	// Fallback procedural blend if textures disabled
 	vec3 proc_col = (road_albedo * w_road + verge_albedo * w_verge + terrain_albedo * w_terrain) * mix(0.88, 1.12, n_mid);
 	vec3 tex_col = col_road * w_road + col_verge * w_verge + col_terrain * w_terrain;
@@ -266,21 +359,24 @@ void fragment() {
 	base_col *= mix(1.0, 0.56, max(wetness * 0.7, puddle_mask));
 	float wet_rough = mix(base_rough, 0.10, max(wetness * 0.60, puddle_mask));
 
-	// Distance-aware normal relief + crisp close-up micro-pebble detail normal (faded beyond 26m)
+	// Distance-aware normal relief + crisp close-up aggregate / micro-pebble detail normal (faded beyond 26m)
 	float near_detail_w = (1.0 - smoothstep(6.0, 26.0, cam_dist)) * w_road * (1.0 - puddle_mask * 0.85) * use_textures;
-	vec3 detail_nrm = texture(road_normal_tex, uv_road * 2.85).rgb;
-	blended_nrm = normalize(mix(blended_nrm, blended_nrm + (detail_nrm - vec3(0.5, 0.5, 1.0)) * 0.55, near_detail_w));
+	float detail_scale = mix(2.85, 4.35, is_paved_road);
+	vec3 detail_nrm = texture(road_normal_tex, uv_road * detail_scale).rgb;
+	blended_nrm = normalize(mix(blended_nrm, blended_nrm + (detail_nrm - vec3(0.5, 0.5, 1.0)) * mix(0.55, 0.72, is_paved_road), near_detail_w));
 	float nrm_depth = mix(1.52, 0.62, smoothstep(18.0, 95.0, cam_dist));
 
-	// Compat-safe Fresnel sky reflection sheen on wet tarmac & rain puddles (S1.2.2)
+	// Compat-safe Fresnel sky reflection sheen on wet tarmac & rain puddles (S1.2.2 + S3.2.1)
 	vec3 view_dir_w = normalize(cam_pos - v_world_pos);
 	float wet_fresnel = pow(1.0 - clamp(dot(normalize(v_world_normal), view_dir_w), 0.0, 1.0), 4.0);
 	vec3 wet_sky_refl = mix(vec3(0.42, 0.50, 0.62), vec3(0.72, 0.78, 0.86), clamp(view_dir_w.y + 0.35, 0.0, 1.0));
 	float wet_refl_w = clamp(puddle_mask * (0.16 + wet_fresnel * 0.42) * w_road, 0.0, 0.48);
 
+	float final_rough = (road_rough_override > 0.0) ? min(wet_rough, road_rough_override) : wet_rough;
 	ALBEDO = clamp(mix(base_col, wet_sky_refl, wet_refl_w), vec3(0.03), vec3(0.85));
-	METALLIC = 0.0;
-	ROUGHNESS = clamp(wet_rough, 0.08, 0.98);
+	METALLIC = clamp(road_metal, 0.0, 0.75);
+	ROUGHNESS = clamp(final_rough, 0.08, 0.98);
+	EMISSION = road_emission * (0.65 + 0.55 * wet_fresnel);
 	AO = ao_val;
 	AO_LIGHT_AFFECT = 0.42;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), blended_nrm, use_textures * (1.0 - puddle_mask * 0.85));

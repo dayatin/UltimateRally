@@ -204,6 +204,16 @@ static func create_terrain_material(profile: BiomeVisualProfile, wetness: float 
 		snow_alt = TerrainChunkBuilder.ALPINE_SNOWLINE_BASE_M + 8.0
 	mat.set_shader_parameter("snowline_altitude_m", snow_alt)
 	mat.set_shader_parameter("snow_tint", clamp_snow_albedo(Color(0.75, 0.79, 0.86)))
+	var paved_flag: float = 1.0 if road_folder == "tarmac" else 0.0
+	var urban_flag: float = 1.0 if (
+		profile.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY
+		or profile.biome_type == RallyEnums.BiomeType.DESERT_CITY
+		or profile.biome_type == RallyEnums.BiomeType.RUSSIAN_CITY
+	) else 0.0
+	var yellow_center: float = 1.0 if profile.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY else 0.0
+	mat.set_shader_parameter("is_paved_road", paved_flag)
+	mat.set_shader_parameter("is_urban_circuit", urban_flag)
+	mat.set_shader_parameter("double_yellow_center", yellow_center)
 	return mat
 
 

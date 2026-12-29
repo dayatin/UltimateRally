@@ -431,4 +431,11 @@ func test_height_blended_triplanar_terrain_shader_compat() -> String:
 	var snow_lin: Color = snow_col.srgb_to_linear()
 	if maxf(snow_lin.r, maxf(snow_lin.g, snow_lin.b)) > 0.785:
 		return "Terrain snow_tint exceeds 0.78 linear ceiling (lin=%s)" % str(snow_lin)
+	# S3.2.1: Verify paved/urban road microdetail shader parameters across tarmac vs gravel biomes
+	var nyc_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.NEW_YORK_CITY))
+	var forest_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.FOREST_GRAVEL))
+	if float(nyc_mat.get_shader_parameter("is_paved_road")) < 0.9 or float(nyc_mat.get_shader_parameter("is_urban_circuit")) < 0.9 or float(nyc_mat.get_shader_parameter("double_yellow_center")) < 0.9:
+		return "NYC road material missing paved/urban/double-yellow microdetail flags"
+	if float(forest_mat.get_shader_parameter("is_paved_road")) > 0.1 or float(forest_mat.get_shader_parameter("is_urban_circuit")) > 0.1:
+		return "Forest gravel material should not activate paved/urban road markings"
 	return ""

@@ -357,10 +357,10 @@
       "phase": "3.2",
       "agent": "shader-compat-architect",
       "title": "Upgrade road shader with aggregate micro-normals, racing-line wear, cracks, puddles, kerbs, drains & cat's-eyes",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Paved road microdetails in pbr_terrain.gdshader + PbrMaterialFactory: aggregate micro-normals (4.35x), rubber racing-line wear, tar cracks, faded/chipped center & edge markings, FIA red/white apex kerbs, manholes (48m), gutter drain grates (32m), bridge expansion joints (90m), retroreflective cat's-eye studs; 0 extra draw calls, 223/223 PASS, 82/82 live OpenGL3 frames 0 shader errors, security_audit PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:40:00Z"
     },
     {
       "id": "S3.3.1",
