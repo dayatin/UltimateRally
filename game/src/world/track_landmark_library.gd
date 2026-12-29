@@ -135,12 +135,17 @@ static func build_stage_landmark_plan(
 		plan.append({"id": "bridge_nyc_suspension_01", "dist_m": bridge_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var city_d: float = 54.0
 		var b_idx: int = 0
+		var nyc_midtown: Array[String] = ["bldg_nyc_glass_tower_01", "bldg_nyc_artdeco_tower_01", "bldg_nyc_corner_plaza_01"]
+		var nyc_historic: Array[String] = ["bldg_nyc_brownstone_block_01", "bldg_nyc_corner_plaza_01", "bldg_nyc_brownstone_block_01", "bldg_nyc_artdeco_tower_01"]
 		while city_d < nyc_max_d:
 			var ch: int = PropScatterGenerator.derive_chunk_seed(world_seed, b_idx, 9413)
+			var zone_t: float = city_d / nyc_max_d
+			# Distinct Manhattan districts: 0..33% Midtown Glass/Art Deco, 33..66% Historic Brownstone/Plaza, 66..100% Downtown Towers
+			var zone_bldgs: Array[String] = nyc_midtown if zone_t < 0.33 else (nyc_historic if zone_t < 0.66 else nyc_bldgs)
 			# Skip front row right behind the bridge towers
 			if absf(city_d - bridge_d) > 36.0:
-				var left_id: String = nyc_bldgs[ch % nyc_bldgs.size()]
-				var right_id: String = nyc_bldgs[(ch >> 4) % nyc_bldgs.size()]
+				var left_id: String = zone_bldgs[ch % zone_bldgs.size()]
+				var right_id: String = zone_bldgs[(ch >> 4) % zone_bldgs.size()]
 				var left_lat: float = -(24.0 + float((ch >> 8) % 5))
 				var right_lat: float = 24.0 + float((ch >> 12) % 5)
 				plan.append({"id": left_id, "dist_m": city_d, "lat_m": left_lat, "yaw_off": PI * 0.5, "y_off": -0.25})
@@ -189,11 +194,16 @@ static func build_stage_landmark_plan(
 		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var dc_d: float = 64.0
 		var dc_idx: int = 0
+		var dc_downtown: Array[String] = ["bldg_desert_spire_01", "bldg_desert_spire_01", "bldg_desert_windtower_01"]
+		var dc_souk: Array[String] = ["bldg_desert_souk_arcade_01", "bldg_desert_windtower_01", "bldg_desert_souk_arcade_01"]
 		while dc_d < dc_max_d:
 			var dh: int = PropScatterGenerator.derive_chunk_seed(world_seed, dc_idx, 9721)
+			var dc_zone_t: float = dc_d / dc_max_d
+			# Distinct Desert districts: 0..33% Glass Spires Downtown, 33..66% Souk & Windtower Old Quarter, 66..100% Oasis Boulevard
+			var dc_zone: Array[String] = dc_downtown if dc_zone_t < 0.33 else (dc_souk if dc_zone_t < 0.66 else dc_bldgs)
 			if absf(dc_d - gate_1_d) > 36.0 and absf(dc_d - gate_2_d) > 36.0:
-				var left_dc: String = dc_bldgs[dh % dc_bldgs.size()]
-				var right_dc: String = dc_bldgs[(dh >> 4) % dc_bldgs.size()]
+				var left_dc: String = dc_zone[dh % dc_zone.size()]
+				var right_dc: String = dc_zone[(dh >> 4) % dc_zone.size()]
 				var l_lat: float = -(24.0 + float((dh >> 8) % 6))
 				var r_lat: float = 24.0 + float((dh >> 12) % 6)
 				plan.append({"id": left_dc, "dist_m": dc_d, "lat_m": l_lat, "yaw_off": PI * 0.5, "y_off": -0.25})
@@ -239,11 +249,16 @@ static func build_stage_landmark_plan(
 		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var ru_d: float = 60.0
 		var ru_idx: int = 0
+		var ru_square: Array[String] = ["bldg_russian_cathedral_01", "bldg_russian_neoclassical_01", "bldg_russian_sister_tower_01"]
+		var ru_boulevard: Array[String] = ["bldg_russian_sister_tower_01", "bldg_russian_sister_tower_01", "bldg_russian_neoclassical_01"]
 		while ru_d < ru_max_d:
 			var rh: int = PropScatterGenerator.derive_chunk_seed(world_seed, ru_idx, 9857)
+			var ru_zone_t: float = ru_d / ru_max_d
+			# Distinct Russian districts: 0..33% Cathedral & Neoclassical Square, 33..66% Seven-Sisters Boulevard, 66..100% Imperial Avenue
+			var ru_zone: Array[String] = ru_square if ru_zone_t < 0.33 else (ru_boulevard if ru_zone_t < 0.66 else ru_bldgs)
 			if absf(ru_d - ru_gate_1_d) > 36.0 and absf(ru_d - ru_gate_2_d) > 36.0:
-				var left_ru: String = ru_bldgs[rh % ru_bldgs.size()]
-				var right_ru: String = ru_bldgs[(rh >> 4) % ru_bldgs.size()]
+				var left_ru: String = ru_zone[rh % ru_zone.size()]
+				var right_ru: String = ru_zone[(rh >> 4) % ru_zone.size()]
 				var rl_lat: float = -(24.0 + float((rh >> 8) % 5))
 				var rr_lat: float = 24.0 + float((rh >> 12) % 5)
 				plan.append({"id": left_ru, "dist_m": ru_d, "lat_m": rl_lat, "yaw_off": PI * 0.5, "y_off": -0.25})

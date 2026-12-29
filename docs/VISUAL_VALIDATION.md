@@ -16,6 +16,12 @@
 - **Desert City Mid-Avenue:** [desert_city_mirage_mid.png](file:///h:/rally/docs/visual_checks/desert_city_mirage_mid.png) — Arching multi-frond Blender date palms, cantilevered traffic lights, sandstone curbs, shaded souks & reflective spires, balanced golden daylight.
 - **Russian City Mid-Avenue:** [russian_city_winter_gp_mid.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp_mid.png) — Twin-trunk frosted silver birches, golden-spired Sister Towers (0 Moiré noise), neoclassical colonnades, crimson cathedrals, snowy curbs.
 
+## Live Full-Throttle Driving Motion Sequences (`scripts/capture_gameplay_sequence.gd`)
+- **9 Motion Frames Captured (0 Script Errors):**
+  - NYC: `docs/visual_checks/sequences/new_york_city_gp_seq_01..03.png` (`0.8 m → 2.9 m → 6.3 m` launch, tyre smoke, shift lights, Midtown Manhattan skyline)
+  - Desert City: `docs/visual_checks/sequences/desert_city_mirage_seq_01..03.png` (`0.7 m → 2.4 m → 5.1 m` launch, date palms, spires, desert sunlight)
+  - Russian City: `docs/visual_checks/sequences/russian_city_winter_gp_seq_01..03.png` (`0.7 m → 2.8 m → 6.1 m` launch, silver birches, golden Sister Towers)
+
 ## Honest Visual Polish Backlog (Caught by Live Inspection)
 - **Fixed in Cycle 4:** Replaced boxy `UrbanParkedTraffic` rectangles with real CC0 Kenney parked sedan/SUV GLB models (`prop_parked_sedan_01`, `prop_parked_suv_01`) and verified clean mid-avenue views in all 3 cities.
 - Ambient moving cross-traffic & walking pedestrian limb animations remain unimplemented beyond static/instanced sidewalk crowds and animated green/amber/red traffic signals.

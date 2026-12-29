@@ -211,3 +211,45 @@ func test_urban_ground_contact_zero_overlap_and_3_lap_progression() -> String:
 		if not finished_ok:
 			return "3-lap circuit progression failed to finish on %s (state=%d, completed=%d/%d)" % [String(eid), int(rc.state), rc.completed_laps, tc.default_laps]
 	return ""
+
+
+func test_urban_solid_collider_blocks_physics_raycast_and_leaves_road_clear() -> String:
+	var tc: TrackConfig = TrackConfig.get_track_by_event_id(&"new_york_city_gp")
+	var spline: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+	spline.configure_closed_loop(true, 1200.0)
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var lm_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, spline, tc.biome, tc.world_seed, 1200.0, 420.0)
+	await _get_tree().physics_frame
+	await _get_tree().physics_frame
+
+	var space: PhysicsDirectSpaceState3D = holder.get_world_3d().direct_space_state
+	var solid_hits: int = 0
+	for ch: Node in lm_root.get_children():
+		var sb: StaticBody3D = ch.get_node_or_null("SolidCollider") as StaticBody3D
+		if sb != null and ch is Node3D:
+			var bpos: Vector3 = (ch as Node3D).global_position
+			var from_p: Vector3 = bpos + Vector3(0.0, 3.0, -35.0)
+			var to_p: Vector3 = bpos + Vector3(0.0, 3.0, 0.0)
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_p, to_p)
+			var hit: Dictionary = space.intersect_ray(q)
+			if not hit.is_empty():
+				solid_hits += 1
+				if solid_hits >= 3:
+					break
+
+	# Also verify active center racing lane at start arch is completely unobstructed
+	var s0: SplineSample = spline.sample_at_distance(0.0)
+	var s1: SplineSample = spline.sample_at_distance(20.0)
+	var lane_q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		s0.position + Vector3(0.0, 1.0, 0.0),
+		s1.position + Vector3(0.0, 1.0, 0.0)
+	)
+	var lane_hit: Dictionary = space.intersect_ray(lane_q)
+	holder.queue_free()
+
+	if solid_hits < 3:
+		return "Expected live PhysicsDirectSpaceState3D raycast to hit >= 3 urban building colliders (got %d)" % solid_hits
+	if not lane_hit.is_empty():
+		return "Active urban center racing lane obstructed by collider: %s" % str(lane_hit.get("collider"))
+	return ""
