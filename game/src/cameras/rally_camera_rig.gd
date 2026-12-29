@@ -15,7 +15,7 @@ enum CameraMode {
 @export var active_mode: CameraMode = CameraMode.CHASE_NEAR
 @export_range(0.0, 1.0, 0.05) var camera_shake_scale: float = 1.0
 @export var base_fov_deg: float = 68.0
-@export var max_speed_fov_bonus_deg: float = 14.0
+@export var max_speed_fov_bonus_deg: float = 18.0
 
 const SPEED_BLUR_SHADER_PATH: String = "res://src/rendering/shaders/speed_motion_blur.gdshader"
 
@@ -124,10 +124,10 @@ func update_camera(
 	var speed: float = telemetry.speed_mps if telemetry != null else 0.0
 	var slip: float = telemetry.slip_angle_rad if telemetry != null else 0.0
 
-	# Speed-scaled dynamic FOV + turbo boost punch (frame-rate-independent exponential smoothing)
-	var speed_t: float = clampf(speed / 48.0, 0.0, 1.0)
+	# Speed-scaled dynamic FOV + turbo boost punch across 0..280+ km/h
+	var speed_t: float = clampf(speed / 68.0, 0.0, 1.0)
 	var boost_bar: float = telemetry.boost_bar if telemetry != null else 0.0
-	var boost_fov_bonus: float = clampf((boost_bar - 0.5) / 1.1, 0.0, 1.0) * 2.5 * speed_t
+	var boost_fov_bonus: float = clampf((boost_bar - 0.5) / 1.1, 0.0, 1.0) * 3.0 * speed_t
 	var target_fov: float = base_fov_deg + max_speed_fov_bonus_deg * speed_t + boost_fov_bonus
 	if active_mode == CameraMode.COCKPIT:
 		target_fov -= 4.0
@@ -138,8 +138,8 @@ func update_camera(
 	var fov_alpha: float = 1.0 - exp(-6.0 * dt)
 	camera.fov = lerpf(camera.fov, target_fov, fov_alpha)
 
-	# Cross-platform peripheral radial speed blur above ~80 km/h (22 m/s)
-	var target_blur: float = clampf((speed - 22.0) / 34.0, 0.0, 1.0)
+	# Cross-platform peripheral radial speed blur ramping smoothly across ~80..225 km/h
+	var target_blur: float = clampf((speed - 22.0) / 40.0, 0.0, 1.0)
 	if active_mode == CameraMode.CINEMATIC_DRONE:
 		target_blur *= 0.35
 	speed_blur_strength = lerpf(speed_blur_strength, target_blur, 1.0 - exp(-8.0 * dt))

@@ -59,3 +59,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `7b5392d` | `7.1.2` | `201 passed, 0 failed` | Shadow bias `0.025`, normal_bias `1.05`, fade `0.86`, blur `0.65/0.85/1.15` | Anti-shimmer tuning | None | `PASS` |
 | 2026-12-29 | `f058caf` | `7.1.3` | `201 passed, 0 failed` | Desktop min_scale `0.65` (mobile `0.50`), cooldown `0.85s`, `texture_mipmap_bias` wired | Phase 7.1 COMPLETE | None | `PASS` |
 | 2026-12-29 | `2e783fa` | `7.2.1` | `201 passed, 0 failed` | `gl_compatibility` fog fallback `0.0012 -> 0.00072`, aerial perspective `0.48` | Crisp skyline & mountain depth | None | `PASS` |
+| 2026-12-29 | `fe8dc5f` | `7.2.2` | `201 passed, 0 failed` | High-speed FOV `+18°`, boost punch `+3°`, blur ramp `22..62 m/s` | Tuned for 200–300 km/h racing | None | `PASS` |
