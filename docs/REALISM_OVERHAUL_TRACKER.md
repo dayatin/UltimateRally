@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`30 / 56` (53.6%)**  
-**Status Breakdown:** `VERIFIED`: 30 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 26  
-**Active Subphase:** `NONE` | **Next Queued:** `S3.3.1`
+**Verified Progress:** **`31 / 56` (55.4%)**  
+**Status Breakdown:** `VERIFIED`: 31 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 25  
+**Active Subphase:** `NONE` | **Next Queued:** `S3.3.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -11,7 +11,7 @@
 | `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 8 | 8 | 100.0% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 6 | 6 | 100.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 7 | 7 | 100.0% |
-| `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 3 | 5 | 60.0% |
+| `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 4 | 5 | 80.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 0 | 7 | 0.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 0 | 5 | 0.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 0 | 5 | 0.0% |
@@ -51,7 +51,7 @@
 | `S3.1.1` | `S3` | `3.1` | `shader-compat-architect` | `VERIFIED` | Upgrade TerrainChunkBuilder to domain-warped fBM + eroded glacial valleys, cliff strata >42 deg & vista rings | Domain-warped fBM + U-shaped eroded glacial valleys, >42 deg cliff strata, talus scree, Alpine snowlines, 3 fog-matched concentric distant vista rings (1.2-3.5 km), camera.far=4200m; 222/222 PASS, chunk_gen_p95_ms=7.81ms, soak_25km_mem_delta_mb=0.46MB, security_audit PASS |
 | `S3.1.2` | `S3` | `3.1` | `shader-compat-architect` | `VERIFIED` | Implement gl_compatibility height-blended triplanar terrain splat shader with macro noise breakup | Height-blended triplanar splat shader (sample_terrain_triplanar_rgb, 2-octave macro_fbm + distant 0.33x cross-fade, height_blend_depth=0.14, Alpine snowline <=0.78 linear, 12<=16 samplers); 223/223 PASS, 82/82 live OpenGL3 frames compiled with 0 shader errors (wc=0.12%, max_dc=633<=650), security_audit PASS |
 | `S3.2.1` | `S3` | `3.2` | `shader-compat-architect` | `VERIFIED` | Upgrade road shader with aggregate micro-normals, racing-line wear, cracks, puddles, kerbs, drains & cat's-eyes | Paved road microdetails in pbr_terrain.gdshader + PbrMaterialFactory: aggregate micro-normals (4.35x), rubber racing-line wear, tar cracks, faded/chipped center & edge markings, FIA red/white apex kerbs, manholes (48m), gutter drain grates (32m), bridge expansion joints (90m), retroreflective cat's-eye studs; 0 extra draw calls, 223/223 PASS, 82/82 live OpenGL3 frames 0 shader errors, security_audit PASS |
-| `S3.3.1` | `S3` | `3.3` | `shader-compat-architect` | `TODO` | Build gl_compatibility Gerstner wave + Fresnel + vertex-depth shoreline foam water_surface.gdshader | — |
+| `S3.3.1` | `S3` | `3.3` | `shader-compat-architect` | `VERIFIED` | Build gl_compatibility Gerstner wave + Fresnel + vertex-depth shoreline foam water_surface.gdshader | gl_compatibility Gerstner wave + Schlick Fresnel + vertex-depth shoreline foam water shader (water_surface.gdshader, 0 texture samplers, 0 depth/screen texture assumptions, 5 presets in PbrMaterialFactory, ShadersPrewarmed: 6); 224/224 PASS, live OpenGL3 BOOT_OK 0 shader errors, security_audit & validate_assets PASS |
 | `S3.3.2` | `S3` | `3.3` | `shader-compat-architect` | `TODO` | Integrate ocean coastline, rivers beneath bridges, oasis lagoons, frozen riverbanks & fordable water crossings | — |
 | `S4.1.1` | `S4` | `4.1` | `shader-compat-architect` | `TODO` | Implement building_window_parallax.gdshader (3D recessed rooms, blinds, sky reflections, night lighting) | — |
 | `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `TODO` | Rebuild NYC/Desert/Russian buildings with shopfronts, cornices, fire escapes, mashrabiya, onion domes (>=8/city) | — |

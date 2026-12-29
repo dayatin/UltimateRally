@@ -439,3 +439,29 @@ func test_height_blended_triplanar_terrain_shader_compat() -> String:
 	if float(forest_mat.get_shader_parameter("is_paved_road")) > 0.1 or float(forest_mat.get_shader_parameter("is_urban_circuit")) > 0.1:
 		return "Forest gravel material should not activate paved/urban road markings"
 	return ""
+
+
+func test_gerstner_water_shader_compat_and_presets() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/water_surface.gdshader") as Shader
+	if sh == null:
+		return "Failed to load water_surface.gdshader"
+	var code: String = sh.code
+	if code.find("gerstner_wave") < 0 or code.find("fresnel") < 0 or code.find("foam_mask") < 0:
+		return "water_surface.gdshader missing Gerstner wave, Fresnel, or shoreline foam logic"
+	if code.find("hint_depth_texture") >= 0 or code.find("hint_screen_texture") >= 0:
+		return "water_surface.gdshader must not rely on hint_depth_texture or hint_screen_texture on gl_compatibility"
+	if code.count("uniform sampler2D") > 4:
+		return "water_surface.gdshader should stay ultra-lightweight on mobile texture units"
+
+	for preset: StringName in [&"ocean", &"river", &"oasis", &"frozen_river", &"shallow_ford"]:
+		var mat: ShaderMaterial = PbrMaterialFactory.create_water_material(preset)
+		if mat == null or mat.shader != sh:
+			return "Failed to create water material preset: %s" % String(preset)
+		var fc: Color = mat.get_shader_parameter("foam_color") as Color
+		var fc_lin: Color = fc.srgb_to_linear()
+		if maxf(fc_lin.r, maxf(fc_lin.g, fc_lin.b)) > 0.785:
+			return "Water foam_color exceeds 0.78 linear ceiling on preset %s" % String(preset)
+	var frozen: ShaderMaterial = PbrMaterialFactory.create_water_material(&"frozen_river")
+	if float(frozen.get_shader_parameter("ice_blend")) < 0.7:
+		return "frozen_river preset must activate ice_blend"
+	return ""

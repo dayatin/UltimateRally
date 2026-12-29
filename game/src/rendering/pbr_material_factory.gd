@@ -2,6 +2,7 @@ class_name PbrMaterialFactory
 extends Object
 
 const TERRAIN_SHADER_PATH: String = "res://src/rendering/shaders/pbr_terrain.gdshader"
+const WATER_SHADER_PATH: String = "res://src/rendering/shaders/water_surface.gdshader"
 const PBR_BASE_DIR: String = "res://assets/textures/pbr"
 const MIN_PBR_ALBEDO: float = 0.03
 const MAX_PBR_ALBEDO: float = 0.85
@@ -347,6 +348,7 @@ static func prewarm_shaders() -> int:
 		return _prewarmed_shaders.size()
 	var paths: Array[String] = [
 		"res://src/rendering/shaders/pbr_terrain.gdshader",
+		"res://src/rendering/shaders/water_surface.gdshader",
 		"res://src/rendering/shaders/compat_hdri_reflection.gdshader",
 		"res://src/rendering/shaders/foliage_wind.gdshader",
 		"res://src/rendering/shaders/dynamic_rally_sky.gdshader",
@@ -359,6 +361,62 @@ static func prewarm_shaders() -> int:
 				_prewarmed_shaders.append(sh)
 	get_urban_facade_atlas()
 	return _prewarmed_shaders.size()
+
+
+static func create_water_material(preset: StringName = &"ocean") -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load(WATER_SHADER_PATH) as Shader
+	var foam_safe: Color = clamp_snow_albedo(Color(0.76, 0.80, 0.84))
+	mat.set_shader_parameter("foam_color", foam_safe)
+	mat.set_shader_parameter("ice_color", clamp_snow_albedo(Color(0.72, 0.78, 0.84)))
+	match preset:
+		&"ocean":
+			mat.set_shader_parameter("shallow_color", Color(0.08, 0.36, 0.40))
+			mat.set_shader_parameter("deep_color", Color(0.03, 0.11, 0.24))
+			mat.set_shader_parameter("wave_amplitude", 0.34)
+			mat.set_shader_parameter("wave_frequency", 0.20)
+			mat.set_shader_parameter("wave_speed", 1.25)
+			mat.set_shader_parameter("foam_width", 0.28)
+			mat.set_shader_parameter("ice_blend", 0.0)
+			mat.set_shader_parameter("base_roughness", 0.06)
+		&"river":
+			mat.set_shader_parameter("shallow_color", Color(0.10, 0.28, 0.26))
+			mat.set_shader_parameter("deep_color", Color(0.04, 0.13, 0.18))
+			mat.set_shader_parameter("wave_amplitude", 0.14)
+			mat.set_shader_parameter("wave_frequency", 0.42)
+			mat.set_shader_parameter("wave_speed", 1.65)
+			mat.set_shader_parameter("foam_width", 0.22)
+			mat.set_shader_parameter("ice_blend", 0.0)
+			mat.set_shader_parameter("base_roughness", 0.08)
+		&"oasis":
+			mat.set_shader_parameter("shallow_color", Color(0.10, 0.46, 0.44))
+			mat.set_shader_parameter("deep_color", Color(0.04, 0.22, 0.30))
+			mat.set_shader_parameter("sky_horizon_color", Color(0.82, 0.76, 0.66))
+			mat.set_shader_parameter("wave_amplitude", 0.08)
+			mat.set_shader_parameter("wave_frequency", 0.35)
+			mat.set_shader_parameter("wave_speed", 0.65)
+			mat.set_shader_parameter("foam_width", 0.14)
+			mat.set_shader_parameter("ice_blend", 0.0)
+			mat.set_shader_parameter("base_roughness", 0.05)
+		&"frozen_river":
+			mat.set_shader_parameter("shallow_color", Color(0.12, 0.20, 0.28))
+			mat.set_shader_parameter("deep_color", Color(0.04, 0.09, 0.16))
+			mat.set_shader_parameter("wave_amplitude", 0.05)
+			mat.set_shader_parameter("wave_frequency", 0.30)
+			mat.set_shader_parameter("wave_speed", 0.45)
+			mat.set_shader_parameter("foam_width", 0.16)
+			mat.set_shader_parameter("ice_blend", 0.85)
+			mat.set_shader_parameter("base_roughness", 0.14)
+		&"shallow_ford":
+			mat.set_shader_parameter("shallow_color", Color(0.18, 0.26, 0.24))
+			mat.set_shader_parameter("deep_color", Color(0.09, 0.16, 0.18))
+			mat.set_shader_parameter("wave_amplitude", 0.06)
+			mat.set_shader_parameter("wave_frequency", 0.65)
+			mat.set_shader_parameter("wave_speed", 1.85)
+			mat.set_shader_parameter("foam_width", 0.34)
+			mat.set_shader_parameter("ice_blend", 0.0)
+			mat.set_shader_parameter("base_roughness", 0.10)
+	return mat
 
 
 static func prewarm_all_biomes() -> void:

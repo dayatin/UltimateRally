@@ -12,7 +12,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S3.1.1`: Upgrade `TerrainChunkBuilder` from spiky cones to domain-warped fBM + eroded glacial valleys, rocky cliff strata (`> 42°`), talus scree, Alpine snowlines & fog-matched distant vista rings (`1.2–3.5 km`)
 - [x] `S3.1.2`: Implement `gl_compatibility` height-blended triplanar terrain splat shader with macro noise breakup
 - [x] `S3.2.1`: Upgrade asphalt/concrete road shader with aggregate micro-normals, rubber wear, tar cracks, puddles, chipped markings, FIA apex kerbs, manholes, drain grates, expansion joints & cat's-eyes
-- [ ] `S3.3.1`: Build `gl_compatibility` Gerstner wave + Fresnel + vertex-depth shoreline foam water shader (`water_surface.gdshader`)
+- [x] `S3.3.1`: Build `gl_compatibility` Gerstner wave + Fresnel + vertex-depth shoreline foam water shader (`water_surface.gdshader`)
 - [ ] `S3.3.2`: Integrate ocean coastline/surf along Coastal Cliff Rally, rivers beneath bridges, desert oasis lagoons, frozen Russian riverbanks & fordable shallow water crossings
 
 ## Upcoming Stages

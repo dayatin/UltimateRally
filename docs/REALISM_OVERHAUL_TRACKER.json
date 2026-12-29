@@ -369,10 +369,10 @@
       "phase": "3.3",
       "agent": "shader-compat-architect",
       "title": "Build gl_compatibility Gerstner wave + Fresnel + vertex-depth shoreline foam water_surface.gdshader",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "gl_compatibility Gerstner wave + Schlick Fresnel + vertex-depth shoreline foam water shader (water_surface.gdshader, 0 texture samplers, 0 depth/screen texture assumptions, 5 presets in PbrMaterialFactory, ShadersPrewarmed: 6); 224/224 PASS, live OpenGL3 BOOT_OK 0 shader errors, security_audit & validate_assets PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:44:11Z"
     },
     {
       "id": "S3.3.2",
