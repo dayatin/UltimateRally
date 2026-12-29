@@ -19,6 +19,25 @@ var surface_query_callback: Callable = Callable()
 var damage_modifiers: Dictionary = {}
 
 var _last_impact_impulse: float = 0.0
+var _was_airborne: bool = false
+var _airborne_time_s: float = 0.0
+var _bump_stop_spark_intensity: float = 0.0
+var _scrape_intensity: float = 0.0
+var _last_collision_was_vehicle: bool = false
+
+
+func configure_driving_assists(
+	abs_on: bool,
+	tcs_on: bool,
+	stability_on: bool,
+	countersteer_strength: float = 0.25
+) -> void:
+	if config == null:
+		config = VehicleConfig.new()
+	config.abs_enabled = abs_on
+	config.traction_control_enabled = tcs_on
+	config.stability_control_enabled = stability_on
+	config.countersteer_assist = clampf(countersteer_strength, 0.0, 1.0)
 
 
 func set_damage_modifiers(mods: Dictionary) -> void:
@@ -60,10 +79,24 @@ func set_input_state(input: InputState) -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_last_impact_impulse = 0.0
+	_last_collision_was_vehicle = false
+	var max_scrape: float = 0.0
 	for i: int in range(state.get_contact_count()):
 		var imp: float = state.get_contact_impulse(i).length()
 		if imp > _last_impact_impulse:
 			_last_impact_impulse = imp
+		var other: Object = state.get_contact_collider_object(i)
+		if other is RallyVehicleBody:
+			_last_collision_was_vehicle = true
+			max_scrape = maxf(max_scrape, clampf(imp / 4500.0 + 0.25, 0.25, 1.0))
+			# Clean car-to-car side-rub elastic separation impulse prevents bumper-locking
+			var normal_in: Vector3 = state.get_contact_local_normal(i)
+			if normal_in.length_squared() > 0.01:
+				state.apply_central_impulse(normal_in.normalized() * clampf(imp * 0.12, 120.0, 1400.0))
+		elif other != null and other.has_meta(&"is_guardrail_barrier"):
+			max_scrape = maxf(max_scrape, clampf(imp / 3500.0 + 0.20, 0.20, 1.0))
+	if max_scrape > _scrape_intensity:
+		_scrape_intensity = max_scrape
 
 
 func _physics_process(delta: float) -> void:
@@ -240,10 +273,28 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 		var downforce_mag: float = 0.5 * air_density * config.downforce_coefficient * config.frontal_area_m2 * speed_sq
 		apply_central_force(-linear_velocity.normalized() * drag_mag - up_dir * downforce_mag)
 
-	# 5b. Airborne attitude damping + high-angle drift yaw recovery + optional ESC stability intervention
-	if grounded_count == 0 and linear_velocity.length() > 6.0:
-		# Subtle aerodynamic/chassis pitch-roll stabilization prevents chaotic tumbling off rally crests
-		apply_torque(-right_dir * angular_velocity.dot(right_dir) * config.mass_kg * 0.65 - forward_dir * angular_velocity.dot(forward_dir) * config.mass_kg * 0.45)
+	# 5b. Airborne attitude & pitch-horizon stabilization + jump bump-stop sparks (S2.3.3)
+	if grounded_count == 0:
+		_airborne_time_s += dt
+		if linear_velocity.length() > 4.0:
+			var pitch_rad: float = asin(clampf(forward_dir.y, -1.0, 1.0))
+			var roll_rad: float = asin(clampf(right_dir.y, -1.0, 1.0))
+			# Subtle horizon-leveling torque + angular damping prevents nose-dives & chaotic tumbling off crests
+			apply_torque(
+				-right_dir * (angular_velocity.dot(right_dir) * config.mass_kg * 0.70 + pitch_rad * config.mass_kg * 1.45)
+				- forward_dir * (angular_velocity.dot(forward_dir) * config.mass_kg * 0.50 + roll_rad * config.mass_kg * 1.15)
+			)
+	else:
+		var max_comp_ratio: float = 0.0
+		for w_c: SuspensionWheel in wheels:
+			if w_c.grounded:
+				max_comp_ratio = maxf(max_comp_ratio, w_c.compression_m / maxf(config.suspension_travel_m, 0.05))
+		if (_was_airborne and _airborne_time_s >= 0.18) or max_comp_ratio > 0.90:
+			_bump_stop_spark_intensity = maxf(_bump_stop_spark_intensity, clampf(max_comp_ratio, 0.45, 1.0))
+		_airborne_time_s = 0.0
+	_was_airborne = (grounded_count == 0)
+	_bump_stop_spark_intensity = maxf(_bump_stop_spark_intensity - dt * 2.8, 0.0)
+	_scrape_intensity = maxf(_scrape_intensity - dt * 3.2, 0.0)
 	var yaw_slip: float = absf(atan2(lateral_speed, maxf(absf(forward_speed), 1.0)))
 	if grounded_count >= 2 and forward_speed > 6.0 and yaw_slip > 0.72:
 		var spin_excess: float = clampf((yaw_slip - 0.72) / 0.55, 0.0, 1.0)
@@ -264,6 +315,9 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 	telemetry.slip_angle_rad = atan2(lateral_speed, maxf(absf(forward_speed), 1.0))
 	telemetry.is_airborne = grounded_count == 0
 	telemetry.impact_impulse = _last_impact_impulse
+	telemetry.bump_stop_spark_intensity = _bump_stop_spark_intensity
+	telemetry.scrape_intensity = _scrape_intensity
+	telemetry.last_collision_was_vehicle = _last_collision_was_vehicle
 
 
 func _solve_baseline_tyre(

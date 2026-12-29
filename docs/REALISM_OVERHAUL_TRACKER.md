@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`26 / 56` (46.4%)**  
-**Status Breakdown:** `VERIFIED`: 26 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 30  
-**Active Subphase:** `NONE` | **Next Queued:** `S2.3.3`
+**Verified Progress:** **`27 / 56` (48.2%)**  
+**Status Breakdown:** `VERIFIED`: 27 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 29  
+**Active Subphase:** `NONE` | **Next Queued:** `S3.1.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -10,7 +10,7 @@
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
 | `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 8 | 8 | 100.0% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 6 | 6 | 100.0% |
-| `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 6 | 7 | 85.7% |
+| `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 7 | 7 | 100.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 0 | 7 | 0.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 0 | 5 | 0.0% |
@@ -47,7 +47,7 @@
 | `S2.2.2` | `S2` | `2.2` | `vehicle-dynamics-engineer` | `VERIFIED` | Gate dust/sand/snow/water/smoke/skids strictly to per-wheel contact tag + test_surface_truth_on_all_tracks.gd | Strict per-wheel VFX & skid-mark gating in SurfaceVfxController/SkidMarkPool (zero dry dust/chips on rolling tarmac/bridge, spray-only in shallow water) + game/tests/integration/test_surface_truth_on_all_tracks.gd covering all 13 tracks; 219/219 PASS, 0 SCRIPT ERROR |
 | `S2.3.1` | `S2` | `2.3` | `vehicle-dynamics-engineer` | `VERIFIED` | Tune Pacejka combined-slip, load transfer, anti-roll, gravel/snow power-slide & hydroplaning drag | Tuned Pacejka combined-slip friction ellipse, load sensitivity (0.095), loose-surface gravel/snow/dirt/sand power-slide plateau, shallow-water hydroplaning (10 m/s onset + quadratic drag), and progressive bump-stop damping in TyreModel/SuspensionWheel; 219/219 PASS, 0 SCRIPT ERROR |
 | `S2.3.2` | `S2` | `2.3` | `vehicle-dynamics-engineer` | `VERIFIED` | Implement active Nitrous (N2O) system (earn via drifts/near-misses/slipstream/airtime, surge, flames, FOV, cooldown) | Created NitrousSystem (separate from turbo BAR; earns charge from drifts/airtime/slipstream/near-misses; triggers +28%-49% torque surge + jet thrust + cyan-blue exhaust flames + +7.5deg FOV kick + thermal cooldown), wired through InputState/InputManager/InputProcessor/VehicleTelemetry/RallyVehicleBody/RallyVehicleRig/RallyCameraRig/rally_stage.gd; 219/219 PASS, 0 SCRIPT ERROR |
-| `S2.3.3` | `S2` | `2.3` | `vehicle-dynamics-engineer` | `TODO` | Add jump bump-stop damping/sparks, knockable props, car-to-car scrapes, assists + test_nitrous_drift_jump_physics.gd | — |
+| `S2.3.3` | `S2` | `2.3` | `vehicle-dynamics-engineer` | `VERIFIED` | Add jump bump-stop damping/sparks, knockable props, car-to-car scrapes, assists + test_nitrous_drift_jump_physics.gd | Jump bump-stop sparks, air-pitch stabilization, car-to-car elastic separation + guardrail scrapes, configure_driving_assists(), KnockableProp (4 archetypes), test_nitrous_drift_jump_physics.gd; 221/221 PASS, security_audit PASS, framework PASS |
 | `S3.1.1` | `S3` | `3.1` | `shader-compat-architect` | `TODO` | Upgrade TerrainChunkBuilder to domain-warped fBM + eroded glacial valleys, cliff strata >42 deg & vista rings | — |
 | `S3.1.2` | `S3` | `3.1` | `shader-compat-architect` | `TODO` | Implement gl_compatibility height-blended triplanar terrain splat shader with macro noise breakup | — |
 | `S3.2.1` | `S3` | `3.2` | `shader-compat-architect` | `TODO` | Upgrade road shader with aggregate micro-normals, racing-line wear, cracks, puddles, kerbs, drains & cat's-eyes | — |

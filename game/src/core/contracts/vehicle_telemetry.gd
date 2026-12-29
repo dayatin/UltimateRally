@@ -13,6 +13,9 @@ var slip_angle_rad: float = 0.0
 var wheel_states: Array[WheelTelemetry] = []
 var is_airborne: bool = false
 var impact_impulse: float = 0.0
+var bump_stop_spark_intensity: float = 0.0
+var scrape_intensity: float = 0.0
+var last_collision_was_vehicle: bool = false
 
 
 func _init() -> void:
