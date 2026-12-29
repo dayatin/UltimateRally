@@ -4,6 +4,7 @@ extends Object
 const TERRAIN_SHADER_PATH: String = "res://src/rendering/shaders/pbr_terrain.gdshader"
 const WATER_SHADER_PATH: String = "res://src/rendering/shaders/water_surface.gdshader"
 const BUILDING_WINDOW_PARALLAX_SHADER_PATH: String = "res://src/rendering/shaders/building_window_parallax.gdshader"
+const CROWD_ANIM_SHADER_PATH: String = "res://src/rendering/shaders/crowd_pedestrian_anim.gdshader"
 const PBR_BASE_DIR: String = "res://assets/textures/pbr"
 const MIN_PBR_ALBEDO: float = 0.03
 const MAX_PBR_ALBEDO: float = 0.85
@@ -351,6 +352,7 @@ static func prewarm_shaders() -> int:
 		"res://src/rendering/shaders/pbr_terrain.gdshader",
 		"res://src/rendering/shaders/water_surface.gdshader",
 		"res://src/rendering/shaders/building_window_parallax.gdshader",
+		"res://src/rendering/shaders/crowd_pedestrian_anim.gdshader",
 		"res://src/rendering/shaders/compat_hdri_reflection.gdshader",
 		"res://src/rendering/shaders/foliage_wind.gdshader",
 		"res://src/rendering/shaders/dynamic_rally_sky.gdshader",
@@ -772,6 +774,15 @@ static func create_hdri_reflection_material(
 		mat.set_shader_parameter("use_hdri_tex", 1.0)
 	else:
 		mat.set_shader_parameter("use_hdri_tex", 0.0)
+	return mat
+
+
+static func create_crowd_material(cheer_intensity: float = 0.75) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load(CROWD_ANIM_SHADER_PATH) as Shader
+	mat.set_shader_parameter("cheer_intensity", clampf(cheer_intensity, 0.0, 1.5))
+	mat.set_shader_parameter("anim_speed", 2.6)
+	mat.set_shader_parameter("roughness_val", 0.82)
 	return mat
 
 

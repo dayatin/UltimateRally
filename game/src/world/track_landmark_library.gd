@@ -795,28 +795,26 @@ static func _spawn_urban_avenue_details(
 		d_xr += 140.0
 	_add_multimesh(parent, "UrbanCrossStreets", xroad_mesh, xroad_mat, xroad_xfs, 0.0, false)
 
-	# 5. Sidewalk pedestrian silhouettes (standing along sidewalks behind curbs, clear of roadbed)
-	var ped_mesh: CapsuleMesh = CapsuleMesh.new()
-	ped_mesh.radius = 0.24
-	ped_mesh.height = 1.72
-	ped_mesh.radial_segments = 6
-	ped_mesh.rings = 2
-	var ped_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ped_mat.albedo_color = Color(0.22, 0.26, 0.34) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.84, 0.80, 0.72) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.26, 0.20, 0.24))
-	ped_mat.roughness = 0.82
+	# 5. Vertex-animated sidewalk pedestrians & cheering spectators (safe behind curbs, seasonal outfits)
+	var ped_mesh: ArrayMesh = _build_stylized_person_mesh()
+	var ped_mat: ShaderMaterial = PbrMaterialFactory.create_crowd_material(0.55)
+	var ped_palette: Array[Color] = _get_crowd_outfit_palette(biome)
 	var ped_xfs: Array[Transform3D] = []
-	var d_ped: float = 24.0
+	var ped_cols: Array[Color] = []
+	var d_ped: float = 22.0
 	var p_i: int = 0
 	while d_ped < max_d:
 		var sp: SplineSample = spline.sample_at_distance(fposmod(d_ped, max_d))
 		var fwdp: Vector3 = Vector3(sp.forward.x, 0.0, sp.forward.z).normalized()
 		var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
 		var side_p: float = -1.0 if (p_i % 2 == 0) else 1.0
-		var lat_p: float = side_p * (half_w + 2.6 + float(p_i % 3) * 0.7)
-		ped_xfs.append(Transform3D(Basis.IDENTITY, sp.position + rightp * lat_p + Vector3(0.0, 0.88, 0.0)))
-		d_ped += 40.0
+		var lat_p: float = side_p * (half_w + 2.55 + float(p_i % 3) * 0.55)
+		var b_p: Basis = Basis.looking_at(-rightp * side_p, Vector3.UP)
+		ped_xfs.append(Transform3D(b_p, sp.position + rightp * lat_p + Vector3(0.0, 0.18, 0.0)))
+		ped_cols.append(ped_palette[p_i % ped_palette.size()])
+		d_ped += 30.0
 		p_i += 1
-	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, false)
+	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, false, ped_cols)
 
 
 ## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /
@@ -899,6 +897,9 @@ static func _spawn_regional_street_furniture_and_zones(
 	# 4. Marshal & spectator safety zones (tape fence + marshal flag posts every 180m across 0%-100%)
 	var mz_mesh: ArrayMesh = _build_marshal_spectator_zone_mesh()
 	var mz_xfs: Array[Transform3D] = []
+	var spec_xfs: Array[Transform3D] = []
+	var spec_cols: Array[Color] = []
+	var spec_palette: Array[Color] = _get_crowd_outfit_palette(biome)
 	var d_mz: float = 95.0
 	var mz_i: int = 0
 	while d_mz < max_d:
@@ -909,9 +910,21 @@ static func _spawn_regional_street_furniture_and_zones(
 		var bm: Basis = Basis.looking_at(fwdm, Vector3.UP)
 		var lat_m: float = side_m * (half_w + (4.2 if is_city else 5.4))
 		mz_xfs.append(Transform3D(bm, sm.position + rightm * lat_m + Vector3(0.0, 0.14 if is_city else -0.05, 0.0)))
+		# S4.4.2: Cluster cheering rally spectators safely behind safety tape on rural stages
+		if not is_city:
+			var b_face: Basis = Basis.looking_at(-rightm * side_m, Vector3.UP)
+			for si: int in range(4):
+				var off_d: float = -3.0 + float(si) * 2.0
+				var lat_s: float = side_m * (half_w + 6.15 + float(si % 2) * 0.55)
+				spec_xfs.append(Transform3D(b_face, sm.position + fwdm * off_d + rightm * lat_s + Vector3(0.0, -0.06, 0.0)))
+				spec_cols.append(spec_palette[(mz_i * 4 + si) % spec_palette.size()])
 		d_mz += 180.0
 		mz_i += 1
 	_add_multimesh(parent, "MarshalSpectatorZonesMMI", mz_mesh, vcol_mat, mz_xfs, 0.0, false)
+	if not is_city and not spec_xfs.is_empty():
+		var spec_mesh: ArrayMesh = _build_stylized_person_mesh()
+		var spec_mat: ShaderMaterial = PbrMaterialFactory.create_crowd_material(1.15)
+		_add_multimesh(parent, "RallySpectatorsMMI", spec_mesh, spec_mat, spec_xfs, 0.0, false, spec_cols)
 
 	# 5. Sagging overhead utility cables spanning pole-to-pole along 0%-100% (1 merged draw call)
 	_build_sagging_utility_cables(parent, spline, max_d, half_w + (4.0 if is_city else 6.8))
@@ -941,6 +954,91 @@ static func _append_vcol_box(st: SurfaceTool, center: Vector3, size: Vector3, co
 		st.set_color(col); st.add_vertex(q[0] as Vector3)
 		st.set_color(col); st.add_vertex(q[2] as Vector3)
 		st.set_color(col); st.add_vertex(q[3] as Vector3)
+
+
+static func _append_uv_box(st: SurfaceTool, center: Vector3, size: Vector3, uv_val: Vector2) -> void:
+	var hx: float = size.x * 0.5
+	var hy: float = size.y * 0.5
+	var hz: float = size.z * 0.5
+	var c000: Vector3 = center + Vector3(-hx, -hy, -hz)
+	var c100: Vector3 = center + Vector3(hx, -hy, -hz)
+	var c110: Vector3 = center + Vector3(hx, hy, -hz)
+	var c010: Vector3 = center + Vector3(-hx, hy, -hz)
+	var c001: Vector3 = center + Vector3(-hx, -hy, hz)
+	var c101: Vector3 = center + Vector3(hx, -hy, hz)
+	var c111: Vector3 = center + Vector3(hx, hy, hz)
+	var c011: Vector3 = center + Vector3(-hx, hy, hz)
+	var quads: Array[Array] = [
+		[c001, c101, c111, c011], [c100, c000, c010, c110],
+		[c000, c001, c011, c010], [c101, c100, c110, c111],
+		[c011, c111, c110, c010], [c000, c100, c101, c001],
+	]
+	for q: Array in quads:
+		st.set_uv(uv_val); st.add_vertex(q[0] as Vector3)
+		st.set_uv(uv_val); st.add_vertex(q[1] as Vector3)
+		st.set_uv(uv_val); st.add_vertex(q[2] as Vector3)
+		st.set_uv(uv_val); st.add_vertex(q[0] as Vector3)
+		st.set_uv(uv_val); st.add_vertex(q[2] as Vector3)
+		st.set_uv(uv_val); st.add_vertex(q[3] as Vector3)
+
+
+## Articulated humanoid mesh rooted at y=0.0 for vertex-animated crowds & pedestrians (S4.4.2).
+## UV.x=1 marks seasonal outfit jacket/sleeves (tinted via MultiMesh instance color);
+## UV.y=1 marks cheering forearms driven by crowd_pedestrian_anim.gdshader.
+static func _build_stylized_person_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Planted legs/trousers (y = 0.0 -> 0.78, static base)
+	_append_uv_box(st, Vector3(-0.11, 0.39, 0.0), Vector3(0.14, 0.78, 0.16), Vector2(0.0, 0.0))
+	_append_uv_box(st, Vector3( 0.11, 0.39, 0.0), Vector3(0.14, 0.78, 0.16), Vector2(0.0, 0.0))
+	# Seasonal jacket torso (y = 0.78 -> 1.38)
+	_append_uv_box(st, Vector3(0.0, 1.08, 0.0), Vector3(0.42, 0.60, 0.24), Vector2(1.0, 0.0))
+	# Cheering/waving left & right arms (shoulder + forearm animated via UV.y)
+	_append_uv_box(st, Vector3(-0.29, 1.16, 0.0), Vector3(0.13, 0.36, 0.13), Vector2(1.0, 0.45))
+	_append_uv_box(st, Vector3( 0.29, 1.16, 0.0), Vector3(0.13, 0.36, 0.13), Vector2(1.0, 0.45))
+	_append_uv_box(st, Vector3(-0.31, 1.44, 0.0), Vector3(0.11, 0.28, 0.11), Vector2(1.0, 1.0))
+	_append_uv_box(st, Vector3( 0.31, 1.44, 0.0), Vector3(0.11, 0.28, 0.11), Vector2(1.0, 1.0))
+	# Head + subtle cap/beanie
+	_append_uv_box(st, Vector3(0.0, 1.54, 0.0), Vector3(0.24, 0.26, 0.24), Vector2(0.0, 0.0))
+	_append_uv_box(st, Vector3(0.0, 1.69, 0.0), Vector3(0.26, 0.09, 0.26), Vector2(1.0, 0.0))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _get_crowd_outfit_palette(biome: RallyEnums.BiomeType) -> Array[Color]:
+	match biome:
+		RallyEnums.BiomeType.NEW_YORK_CITY:
+			return [
+				Color(0.18, 0.24, 0.36), # Navy commuter coat
+				Color(0.68, 0.16, 0.16), # Crimson jacket
+				Color(0.84, 0.62, 0.14), # Mustard windbreaker
+				Color(0.16, 0.44, 0.40), # Teal hoodie
+				Color(0.28, 0.30, 0.34), # Charcoal trench
+			]
+		RallyEnums.BiomeType.DESERT_CITY, RallyEnums.BiomeType.DESERT_CANYON:
+			return [
+				Color(0.84, 0.80, 0.72), # Linen cream
+				Color(0.76, 0.64, 0.48), # Warm sand
+				Color(0.68, 0.32, 0.20), # Terracotta
+				Color(0.18, 0.46, 0.48), # Oasis teal
+				Color(0.22, 0.28, 0.46), # Desert indigo
+			]
+		RallyEnums.BiomeType.RUSSIAN_CITY, RallyEnums.BiomeType.NORDIC_SNOW:
+			return [
+				Color(0.58, 0.16, 0.18), # Burgundy parka
+				Color(0.16, 0.34, 0.26), # Winter pine coat
+				Color(0.24, 0.34, 0.48), # Slate puffer
+				Color(0.78, 0.56, 0.18), # Ochre winter jacket
+				Color(0.70, 0.74, 0.78), # Frost gray anorak
+			]
+		_:
+			return [
+				Color(0.92, 0.42, 0.08), # High-vis marshal orange
+				Color(0.90, 0.76, 0.10), # Rally caution yellow
+				Color(0.14, 0.42, 0.76), # Motorsport blue
+				Color(0.76, 0.16, 0.16), # Team red
+				Color(0.18, 0.52, 0.28), # Racing green
+			]
 
 
 static func _build_hydrant_and_sign_mesh(biome: RallyEnums.BiomeType) -> ArrayMesh:
@@ -1199,20 +1297,24 @@ static func _add_multimesh(
 	mat: Material,
 	xfs: Array[Transform3D],
 	vis_end: float,
-	cast_shadow: bool
+	cast_shadow: bool,
+	colors: Array[Color] = []
 ) -> void:
 	if xfs.is_empty():
 		return
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var use_tint: bool = mm_name.begins_with("Batch_bldg_")
+	var use_explicit_cols: bool = (colors.size() == xfs.size() and not colors.is_empty())
+	var use_tint: bool = mm_name.begins_with("Batch_bldg_") or use_explicit_cols
 	if use_tint:
 		mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
 	for i: int in range(xfs.size()):
 		mm.set_instance_transform(i, xfs[i])
-		if use_tint:
+		if use_explicit_cols:
+			mm.set_instance_color(i, colors[i])
+		elif use_tint:
 			var h: int = (i * 2654435761) & 0xFFFF
 			var dr: float = 0.90 + float(h % 15) * 0.01
 			var dg: float = 0.90 + float((h >> 4) % 15) * 0.01

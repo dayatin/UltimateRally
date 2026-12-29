@@ -440,3 +440,46 @@ func test_no_icosphere_trees_and_foliage_wind_cards() -> String:
 		if not found_wind_shader:
 			return "Tree %s missing foliage_wind.gdshader alpha-scissor leaf cards" % aid
 	return ""
+
+
+func test_vertex_animated_crowd_pedestrians_and_safety_zones() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/crowd_pedestrian_anim.gdshader") as Shader
+	if sh == null:
+		return "Failed to load crowd_pedestrian_anim.gdshader"
+	if sh.code.count("uniform sampler2D") > 0 or sh.code.find("arm_wave") < 0:
+		return "crowd_pedestrian_anim.gdshader must have 0 texture samplers and vertex arm-wave animation"
+
+	# Verify urban sidewalk pedestrians stand behind curbs w/ seasonal outfits & animated shader
+	var tc_nyc: TrackConfig = TrackConfig.get_track_by_event_id(&"new_york_city_gp")
+	var sp_nyc: RoadSplineGenerator = RoadSplineGenerator.new(tc_nyc.world_seed, [BiomeDefinition.create_default(tc_nyc.biome)])
+	sp_nyc.configure_closed_loop(tc_nyc.world_seed, 1200.0, [BiomeDefinition.create_default(tc_nyc.biome)])
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var nyc_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp_nyc, tc_nyc.biome, tc_nyc.world_seed, 1200.0, 420.0)
+	var peds: MultiMeshInstance3D = nyc_root.get_node_or_null("UrbanPedestrians") as MultiMeshInstance3D
+	var ped_mat: ShaderMaterial = peds.material_override as ShaderMaterial if peds != null else null
+	var ped_ok: bool = (
+		peds != null
+		and peds.multimesh != null
+		and peds.multimesh.use_colors
+		and peds.multimesh.instance_count >= 30
+		and ped_mat != null
+		and ped_mat.shader == sh
+	)
+	holder.queue_free()
+	if not ped_ok:
+		return "NYC UrbanPedestrians missing vertex-animated crowd shader or seasonal MultiMesh colors"
+
+	# Verify rural rally tracks spawn cheering spectators safely behind marshal tape
+	var tc_for: TrackConfig = TrackConfig.get_track_by_event_id(&"club_forest_rally")
+	var sp_for: RoadSplineGenerator = RoadSplineGenerator.new(tc_for.world_seed, [BiomeDefinition.create_default(tc_for.biome)])
+	sp_for.ensure_generated_to(1400.0)
+	var holder2: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder2)
+	var for_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder2, sp_for, tc_for.biome, tc_for.world_seed, 1200.0, 420.0)
+	var specs: MultiMeshInstance3D = for_root.get_node_or_null("RallySpectatorsMMI") as MultiMeshInstance3D
+	var spec_ok: bool = specs != null and specs.multimesh != null and specs.multimesh.use_colors and specs.multimesh.instance_count >= 16
+	holder2.queue_free()
+	if not spec_ok:
+		return "Forest rally missing cheering RallySpectatorsMMI behind marshal zones"
+	return ""

@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`38 / 56` (67.9%)**  
-**Status Breakdown:** `VERIFIED`: 38 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 18  
-**Active Subphase:** `NONE` | **Next Queued:** `S4.4.2`
+**Verified Progress:** **`39 / 56` (69.6%)**  
+**Status Breakdown:** `VERIFIED`: 39 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 17  
+**Active Subphase:** `NONE` | **Next Queued:** `S5.1.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -12,7 +12,7 @@
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 6 | 6 | 100.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 7 | 7 | 100.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 5 | 5 | 100.0% |
-| `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 6 | 7 | 85.7% |
+| `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 7 | 7 | 100.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 0 | 5 | 0.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 0 | 5 | 0.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 0 | 4 | 0.0% |
@@ -59,7 +59,7 @@
 | `S4.2.2` | `S4` | `4.2` | `blender-microdetail-artist` | `VERIFIED` | Replace moss pillow blobs with MultiMesh grass tufts, shrubs, ferns, wildflowers, desert scrub & scree | Replaced 5-dome moss pillow blobs in EnvironmentPropMeshBuilder._build_shrub_cluster_mesh() with 6 intersecting fanned alpha-scissor ground-vegetation cards (12 tris, 23x lighter) shaded by foliage_wind.gdshader with biome-matched mipmapped RGBA8 card textures (grass_wildflower, desert_scrub, autumn_leaves, snow_scrub) in PbrMaterialFactory alongside MultiMesh ferns & rock scree; 228/228 PASS, 82/82 live OpenGL3 frames 0 shader errors (club_forest dc=547, visually confirmed grass tufts), security_audit PASS |
 | `S4.3.1` | `S4` | `4.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Populate 0%-100% of all tracks with regional street furniture, rally chevrons & cables + test_urban_lap_wrap_density.gd | Consolidated MultiMesh 0%-100% regional street furniture in TrackLandmarkLibrary (hydrants + dual-blade street signs, bus shelters/kiosks, Russian/Nordic ploughed snowbanks <=0.78 linear, marshal/spectator safety zones, parabolic sagging utility cables) + test_urban_lap_wrap_density.gd; 229/229 PASS, live OpenGL3 NYC props150m=175 dc=614 / Desert props150m=126 dc=622 / Russian props150m=149 dc=641 (all <=650), security_audit PASS |
 | `S4.4.1` | `S4` | `4.4` | `racing-ai-gameplay-engineer` | `VERIFIED` | Build UrbanTrafficController (active spline-lane civilian traffic synced to signals + varied parked cars) | Created UrbanTrafficController (2-surface MultiMesh civilian vehicles w/ regional paint palettes & excluded glass/wheel tint, 9s traffic-light sync, headway spacing, near-miss Nitrous hook) + StageLaunchConfig.traffic_enabled wired into rally_stage.gd (active spline-lane traffic in Free Roam; clear main lanes + cross-street traffic & varied parked cars in closed GP) + test_urban_traffic_controller.gd; 230/230 PASS, live OpenGL3 NYC props150m=184 dc=620 / Desert props150m=134 dc=627 / Russian props150m=158 dc=644 (all <=650), security_audit & framework PASS |
-| `S4.4.2` | `S4` | `4.4` | `blender-microdetail-artist` | `TODO` | Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators behind curbs/barriers | — |
+| `S4.4.2` | `S4` | `4.4` | `blender-microdetail-artist` | `VERIFIED` | Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators behind curbs/barriers | gl_compatibility crowd_pedestrian_anim.gdshader (0 texture samplers, distance-faded cheering/arm-wave/bounce + MultiMesh.use_colors seasonal outfits), articulated humanoid mesh replacing static CapsuleMesh UrbanPedestrians safely behind curbs, cheering RallySpectatorsMMI behind rural marshal tape zones, ShadersPrewarmed: 8; 231/231 PASS, live OpenGL3 82/82 captures 0 shader errors (club_forest dc=544, NYC dc=620, Desert dc=630, Russian dc=645 <=650), security_audit & framework PASS |
 | `S5.1.1` | `S5` | `5.1` | `blender-microdetail-artist` | `TODO` | Upgrade all 23 vehicles with smooth normals, panel gaps, splitters, mirrors, wipers, exhausts & tucked suspension | — |
 | `S5.1.2` | `S5` | `5.1` | `blender-microdetail-artist` | `TODO` | Add multi-spoke rims, brake rotors/calipers, transparent tinted glass, 3D headlights/taillights & dirt/snow masks | — |
 | `S5.2.1` | `S5` | `5.2` | `blender-microdetail-artist` | `TODO` | Add shared class-matched cockpit interiors (dash, roll-cage, seats, animated wheel, live digital gauge, mirror) | — |

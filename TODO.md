@@ -8,18 +8,16 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage 1 (`S1.1.1`–`S1.3.2`)** — `gl_compatibility` Render Pipeline, Instancing & Exposure (`6 / 6 VERIFIED`)
 - [x] **Stage 2 (`S2.1.1`–`S2.3.3`)** — Spline Road Kit, Colliders, Surface Truth & Vehicle Physics (`7 / 7 VERIFIED`)
 - [x] **Stage 3 (`S3.1.1`–`S3.3.2`)** — Terrain, Mountains, Water/Coasts & Microdetail Shaders (`5 / 5 VERIFIED`)
+- [x] **Stage 4 (`S4.1.1`–`S4.4.2`)** — Urban City Reconstruction, Foliage, Traffic & Full-Lap Population (`7 / 7 VERIFIED`)
 
-## Next Up (Stage 4 — Urban City Reconstruction, Foliage, Traffic & Full-Lap Population)
-- [x] `S4.1.1`: Implement `building_window_parallax.gdshader` (3D recessed rooms, blinds, sky reflections, dusk/night warm-cool interior lighting)
-- [x] `S4.1.2`: Rebuild NYC, Desert & Russian buildings (`>= 8` archetypes/city) with shopfronts, doors, signage, awnings, cornices, fire escapes, mashrabiya, onion domes & rooftop HVAC
-- [x] `S4.2.1`: Eliminate icosphere tree fallbacks; rebuild regional trees with tapered bark trunks/branches + layered alpha-scissor leaf/needle cards with wind sway
-- [x] `S4.2.2`: Replace moss pillow blobs with `MultiMesh` grass tufts, shrubs, ferns, wildflowers, desert scrub, fallen leaves & rock scree
-- [x] `S4.3.1`: Populate NYC, Desert, Russian & Rural tracks `0%–100%` with regional streetlamps, traffic signals, signage, shelters, snowbanks, chevrons & spectator zones + `test_urban_lap_wrap_density.gd`
-- [x] `S4.4.1`: Build `UrbanTrafficController` (spline-lane civilian traffic synced to traffic lights; parked cars & cross-street traffic in closed GP circuits)
-- [ ] `S4.4.2`: Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators
+## Next Up (Stage 5 — Vehicle Model Overhaul, Interiors, Damage & Customization)
+- [ ] `S5.1.1`: Upgrade all 14 procedural + 9 CC0 GLB cars with weighted smooth normals, panel-gap normal maps, grilles, splitters, mirrors, handles, wipers, tow hooks, mudflaps, exhaust tips & tucked suspension
+- [ ] `S5.1.2`: Add multi-spoke rims, lug nuts, treaded tyres, visible brake rotors + painted calipers, transparent tinted safety glass, 3D headlight housings, multi-segment taillights & dirt/mud/snow masks
+- [ ] `S5.2.1`: Add shared class-matched cockpit interiors (dash, roll-cage, A-pillars, seats, animated wheel, live digital speed/gear/RPM + shift LEDs, handbrake/shifter, rearview mirror)
+- [ ] `S5.3.1`: Wire `VehicleDamageController` to mesh crumple/debris detachment, cracked glass overlay, broken lights, radiator/engine smoke & garage repair
+- [ ] `S5.3.2`: Expand Garage UI with full paint/finish/livery/plate/rim/tyre/aero/caliper/nitrous/performance customization & lit motorsport service bay showroom
 
 ## Upcoming Stages
-- [ ] **Stage 5 (`S5.1.1`–`S5.3.2`):** Vehicle Model Overhaul, Interiors, Damage & Customization
 - [ ] **Stage 6 (`S6.1.1`–`S6.3.1`):** Night Driving, Visibility, Lighting & Weather FX
 - [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation

@@ -465,10 +465,10 @@
       "phase": "4.4",
       "agent": "blender-microdetail-artist",
       "title": "Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators behind curbs/barriers",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "gl_compatibility crowd_pedestrian_anim.gdshader (0 texture samplers, distance-faded cheering/arm-wave/bounce + MultiMesh.use_colors seasonal outfits), articulated humanoid mesh replacing static CapsuleMesh UrbanPedestrians safely behind curbs, cheering RallySpectatorsMMI behind rural marshal tape zones, ShadersPrewarmed: 8; 231/231 PASS, live OpenGL3 82/82 captures 0 shader errors (club_forest dc=544, NYC dc=620, Desert dc=630, Russian dc=645 <=650), security_audit & framework PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T23:47:32Z"
     },
     {
       "id": "S5.1.1",
