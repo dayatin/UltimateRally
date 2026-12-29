@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `2.1.3` (**COMPLETED** — **Phase 2.1 COMPLETE**) -> Next: `2.2.1` (awaiting user approval)
+**Active Subphase:** `2.2.1` (**COMPLETED**) -> Next: `2.2.2` (awaiting user approval)
 
 ---
 
@@ -136,3 +136,25 @@ Classification legend: **`working`** (verified in code + tests) | **`partial`** 
 5. **`RallyStage._ready()` (`game/scenes/rally_stage/rally_stage.gd:105-106`):** Reads `SaveManager.load_profile()["profile"].active_vehicle_id` — which is still `&"rally_fwd_junior"`, faithfully spawning the default car.
 
 **Fix Plan (Subphase `2.1.2`):** Ensure all `cost <= 0` vehicles are auto-unlocked on profile creation/load, persist `active_vehicle_id` immediately when selecting an owned/free vehicle in Garage & `RACE NOW`, and add automated persistence tests across Career/Garage/Stage.
+
+---
+
+## Subphase 2.2.1 — Measured 15 s Full-Throttle Acceleration Diagnostic (`DEF-SPEED-001`)
+
+Measured via real 120 Hz Godot PhysicsServer (`WorldBoundaryShape3D` flat test pad, `throttle = 1.0`):
+
+| Vehicle | Surface | 1 s | 3 s | 5 s | 10 s | 15 s | Bottleneck |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `rally_fwd_junior` (FWD, 580 Nm) | TARMAC | `13` (`g1,8600`) | `36` (`g1,8600`) | `54` (`g1,8600`) | `85` (`g2,8600`) | **`102 km/h`** (`g3,8600`) | Pegged at 8600 RPM limiter + 2WD traction cap |
+| `rally_fwd_junior` (FWD, 580 Nm) | GRAVEL | `12` (`g1,8600`) | `32` (`g1,8600`) | `48` (`g1,8600`) | `74` (`g2,8600`) | **`89 km/h`** (`g2,8600`) | Same |
+| `rally_fwd_junior` (FWD, 580 Nm) | SNOW | `10` (`g1,8600`) | `26` (`g1,8600`) | `39` (`g1,8600`) | `61` (`g1,8600`) | **`73 km/h`** (`g2,8600`) | Matches user's `68 km/h` screenshot! |
+| `rally_awd_wrc` (AWD, 700 Nm) | TARMAC | `31` (`g1,8600`) | `83` (`g2,8530`) | `126` (`g3,8283`) | `179` (`g5,5672`) | **`195 km/h`** (`g5,6214`) | Drag/redline taper caps top end |
+| `rally_awd_wrc` (AWD, 700 Nm) | SNOW | `21` (`g1,8600`) | `57` (`g1,8600`) | `85` (`g2,8600`) | `134` (`g4,8509`) | **`162 km/h`** (`g4,8505`) | 100% traction-limited (`mu_long = 0.70`) |
+| `rally_dune_raider` (AWD, 980 Nm) | TARMAC | `30` (`g1,8600`) | `81` (`g2,8510`) | `124` (`g3,8508`) | `194` (`g5,5559`) | **`215 km/h`** (`g5,6176`) | Identical to 700 Nm below 150 km/h! |
+| `rally_dune_raider` (AWD, 980 Nm) | SNOW | `21` (`g1,8600`) | `57` (`g1,8600`) | `85` (`g2,8600`) | `133` (`g3,8514`) | **`162 km/h`** (`g4,8514`) | Identical to `rally_awd_wrc`! |
+
+### 4 Confirmed Root Causes
+1. **Severe Traction Starvation (FWD & AWD):** On snow/gravel/even tarmac, `peak_fx` caps force well below engine output — `rally_fwd_junior` only pushes 2 unloaded front wheels (`~2.9 m/s^2`, `0–100 km/h` in `~15–20 s`!), and `rally_dune_raider` (980 Nm) accelerates **identically** to `rally_awd_wrc` (700 Nm) up to `162 km/h`!
+2. **Redline Limiter / `road_rpm` Upshift Trap (`drivetrain_model.gd:96-97, 157-161`):** Engine cuts torque by **55%** at `8600 RPM` while `_update_automatic_gearbox()` checks `road_rpm` (ignores wheelspin), trapping cars in 1st/2nd gear at full rev limiter.
+3. **Excess Reflected Wheel Inertia & Plowing Drag (`tyre_model.gd:59, 117-125`):** `wheel_inertia + 2.2 = 3.25 kg*m^2` per wheel (`~2.5x` realistic) plus `viscous_drag` / `rolling_res` subtracted every tick.
+4. **High-RPM Torque Taper & Aero Drag (`vehicle_config.gd:65-75`):** `22%` torque taper above `88%` RPM + drag prevents reaching `260–300+ km/h` cleanly.

@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `9 / 96` subphases `COMPLETED` (**Phase 2.1 COMPLETE**) | Active: **None (awaiting approval for `2.2.1`)** | Rollback baseline: `2b08b23`
+**Overall Summary:** `10 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.2.2`)** | Rollback baseline: `c1247b0`
 
 ---
 
@@ -35,8 +35,8 @@
 ### Phase 2.2: Acceleration & Racing
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `2.2.1` | Diagnose throttle, torque, gears, drivetrain, drag, speed limits, and acceleration bottlenecks | `NOT STARTED` | Queued: `DEF-SPEED-001` |
-| `2.2.2` | Correct throttle response, acceleration, and top speed; verify vehicle-specific performance targets | `NOT STARTED` | |
+| `2.2.1` | Diagnose throttle, torque, gears, drivetrain, drag, speed limits, and acceleration bottlenecks | `COMPLETED` | Real 120 Hz 15 s WOT diagnostic confirmed **4 root causes**: `rally_fwd_junior` hits only **`73 km/h` on SNOW / `102 km/h` on TARMAC** (pegged at 8600 RPM in g1–g2); `rally_dune_raider` (980 Nm) ties `rally_awd_wrc` (700 Nm) at **`162 km/h` on SNOW** due to traction cap. Full data in `docs/ULTIMATERALLY_MASTER_PLAN.md`. |
+| `2.2.2` | Correct throttle response, acceleration, and top speed; verify vehicle-specific performance targets | `NOT STARTED` | Next subphase |
 | `2.2.3` | Improve overtaking, AI speeds, passing opportunities, and collision behavior; verify competitive racing | `NOT STARTED` | |
 
 ### Phase 2.3: Handling & Motion

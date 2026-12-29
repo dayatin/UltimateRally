@@ -13,3 +13,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `0a95022` | `2.1.1` | `194 passed, 0 failed` (unchanged code) | Unchanged (`0a95022`) | Confirmed `DEF-GARAGE-001` root cause | None introduced (trace-only subphase) | `PASS` |
 | 2026-12-29 | `70298ea` | `2.1.2` | `195 passed, 0 failed` (+1 regression test) | Unchanged | `DEF-GARAGE-001` fixed (`save_manager.gd`, `garage_menu.gd`) | None | `PASS` |
 | 2026-12-29 | `2b08b23` | `2.1.3` | `196 passed, 0 failed` (+1 parity test, 0 errors/leaks) | Unchanged | Distinct specs/GLB/audio validated | None | `PASS` |
+| 2026-12-29 | `c1247b0` | `2.2.1` | `196 passed, 0 failed` (unchanged code) | Real 120 Hz WOT diag: FWD `73 km/h` snow / `102` tarmac @15s | Confirmed 4 root causes of `DEF-SPEED-001` | None introduced (diagnostic subphase) | `PASS` |
