@@ -32,6 +32,11 @@ const ASSET_PATHS: Dictionary = {
 	"bldg_desert_windtower_01": "res://assets/models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
 	"bldg_desert_souk_arcade_01": "res://assets/models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
 	"bldg_desert_arch_gate_01": "res://assets/models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
+	# Buildings (4 Russian City)
+	"bldg_russian_sister_tower_01": "res://assets/models/buildings_russian_city/bldg_russian_sister_tower_01/bldg_russian_sister_tower_01.glb",
+	"bldg_russian_neoclassical_01": "res://assets/models/buildings_russian_city/bldg_russian_neoclassical_01/bldg_russian_neoclassical_01.glb",
+	"bldg_russian_cathedral_01": "res://assets/models/buildings_russian_city/bldg_russian_cathedral_01/bldg_russian_cathedral_01.glb",
+	"bldg_russian_avenue_gate_01": "res://assets/models/buildings_russian_city/bldg_russian_avenue_gate_01/bldg_russian_avenue_gate_01.glb",
 	# Bridges (5)
 	"bridge_nyc_suspension_01": "res://assets/models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
 	# Utilities (5)
@@ -151,6 +156,36 @@ static func build_stage_landmark_plan(
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.05})
 			dc_d += 54.0 + float((dh >> 16) % 18)
 			dc_idx += 1
+		return plan
+
+	# 1d. Dedicated Russian City winter avenue, cathedral cupolas & grand red-brick gates
+	if biome == RallyEnums.BiomeType.RUSSIAN_CITY:
+		var ru_bldgs: Array[String] = [
+			"bldg_russian_sister_tower_01",
+			"bldg_russian_neoclassical_01",
+			"bldg_russian_cathedral_01",
+		]
+		var ru_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var ru_gate_1_d: float = ru_max_d * 0.32
+		var ru_gate_2_d: float = ru_max_d * 0.72
+		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var ru_d: float = 78.0
+		var ru_idx: int = 0
+		while ru_d < ru_max_d:
+			var rh: int = PropScatterGenerator.derive_chunk_seed(world_seed, ru_idx, 9857)
+			if absf(ru_d - ru_gate_1_d) > 36.0 and absf(ru_d - ru_gate_2_d) > 36.0:
+				var left_ru: String = ru_bldgs[rh % ru_bldgs.size()]
+				var right_ru: String = ru_bldgs[(rh >> 4) % ru_bldgs.size()]
+				var rl_lat: float = -(23.5 + float((rh >> 8) % 5))
+				var rr_lat: float = 23.5 + float((rh >> 12) % 5)
+				plan.append({"id": left_ru, "dist_m": ru_d, "lat_m": rl_lat, "yaw_off": PI * 0.5, "y_off": -0.20})
+				plan.append({"id": right_ru, "dist_m": ru_d, "lat_m": rr_lat, "yaw_off": -PI * 0.5, "y_off": -0.20})
+			if ru_idx < 16 and (ru_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.05})
+				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.05})
+			ru_d += 50.0 + float((rh >> 16) % 16)
+			ru_idx += 1
 		return plan
 
 	# 2. Biome-exclusive landmark palette (no duplicated composition across tracks)

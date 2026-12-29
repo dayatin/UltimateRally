@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `41 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.3.3` — Russian City Street Furniture & Integration)** | Rollback baseline: `9215531`
+**Overall Summary:** `42 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS — Phase 5.3 Russian City COMPLETE**) | Active: **None (awaiting approval for `5.4.1` — Career & Track Selection Integration)** | Rollback baseline: `25c9ad3`
 
 ---
 
@@ -113,7 +113,7 @@
 | :--- | :--- | :--- | :--- |
 | `5.3.1` | Build wide avenues, intersections, high-speed sections, AI-compatible racing routes | `COMPLETED` | Verified `RUSSIAN_CITY` (`16.4 m` wide tarmac/snow avenue, `max_grade=0.06 rad`, `max_curvature=0.016`, `banking=0.5`, `elevation_scale=7.5 m`) inside `test_closed_loop_circuits.gd` (`pos_gap<=1mm`, `elev_gap<=1mm`, `tangent_dot>=0.9999`). **`198/198 PASS`**. |
 | `5.3.2` | Create distinctive large-scale Russian-inspired architecture and urban structures | `COMPLETED` | Built `tools/blender/build_russian_city_architecture.py` and exported **4** bespoke Russian City GLBs via Podman Blender 3.4.1 (`validate_glb.py --check-ground` **`4/4 PASS`**): `bldg_russian_sister_tower_01` (`1,080` tris, `79.7 m` tall), `bldg_russian_neoclassical_01` (`712` tris, `19.0 m`), `bldg_russian_cathedral_01` (`908` tris, `29.4 m`), `bldg_russian_avenue_gate_01` (`552` tris, `23.8 m` clear span). |
-| `5.3.3` | Detail signage, street furniture, lighting, vegetation, seasonal environments | `NOT STARTED` | |
+| `5.3.3` | Detail signage, street furniture, lighting, vegetation, seasonal environments | `COMPLETED` | Wired all 4 Russian City GLBs (`31/31` assets loaded) into `track_landmark_library.gd` (`|lat_m| >= 23.5 m`, `bldg_russian_avenue_gate_01` at 32% & 72% stage length, `±9.6 m` symmetric avenue lamps). Added `test_russian_city_landmark_plan_has_clearance_and_unique_architecture`. **`199/199 PASS`**. |
 
 ### Phase 5.4: Integration
 | ID | Description | Status | Notes / Evidence |
