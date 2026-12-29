@@ -237,10 +237,10 @@
       "phase": "1.3",
       "agent": "shader-compat-architect",
       "title": "Add boot/load shader pre-warm and MultiMesh/particle pool recycling (chunk_p95<=14ms, mem<=1.0MB)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Boot shader prewarm (PbrMaterialFactory.prewarm_shaders() -> ShadersPrewarmed: 5) + MultiMeshInstance3D pool recycling in TerrainChunkNode/PropScatterData + hoisted row-level biome lookahead in TerrainChunkBuilder; benchmark chunk_gen_p95_ms=8.26ms (<=14ms), soak_25km_mem_delta_mb=0.46MB (<=1.0MB), 216/216 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:53:33Z"
     },
     {
       "id": "S2.1.1",

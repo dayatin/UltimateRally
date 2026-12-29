@@ -319,6 +319,28 @@ static func prewarm_biome(b_type: RallyEnums.BiomeType) -> void:
 	EnvironmentPropMeshBuilder.get_marker_mesh()
 
 
+static var _prewarmed_shaders: Array[Shader] = []
+
+
+static func prewarm_shaders() -> int:
+	if not _prewarmed_shaders.is_empty():
+		return _prewarmed_shaders.size()
+	var paths: Array[String] = [
+		"res://src/rendering/shaders/pbr_terrain.gdshader",
+		"res://src/rendering/shaders/compat_hdri_reflection.gdshader",
+		"res://src/rendering/shaders/foliage_wind.gdshader",
+		"res://src/rendering/shaders/dynamic_rally_sky.gdshader",
+		"res://src/rendering/shaders/speed_motion_blur.gdshader",
+	]
+	for p: String in paths:
+		if ResourceLoader.exists(p):
+			var sh: Shader = load(p) as Shader
+			if sh != null:
+				_prewarmed_shaders.append(sh)
+	get_urban_facade_atlas()
+	return _prewarmed_shaders.size()
+
+
 static func prewarm_all_biomes() -> void:
 	for b_val: int in [
 		RallyEnums.BiomeType.FOREST_GRAVEL,

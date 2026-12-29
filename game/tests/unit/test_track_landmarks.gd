@@ -321,3 +321,24 @@ func test_wrap_safe_urban_population_continuity_across_full_lap() -> String:
 				String(eid), late_lamps, late_trees, late_benches, late_parked
 			]
 	return ""
+
+
+func test_shader_prewarm_and_chunk_multimesh_pool_recycling() -> String:
+	var prewarmed: int = PbrMaterialFactory.prewarm_shaders()
+	if prewarmed < 5:
+		return "Expected >= 5 prewarmed gl_compatibility shaders, got %d" % prewarmed
+	var spline: RoadSplineGenerator = RoadSplineGenerator.new(4242)
+	var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(4242)
+	var chunk0: TerrainChunkData = builder.build_chunk(0, spline)
+	var props0: PropScatterData = PropScatterGenerator.generate_for_chunk(chunk0, spline, 4242)
+	var chunk1: TerrainChunkData = builder.build_chunk(1, spline)
+	var props1: PropScatterData = PropScatterGenerator.generate_for_chunk(chunk1, spline, 4242)
+	var node: TerrainChunkNode = TerrainChunkNode.new()
+	node.apply_chunk_data(chunk0, props0, Vector3.ZERO, false)
+	node.recycle_to_pool()
+	node.apply_chunk_data(chunk1, props1, Vector3.ZERO, false)
+	var reuses: int = node.mmi_pool_reuses
+	node.free()
+	if reuses <= 0:
+		return "Expected TerrainChunkNode MultiMesh pool recycling (mmi_pool_reuses > 0), got %d" % reuses
+	return ""

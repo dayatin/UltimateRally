@@ -5,17 +5,18 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 ## Completed
 - [x] **Stage G (`SG.1.1`–`SG.2.2`)** — Antigravity IDE Governance & Best-Practices Bootstrap (`6 / 6 VERIFIED`)
 - [x] **Stage 0 (`S0.1.1`–`S0.3.2`)** — P0 Bug Fixes, Garage Persistence & Perceptual QA Harness (`8 / 8 VERIFIED`)
+- [x] **Stage 1 (`S1.1.1`–`S1.3.2`)** — `gl_compatibility` Render Pipeline, Instancing & Exposure (`6 / 6 VERIFIED`)
 
-## Next Up (Stage 1 — `gl_compatibility` Render Pipeline, Instancing & Exposure)
-- [x] `S1.1.1`: Batch repeated props/curbs/trees/lights/benches/parked cars into `MultiMeshInstance3D` pools (`<= 650` High / `<= 320` Mobile)
-- [x] `S1.1.2`: Consolidate urban/prop textures into mipmapped atlases (`8–16x` Desktop, `4x` Mobile) & `2–3` material slots/building
-- [x] `S1.2.1`: Calibrate ACES tonemapping & per-biome exposure (Russian snow `< 3%` white-clip)
-- [x] `S1.2.2`: Tune PCF shadows + Blender vertex AO (`COLOR`) + equirectangular HDRI sky reflections
-- [x] `S1.3.1`: Fix modular spline wrap (`fposmod`) in `WorldStreamer`/`TrackLandmarkLibrary` for `0%–100%` population continuity
-- [ ] `S1.3.2`: Add boot/load shader pre-warm and `MultiMesh`/particle pool recycling
+## Next Up (Stage 2 — Spline Road Kit, Colliders, Surface Truth & Vehicle Physics)
+- [ ] `S2.1.1`: Continuous spline-extruded road cross-sections (cambered road → gutter → bevelled curb → `3–5 m` paved sidewalk)
+- [ ] `S2.1.2`: Replace rideable guardrail boxes with continuous inward-deflecting ribbon colliders (`height 1.1–1.4 m`, `friction 0.08`) + `test_guardrail_deflection.gd`
+- [ ] `S2.2.1`: Fix `SurfacePhysicsTable` per-wheel surface detection via physics raycast metadata + exact spline road half-width
+- [ ] `S2.2.2`: Gate dust/sand/snow/water/smoke/skids strictly to per-wheel contact tag + `test_surface_truth_on_all_tracks.gd`
+- [ ] `S2.3.1`: Tune Pacejka combined-slip curves, load transfer, anti-roll, gravel/snow power-slide grip & water hydroplaning
+- [ ] `S2.3.2`: Implement active Nitrous (`N2O`) system (separate from turbo `BAR`)
+- [ ] `S2.3.3`: Jump bump-stops/sparks, knockable roadside props, car-to-car collisions, driving assists + `test_nitrous_drift_jump_physics.gd`
 
 ## Upcoming Stages
-- [ ] **Stage 2 (`S2.1.1`–`S2.3.3`):** Spline Road Kit, Colliders, Surface Truth & Vehicle Physics
 - [ ] **Stage 3 (`S3.1.1`–`S3.3.2`):** Terrain, Mountains, Water/Coasts & Microdetail Shaders
 - [ ] **Stage 4 (`S4.1.1`–`S4.4.2`):** Urban City Reconstruction, Foliage, Traffic & Full-Lap Population
 - [ ] **Stage 5 (`S5.1.1`–`S5.3.2`):** Vehicle Model Overhaul, Interiors, Damage & Customization

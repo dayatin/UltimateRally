@@ -8,6 +8,8 @@ var _mesh_instance: MeshInstance3D
 var _static_body: StaticBody3D
 var _collision_shape: CollisionShape3D
 var _props_root: Node3D
+var _mmi_pool: Array[MultiMeshInstance3D] = []
+var mmi_pool_reuses: int = 0
 
 
 func _init() -> void:
@@ -57,7 +59,9 @@ func apply_chunk_data(
 
 	_clear_props()
 	if prop_data != null:
-		var mmis: Array[MultiMeshInstance3D] = prop_data.build_multimesh_instances(profile)
+		var before_pool: int = _mmi_pool.size()
+		var mmis: Array[MultiMeshInstance3D] = prop_data.build_multimesh_instances(profile, RallyEnums.QualityTier.HIGH, _mmi_pool)
+		mmi_pool_reuses += maxi(before_pool - _mmi_pool.size(), 0)
 		for mmi: MultiMeshInstance3D in mmis:
 			_props_root.add_child(mmi)
 
@@ -104,4 +108,18 @@ func recycle_to_pool() -> void:
 func _clear_props() -> void:
 	for child: Node in _props_root.get_children():
 		_props_root.remove_child(child)
-		child.free()
+		var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if mmi != null:
+			mmi.visible = false
+			mmi.material_override = null
+			_mmi_pool.append(mmi)
+		else:
+			child.free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for mmi: MultiMeshInstance3D in _mmi_pool:
+			if is_instance_valid(mmi):
+				mmi.free()
+		_mmi_pool.clear()

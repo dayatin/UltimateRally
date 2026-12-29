@@ -18,6 +18,16 @@ var _micro_noise: FastNoiseLite = FastNoiseLite.new()
 var _warp_noise: FastNoiseLite = FastNoiseLite.new()
 var _ridge_noise: FastNoiseLite = FastNoiseLite.new()
 var _gully_noise: FastNoiseLite = FastNoiseLite.new()
+var _biome_def_cache: Dictionary = {} # int -> BiomeDefinition
+
+
+func _get_cached_biome_def(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
+	var k: int = int(b_type)
+	if _biome_def_cache.has(k):
+		return _biome_def_cache[k] as BiomeDefinition
+	var bd: BiomeDefinition = BiomeDefinition.create_default(b_type)
+	_biome_def_cache[k] = bd
+	return bd
 
 
 func _init(world_seed: int = 1337) -> void:
@@ -87,6 +97,8 @@ func sample_terrain_height(
 		return curb_h
 
 	var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
+	if blend_t <= 0.0:
+		return -0.18
 	var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
 
 	# Gentle domain warp breaks up axis-aligned mounds into organic geological contours
@@ -185,12 +197,12 @@ func sample_blended_terrain_height(
 		if bi != b0:
 			all_same = false
 	if all_same:
-		return sample_terrain_height(world_pos, lat, half_w, BiomeDefinition.create_default(b0), elevation_scale_override)
+		return sample_terrain_height(world_pos, lat, half_w, _get_cached_biome_def(b0), elevation_scale_override)
 
 	var h_sum: float = 0.0
 	var w_sum: float = 0.0
 	for i: int in range(offsets.size()):
-		var b_def: BiomeDefinition = BiomeDefinition.create_default(b_ids[i])
+		var b_def: BiomeDefinition = _get_cached_biome_def(b_ids[i])
 		h_sum += sample_terrain_height(world_pos, lat, half_w, b_def, elevation_scale_override) * weights[i]
 		w_sum += weights[i]
 	return h_sum / maxf(w_sum, 0.001)
@@ -222,10 +234,22 @@ func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkD
 	data.uvs.resize(vert_count)
 	data.colors.resize(vert_count)
 
+	var lookahead_offsets: Array[float] = [-120.0, -60.0, 0.0, 60.0, 120.0]
+	var lookahead_weights: Array[float] = [0.12, 0.22, 0.32, 0.22, 0.12]
 	for r: int in range(rows):
 		var s: SplineSample = samples[r]
-		var biome_def: BiomeDefinition = BiomeDefinition.create_default(s.biome_id)
+		var biome_def: BiomeDefinition = _get_cached_biome_def(s.biome_id)
 		var blended_scale_m: float = get_blended_elevation_scale(spline, s.distance_m)
+		# Hoist +-120m biome lookahead once per row (saves ~2,800 spline lookups per chunk)
+		var row_b0: RallyEnums.BiomeType = spline.sample_at_distance((s.distance_m + lookahead_offsets[0]) if spline.closed_loop else maxf(s.distance_m + lookahead_offsets[0], 0.0)).biome_id
+		var row_all_same: bool = true
+		var row_b_defs: Array[BiomeDefinition] = [_get_cached_biome_def(row_b0)]
+		for bi_i: int in range(1, lookahead_offsets.size()):
+			var sd_r: float = (s.distance_m + lookahead_offsets[bi_i]) if spline.closed_loop else maxf(s.distance_m + lookahead_offsets[bi_i], 0.0)
+			var bi_t: RallyEnums.BiomeType = spline.sample_at_distance(sd_r).biome_id
+			row_b_defs.append(_get_cached_biome_def(bi_t))
+			if bi_t != row_b0:
+				row_all_same = false
 		var half_w: float = s.road_half_width
 		var valley_right: Vector3 = _compute_valley_right(spline, s.distance_m, s.right)
 
@@ -295,7 +319,13 @@ func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkD
 			else:
 				var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
 				var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
-				y_offset = sample_blended_terrain_height(base_pos, lat, half_w, spline, s.distance_m, blended_scale_m)
+				if row_all_same:
+					y_offset = sample_terrain_height(base_pos, lat, half_w, row_b_defs[0], blended_scale_m)
+				else:
+					var rh_sum: float = 0.0
+					for bi_j: int in range(lookahead_weights.size()):
+						rh_sum += sample_terrain_height(base_pos, lat, half_w, row_b_defs[bi_j], blended_scale_m) * lookahead_weights[bi_j]
+					y_offset = rh_sum
 				terrain_w = smooth_t
 				verge_w = 1.0 - smooth_t
 
