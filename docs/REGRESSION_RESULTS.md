@@ -6,3 +6,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-29 | `7d1a475` | `1.1.1` | `194 passed, 0 failed` (prior verified run on identical code) | `chunk_gen_p95 = 17.08 ms`, `physics_p95 = 119.0 us`, `mem_delta = 0.43 MB` (`871392d`) | Windows `BOOT_OK` (`7d1a475`) | None introduced (docs-only inventory subphase) | `PASS` |
 | 2026-12-29 | `0362be4` | `1.1.2` | `194 passed, 0 failed` (unchanged code) | Unchanged (`0362be4`) | Windows `BOOT_OK` (unchanged) | None introduced (audit-only subphase; flagged `DEF-GARAGE-001` root-cause lead) | `PASS` |
+| 2026-12-29 | `5e06185` | `1.1.3` | `194 passed, 0 failed` (unchanged code) | Unchanged (`5e06185`) | `validate_glb.py`: `30/30` pass | None introduced (audit-only; confirmed `DEF-ROOF-001/002/003` root cause in `build_buildings.py`) | `PASS` |

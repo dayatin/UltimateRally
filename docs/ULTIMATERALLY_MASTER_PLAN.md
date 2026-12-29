@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `1.1.2` (**COMPLETED**) -> Next: `1.1.3` (awaiting user approval)
+**Active Subphase:** `1.1.3` (**COMPLETED**) -> Next: `1.2.1` (awaiting user approval)
 
 ---
 
@@ -107,3 +107,20 @@ Classification legend: **`working`** (verified in code + tests) | **`partial`** 
 | **Graphics** | HDRI sky IBL, PBR materials, day/night/weather, foliage wind | `working` | Covered by `test_day_night_weather.gd` & `test_rendering_pipeline.gd` |
 | **Graphics** | Responsive desktop/mobile UI (Main, Career, Garage) | `working` | Fixed in `7d1a475` (`194/194 PASS`, Windows `BOOT_OK`) |
 | **Graphics** | Android 120Hz frame pacing & adaptive visual clarity | `untested` | Pending live iQOO 10R profiling (`1.2.2` / Stage `8`) |
+
+---
+
+## Subphase 1.1.3 — Mesh, Normal, Transform, UV, Shader & Lighting Defect Audit
+
+**Automated Scan:** `scripts/validate_glb.py` ran against **30/30** `.glb`/`.gltf` assets in `game/assets/` -> `0` failures (`Failed: []`).  
+**Shader Inventory:** `1` custom shader under `game/shaders/` (foliage wind sway).  
+**Confirmed Reproducible Geometry Defects (Exact Code Root Causes):**
+
+| Defect ID | Asset / File | Severity | Exact Root Cause | Target Fix |
+| :--- | :--- | :--- | :--- | :--- |
+| **`DEF-ROOF-001`** | `bldg_nordic_cabin_01.glb` (`tools/blender/build_buildings.py:303-305`) | **Critical** | Right-hand rule sign inverted on `rot_x`: `y=-1.95, rot_x=-0.50` and `y=+1.95, rot_x=+0.50` lift outer edges UP and drop center ridge DOWN, creating an **inverted V-shaped butterfly roof**. Porch roof (`y=-4.05, rot_x=-0.22`) also slopes backwards toward the wall. Missing gable end triangular walls. | `3.1.1` / `3.2.2` |
+| **`DEF-ROOF-002`** | `bldg_alpine_chalet_01.glb` (`tools/blender/build_buildings.py:234-235`) | **Critical** | Same inverted `rot_x` sign: `y=-2.25, rot_x=-0.46` and `y=+2.25, rot_x=+0.46` form an **inverted V-shaped roof** with no gable wall triangles filling the ridge gap. | `3.1.1` / `3.2.2` |
+| **`DEF-ROOF-003`** | `bldg_service_garage_01.glb` (`tools/blender/build_buildings.py:119`) | **High** | Front awning (`y=-5.2, rot_x=-0.10`) tilts UP away from the garage wall instead of downward for rain drainage. | `3.1.1` / `3.2.2` |
+| **`DEF-ROOF-004`** | `bldg_grandstand_01.glb` (`tools/blender/build_buildings.py:199`) | **Medium** | Canopy roof pitch vs strut heights (`z=6.2`, front `y=0.2` vs back `y=5.6`) requires visual cross-check and sign verification in Blender (`3.1.1`). | `3.1.1` |
+| **`DEF-VAL-001`** | `scripts/validate_glb.py` | **Medium** | Validator checks triangle budget and basic glTF structure (`30/30 PASS`), but does **not** detect inverted roof slopes, missing winding/normal checks, or UV stretch. | `3.1.3` |
+| **`DEF-MAT-001`** | `tools/blender/build_buildings.py:26-44` | **Medium** | Bespoke buildings use flat scalar Principled BSDF colors with procedural box UVs (`co * 0.25`) rather than textured albedo/normal/roughness PBR maps. | `3.2.2` / `3.3.2` |

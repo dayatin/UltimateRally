@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `2 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `1.1.3`)** | Rollback baseline: `0362be4`
+**Overall Summary:** `3 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `1.2.1`)** | Rollback baseline: `5e06185`
 
 ---
 
@@ -14,7 +14,7 @@
 | :--- | :--- | :--- | :--- |
 | `1.1.1` | Inventory engine, frameworks, modules, dependencies, rendering, physics, platforms; validate architecture mapping | `COMPLETED` | 72 `src/*.gd`, 6 scenes, 1 shader, 35 test files, 27 `.glb`, 3 `.gltf`, 3 `.hdr`, 5 export presets verified against repo (`7d1a475`). See `docs/ULTIMATERALLY_MASTER_PLAN.md`. |
 | `1.1.2` | Audit garage, vehicles, tracks, AI, controls, modes, physics, graphics; classify working/partial/broken/untested | `COMPLETED` | 18-feature matrix recorded in `docs/ULTIMATERALLY_MASTER_PLAN.md`; confirmed `DEF-GARAGE-001` root-cause lead in `garage_menu.gd:717` & `save_profile_data.gd:12`. |
-| `1.1.3` | Audit meshes, transforms, normals, UVs, textures, shaders, lighting, animations; document reproducible defects | `NOT STARTED` | Next subphase — inspect `DEF-ROOF-001` (`bldg_nordic_cabin_01.glb`) |
+| `1.1.3` | Audit meshes, transforms, normals, UVs, textures, shaders, lighting, animations; document reproducible defects | `COMPLETED` | `30/30` GLB/GLTF pass structural check. Pinpointed exact inverted `rot_x` sign root cause in `tools/blender/build_buildings.py` for `DEF-ROOF-001` (Nordic cabin + porch), `DEF-ROOF-002` (Alpine chalet), `DEF-ROOF-003` (Service garage awning), plus `DEF-ROOF-004`, `DEF-VAL-001`, `DEF-MAT-001`. |
 
 ### Phase 1.2: Performance Baseline
 | ID | Description | Status | Notes / Evidence |
