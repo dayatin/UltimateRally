@@ -93,10 +93,10 @@
       "phase": "0.1",
       "agent": "vehicle-dynamics-engineer",
       "title": "Wire SaveManager -> StageLaunchConfig -> rally_stage.gd for full VehicleBuildSpec parity",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Wired VehicleBuildSpec across SaveProfileData/SaveManager (SHA-256), StageLaunchConfig, garage_menu.gd, RallyVehicleRig, GlbVehicleAdapter & rally_stage.gd; 209/209 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T14:34:17Z"
     },
     {
       "id": "S0.1.3",

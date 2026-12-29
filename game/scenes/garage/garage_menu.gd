@@ -717,9 +717,19 @@ func apply_tyre_compound(compound_id: StringName, label_txt: String) -> void:
 
 func save_current_setup() -> bool:
 	SaveManager.ensure_free_vehicles_unlocked(profile)
+	var existing_spec: VehicleBuildSpec = profile.get_build_spec(selected_vehicle_id)
+	var spec: VehicleBuildSpec = VehicleBuildSpec.from_tuning_setup(selected_vehicle_id, current_tuning)
+	spec.plate_text = existing_spec.plate_text
+	spec.caliper_color_hex = existing_spec.caliper_color_hex
+	spec.rim_style = existing_spec.rim_style
+	spec.window_tint = existing_spec.window_tint
+	spec.nitrous_level = existing_spec.nitrous_level
+	spec.diff_level = existing_spec.diff_level
 	profile.vehicle_tunings[String(selected_vehicle_id)] = current_tuning.to_dict()
+	profile.set_build_spec(spec)
 	if selected_vehicle_id in profile.unlocked_vehicles:
 		profile.active_vehicle_id = selected_vehicle_id
+		StageLaunchConfig.set_player_build_spec(spec)
 	return SaveManager.save_profile(profile, save_path)
 
 

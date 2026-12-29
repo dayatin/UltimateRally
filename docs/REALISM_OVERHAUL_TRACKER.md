@@ -1,14 +1,14 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`7 / 56` (12.5%)**  
-**Status Breakdown:** `VERIFIED`: 7 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 49  
-**Active Subphase:** `NONE` | **Next Queued:** `S0.1.2`
+**Verified Progress:** **`8 / 56` (14.3%)**  
+**Status Breakdown:** `VERIFIED`: 8 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 48  
+**Active Subphase:** `NONE` | **Next Queued:** `S0.1.3`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
-| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 1 | 8 | 12.5% |
+| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 2 | 8 | 25.0% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 0 | 6 | 0.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 0 | 7 | 0.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
@@ -28,7 +28,7 @@
 | `SG.2.1` | `SG` | `G.2` | `perceptual-qa-auditor` | `VERIFIED` | Append EC-11..EC-16 to ENGINEERING_CONTRACTS.md and QG-11..QG-18 to QUALITY_GATES.md | Appended EC-11..EC-16 to docs/ENGINEERING_CONTRACTS.md & QG-11..QG-18 to docs/QUALITY_GATES.md; validator exit 0 |
 | `SG.2.2` | `SG` | `G.2` | `perceptual-qa-auditor` | `VERIFIED` | Create REALISM_OVERHAUL_TRACKER.json/.md, manage_realism_tracker.py CLI, CHANGELOG.md, TODO.md | Created REALISM_OVERHAUL_TRACKER.json/.md (56 subphases), manage_realism_tracker.py CLI, CHANGELOG.md, TODO.md; framework & security audits exit 0 |
 | `S0.1.1` | `S0` | `0.1` | `vehicle-dynamics-engineer` | `VERIFIED` | Implement canonical VehicleBuildSpec (game/src/vehicles/vehicle_build_spec.gd) | Implemented game/src/vehicles/vehicle_build_spec.gd + test_vehicle_build_spec_roundtrip_sanitization_and_config_application; 209/209 PASS, 0 SCRIPT ERROR |
-| `S0.1.2` | `S0` | `0.1` | `vehicle-dynamics-engineer` | `TODO` | Wire SaveManager -> StageLaunchConfig -> rally_stage.gd for full VehicleBuildSpec parity | — |
+| `S0.1.2` | `S0` | `0.1` | `vehicle-dynamics-engineer` | `VERIFIED` | Wire SaveManager -> StageLaunchConfig -> rally_stage.gd for full VehicleBuildSpec parity | Wired VehicleBuildSpec across SaveProfileData/SaveManager (SHA-256), StageLaunchConfig, garage_menu.gd, RallyVehicleRig, GlbVehicleAdapter & rally_stage.gd; 209/209 PASS, 0 SCRIPT ERROR |
 | `S0.1.3` | `S0` | `0.1` | `racing-ai-gameplay-engineer` | `TODO` | Fix duplicate (CC0) labels, dynamic TrackConfig count, and live garage turntable sync | — |
 | `S0.2.1` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `TODO` | Fix TachometerDial z-order/layout so RPM needle never overlaps KM/H or gear digits | — |
 | `S0.2.2` | `S0` | `0.2` | `vehicle-dynamics-engineer` | `TODO` | Replace shared UR-07 plates with unique deterministic plates and distinct AI team liveries | — |

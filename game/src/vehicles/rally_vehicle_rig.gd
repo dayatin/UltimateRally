@@ -58,6 +58,18 @@ var _roof_antenna: Node3D
 var _base_paint_color: Color = Color(0.84, 0.08, 0.06)
 var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
 var _headlights_enabled: bool = false
+var applied_build_spec: VehicleBuildSpec = null
+
+
+func apply_build_spec(spec: VehicleBuildSpec) -> void:
+	if spec == null:
+		return
+	applied_build_spec = spec
+	apply_livery_colors(spec.get_paint_color(), spec.get_secondary_color(), spec.get_paint_metallic(), spec.get_paint_roughness())
+	if rear_wing != null:
+		rear_wing.visible = (spec.aero_kit != &"clean_street")
+	apply_wheel_rim_color(spec.get_rim_color())
+	set_mudflaps_visible(spec.mudflaps_installed)
 
 
 func _init(vehicle_config: VehicleConfig = null) -> void:

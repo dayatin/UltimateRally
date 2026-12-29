@@ -134,17 +134,24 @@ func _ready() -> void:
 		lm_vis_end
 	)
 	TrackLandmarkLibrary.update_spatial_streaming(landmark_root, spawn_s.position, 640.0)
-	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(loaded_prof.active_vehicle_id)
+	var active_vid: StringName = loaded_prof.active_vehicle_id
+	var player_spec: VehicleBuildSpec = StageLaunchConfig.player_build_spec
+	if player_spec == null or player_spec.vehicle_id != active_vid:
+		player_spec = loaded_prof.get_build_spec(active_vid)
+	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(player_spec.vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
-	var tuning_setup: VehicleTuningSetup = VehicleTuningSetup.new()
-	var vid_key: String = String(loaded_prof.active_vehicle_id)
+	var tuning_setup: VehicleTuningSetup = player_spec.to_tuning_setup()
+	var vid_key: String = String(player_spec.vehicle_id)
 	if loaded_prof.vehicle_tunings.has(vid_key) and loaded_prof.vehicle_tunings[vid_key] is Dictionary:
 		tuning_setup = VehicleTuningSetup.from_dict(loaded_prof.vehicle_tunings[vid_key] as Dictionary)
 
 	var spawn_y: float = _compute_spawn_height(base_cfg)
-	player_vehicle = _create_rally_vehicle(tuning_setup.apply_to_config(base_cfg), true, spawn_s.position + Vector3(0.0, spawn_y, 0.0), spawn_s.forward)
+	var effective_cfg: VehicleConfig = tuning_setup.apply_to_config(base_cfg)
+	effective_cfg.lsd_lock_ratio = clampf(effective_cfg.lsd_lock_ratio + 0.06 * float(clampi(player_spec.diff_level, 0, 3)), 0.20, 0.90)
+	player_vehicle = _create_rally_vehicle(effective_cfg, true, spawn_s.position + Vector3(0.0, spawn_y, 0.0), spawn_s.forward)
 	player_rig = RallyVehicleRig.new(player_vehicle.config)
 	tuning_setup.apply_to_rig(player_rig)
+	player_rig.apply_build_spec(player_spec)
 	player_rig.apply_lod_policy(quality_mgr.active_profile.tier, true)
 	player_vehicle.add_child(player_rig)
 	if roster_entry.has("external_glb_path"):
@@ -156,6 +163,7 @@ func _ready() -> void:
 			float(roster_entry.get("glb_yaw_offset_deg", 180.0))
 		)
 		if g_loaded:
+			player_glb_adapter.apply_build_spec(player_spec)
 			player_glb_adapter.apply_lod_policy(quality_mgr.active_profile.tier, true)
 			player_vehicle.add_child(player_glb_adapter)
 			player_rig.visible = false

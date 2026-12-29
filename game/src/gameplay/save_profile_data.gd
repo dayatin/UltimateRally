@@ -11,6 +11,7 @@ var best_endless_distance_m: float = 0.0
 var active_vehicle_id: StringName = &"rally_fwd_junior"
 var unlocked_vehicles: Array[StringName] = [&"rally_fwd_junior"]
 var vehicle_tunings: Dictionary = {}
+var vehicle_build_specs: Dictionary = {}
 var career_events_completed: Dictionary = {}
 var stage_best_times_s: Dictionary = {}
 var unlocked_achievements: Array[String] = []
@@ -40,6 +41,7 @@ func to_dict() -> Dictionary:
 		"active_vehicle_id": String(active_vehicle_id),
 		"unlocked_vehicles": unlocked_str,
 		"vehicle_tunings": vehicle_tunings.duplicate(true),
+		"vehicle_build_specs": vehicle_build_specs.duplicate(true),
 		"career_events_completed": career_events_completed.duplicate(true),
 		"stage_best_times_s": stage_best_times_s.duplicate(true),
 		"unlocked_achievements": unlocked_achievements.duplicate(),
@@ -73,6 +75,11 @@ static func from_dict(data: Dictionary) -> SaveProfileData:
 		for vk: Variant in vt.keys():
 			if vt[vk] is Dictionary:
 				p.vehicle_tunings[str(vk)] = VehicleTuningSetup.from_dict(vt[vk] as Dictionary).to_dict()
+	if data.get("vehicle_build_specs") is Dictionary:
+		var vbs: Dictionary = data["vehicle_build_specs"] as Dictionary
+		for bk: Variant in vbs.keys():
+			if vbs[bk] is Dictionary:
+				p.vehicle_build_specs[str(bk)] = VehicleBuildSpec.from_dict(vbs[bk] as Dictionary).to_dict()
 	if data.get("career_events_completed") is Dictionary:
 		var cec: Dictionary = data["career_events_completed"] as Dictionary
 		for ek: Variant in cec.keys():
@@ -94,3 +101,23 @@ static func from_dict(data: Dictionary) -> SaveProfileData:
 	if data.get("input_profile") is Dictionary:
 		p.input_profile = (data["input_profile"] as Dictionary).duplicate(true)
 	return p
+
+
+func get_build_spec(vid: StringName) -> VehicleBuildSpec:
+	var key: String = String(vid)
+	if vehicle_build_specs.has(key) and vehicle_build_specs[key] is Dictionary:
+		var spec: VehicleBuildSpec = VehicleBuildSpec.from_dict(vehicle_build_specs[key] as Dictionary)
+		spec.vehicle_id = vid
+		return spec
+	if vehicle_tunings.has(key) and vehicle_tunings[key] is Dictionary:
+		var setup: VehicleTuningSetup = VehicleTuningSetup.from_dict(vehicle_tunings[key] as Dictionary)
+		return VehicleBuildSpec.from_tuning_setup(vid, setup)
+	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(vid)
+	return VehicleBuildSpec.from_roster_entry(entry)
+
+
+func set_build_spec(spec: VehicleBuildSpec) -> void:
+	if spec == null:
+		return
+	var key: String = String(spec.vehicle_id)
+	vehicle_build_specs[key] = spec.to_dict()

@@ -14,6 +14,11 @@ static var weather_type: WeatherState.WeatherType = WeatherState.WeatherType.CLE
 static var ai_skill: AiDifficultyProfile.SkillTier = AiDifficultyProfile.SkillTier.CLUBMAN
 static var ai_opponent_count: int = 3
 static var active_track: TrackConfig = null
+static var player_build_spec: VehicleBuildSpec = null
+
+
+static func set_player_build_spec(spec: VehicleBuildSpec) -> void:
+	player_build_spec = spec
 
 
 static func configure_endless(seed_val: int = 2026) -> void:

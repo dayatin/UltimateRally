@@ -20,6 +20,7 @@ var _wheel_nodes: Array[Node3D] = [null, null, null, null]
 var _wheel_rest_y: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _wheel_spin_rad: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _is_loaded: bool = false
+var applied_build_spec: VehicleBuildSpec = null
 
 
 func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_deg: float = 0.0) -> bool:
@@ -250,6 +251,49 @@ func _polish_glb_materials(node: Node) -> void:
 			mi.set_surface_override_material(si, mat)
 	for child: Node in node.get_children():
 		_polish_glb_materials(child)
+
+
+func apply_build_spec(spec: VehicleBuildSpec) -> void:
+	if spec == null or not _is_loaded or _model_root == null:
+		return
+	applied_build_spec = spec
+	_apply_spec_to_glb_nodes(_model_root, spec)
+
+
+func _apply_spec_to_glb_nodes(node: Node, spec: VehicleBuildSpec) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var surf_count: int = mi.mesh.get_surface_count()
+		for si: int in range(surf_count):
+			var base_mat: Material = mi.get_active_material(si)
+			var std: StandardMaterial3D = base_mat as StandardMaterial3D
+			if std == null:
+				continue
+			var mname: String = std.resource_name.to_lower()
+			var nname: String = mi.name.to_lower()
+			if mname.contains("tire") or mname.contains("tyre") or mname.contains("rubber") or (nname.contains("wheel") and (mname.contains("black") or mname.contains("dark"))):
+				continue
+			elif mname.contains("light") or mname.contains("lamp") or mname.contains("head") or mname.contains("tail"):
+				continue
+			elif mname.contains("plastic") or mname.contains("trim") or mname.contains("bumper") or mname.contains("grill"):
+				continue
+			elif mname.contains("glass") or mname.contains("window") or mname.contains("windshield"):
+				var gmat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
+				gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				gmat.albedo_color = Color(0.08, 0.12, 0.16, clampf(0.45 + spec.window_tint * 0.65, 0.48, 0.88))
+				mi.set_surface_override_material(si, gmat)
+			elif mname.contains("chrome") or mname.contains("rim") or mname.contains("metal") or mname.contains("steel"):
+				var rmat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
+				rmat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(spec.get_rim_color())
+				mi.set_surface_override_material(si, rmat)
+			else:
+				var pmat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
+				pmat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(spec.get_paint_color())
+				pmat.metallic = spec.get_paint_metallic()
+				pmat.roughness = spec.get_paint_roughness()
+				mi.set_surface_override_material(si, pmat)
+	for child: Node in node.get_children():
+		_apply_spec_to_glb_nodes(child, spec)
 
 
 func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = true) -> void:
