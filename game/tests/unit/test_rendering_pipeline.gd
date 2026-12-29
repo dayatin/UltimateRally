@@ -375,3 +375,34 @@ func test_refresh_rate_modes_and_frame_budgets() -> String:
 	if arc120.current_scale >= 0.78:
 		return "120 FPS controller failed to scale down under sustained 10.5ms frames"
 	return ""
+
+
+func test_adaptive_resolution_hysteresis_prevents_pumping() -> String:
+	var arc: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var prof: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	prof.target_fps = 60
+	arc.configure_from_profile(prof)
+
+	# Alternating borderline frames within deadband must cause zero resolution pumping
+	for i: int in range(120):
+		var dt: float = 0.015 if (i % 2) == 0 else 0.018
+		arc.record_frame(dt)
+	if arc.scale_adjustments != 0 or absf(arc.current_scale - prof.resolution_scale) > 0.001:
+		return "Borderline oscillating frames triggered disruptive scaling (adj=%d, scale=%.3f)" % [arc.scale_adjustments, arc.current_scale]
+
+	# Sustained overload drops smoothly, cooldown prevents double-drop on next tick
+	for _j: int in range(16):
+		arc.record_frame(0.025)
+	var after_drop: float = arc.current_scale
+	if after_drop >= prof.resolution_scale or after_drop < arc.min_scale:
+		return "Expected controlled downscale after overload (scale=%.3f)" % after_drop
+	arc.record_frame(0.025)
+	if arc.scale_adjustments > 1 and arc.get_status()["cooldown_remaining"] > 0.0:
+		return "Cooldown failed to gate back-to-back adjustments"
+
+	# Sustained light frames recover gradually without exceeding max_scale
+	for _k: int in range(160):
+		arc.record_frame(0.008)
+	if arc.current_scale <= after_drop or arc.current_scale > prof.resolution_scale + 0.001:
+		return "Recovery failed or overshot max_scale (after_drop=%.3f, cur=%.3f, max=%.3f)" % [after_drop, arc.current_scale, prof.resolution_scale]
+	return ""

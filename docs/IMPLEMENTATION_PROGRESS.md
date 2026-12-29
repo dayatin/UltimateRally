@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `65 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.3.3` — Adaptive Scaling Stability & Stage 8 Sign-off)** | Rollback baseline: `d3c3c44`
+**Overall Summary:** `66 / 96` subphases `COMPLETED` (**Stage 8 COMPLETE**) | Active: **None (awaiting approval for `9.1.1` — CPU Main-Thread Optimization)** | Rollback baseline: `4488cc4`
 
 ---
 
@@ -175,7 +175,7 @@
 | :--- | :--- | :--- | :--- |
 | `8.3.1` | Improve texture sharpness, compression, visual clarity within memory budgets | `COMPLETED` | Verified `import_etc2_astc=true` (Android/iOS) & `import_s3tc_bptc=true` (desktop) in `project.godot`. Tightened `Mobile Balanced` `texture_mip_bias` (`0.35 -> 0.15`) in `graphics_quality_profile.gd` for sharper mobile roads & buildings with +0 MB VRAM. **`203/203 PASS`**. |
 | `8.3.2` | Improve mobile lighting, shadows, reflections, visual fidelity | `COMPLETED` | Enabled OLED sky debanding (`use_debanding = true`) and bumped `Mobile Balanced` `resolution_scale` (`0.78 -> 0.80`) in `graphics_quality_profile.gd` to eliminate sky banding and sharpen mobile silhouette detail. **`203/203 PASS`**; live `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`). |
-| `8.3.3` | Implement adaptive resolution/graphics scaling without disruptive quality fluctuations | `NOT STARTED` | |
+| `8.3.3` | Implement adaptive resolution/graphics scaling without disruptive quality fluctuations | `COMPLETED` | Added `test_adaptive_resolution_hysteresis_prevents_pumping()` verifying 0 scale oscillations across 120 borderline frames, cooldown-gated downscale under sustained overload, and bounded smooth recovery to `max_scale`. **`QG-08` -> `CONDITIONAL`** (code complete, live `iQOO 10R` `UNVERIFIED` / `ADB_NOT_FOUND`). **`204/204 PASS`**. |
 
 ## STAGE 9: CPU/GPU/RAM Efficiency
 
