@@ -381,10 +381,10 @@
       "phase": "3.3",
       "agent": "shader-compat-architect",
       "title": "Integrate ocean coastline, rivers beneath bridges, oasis lagoons, frozen riverbanks & fordable water crossings",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "WaterFeatureBuilder wired into TrackLandmarkLibrary: Coastal Cliff ocean surf ribbon, bridge rivers (NYC/Alpine/Forest/Autumn/Tropical), desert oasis lagoons, frozen Russian/Nordic riverbanks, fordable shallow water crossings with SHALLOW_WATER surface-truth physics/splash pads; 225/225 PASS, 82/82 live OpenGL3 frames 0 shader errors (coastal dc=545 <= 650), security_audit & validate_assets PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:49:02Z"
     },
     {
       "id": "S4.1.1",

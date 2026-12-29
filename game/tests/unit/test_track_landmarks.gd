@@ -364,3 +364,34 @@ func test_continuous_spline_extruded_curb_and_sidewalk_ribbon() -> String:
 	if not has_mesh or vert_count < 1000:
 		return "Continuous UrbanSidewalkRibbon missing or degenerate (verts=%d)" % vert_count
 	return ""
+
+
+func test_water_features_across_biomes_and_fordable_crossings() -> String:
+	var biomes_to_check: Array[Dictionary] = [
+		{"biome": RallyEnums.BiomeType.COASTAL_CLIFF, "prefix": "CoastalOceanSurf", "expect_ford": false},
+		{"biome": RallyEnums.BiomeType.NEW_YORK_CITY, "prefix": "RiverChannel_river", "expect_ford": false},
+		{"biome": RallyEnums.BiomeType.DESERT_CITY, "prefix": "DesertOasisLagoon", "expect_ford": false},
+		{"biome": RallyEnums.BiomeType.RUSSIAN_CITY, "prefix": "RiverChannel_frozen_river", "expect_ford": false},
+		{"biome": RallyEnums.BiomeType.FOREST_GRAVEL, "prefix": "ShallowWaterFord", "expect_ford": true},
+	]
+	for cfg: Dictionary in biomes_to_check:
+		var b: RallyEnums.BiomeType = int(cfg["biome"]) as RallyEnums.BiomeType
+		var spline: RoadSplineGenerator = RoadSplineGenerator.new(2026, [BiomeDefinition.create_default(b)])
+		spline.ensure_generated_to(1400.0)
+		var holder: Node3D = Node3D.new()
+		_get_tree().root.add_child(holder)
+		var wr: Node3D = WaterFeatureBuilder.spawn_water_features_for_stage(holder, spline, b, 1200.0)
+		var found_prefix: bool = false
+		var found_ford_pad: bool = false
+		for ch: Node in wr.get_children():
+			if ch.name.begins_with(str(cfg["prefix"])):
+				found_prefix = true
+			if ch is StaticBody3D and ch.has_meta(&"override_surface_type"):
+				if int(ch.get_meta(&"override_surface_type")) == int(RallyEnums.SurfaceType.SHALLOW_WATER):
+					found_ford_pad = true
+		holder.queue_free()
+		if not found_prefix:
+			return "Missing water feature '%s' for biome %d" % [str(cfg["prefix"]), int(b)]
+		if bool(cfg["expect_ford"]) and not found_ford_pad:
+			return "Missing SHALLOW_WATER physics/splash surface pad for biome %d" % int(b)
+	return ""

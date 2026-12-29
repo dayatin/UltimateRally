@@ -625,6 +625,7 @@ static func spawn_landmarks_for_stage(
 	)
 	if is_city_biome:
 		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
+	WaterFeatureBuilder.spawn_water_features_for_stage(root, spline, biome, stage_length_m)
 	return root
 
 
