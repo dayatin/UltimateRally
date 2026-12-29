@@ -453,10 +453,10 @@
       "phase": "4.4",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Build UrbanTrafficController (active spline-lane civilian traffic synced to signals + varied parked cars)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Created UrbanTrafficController (2-surface MultiMesh civilian vehicles w/ regional paint palettes & excluded glass/wheel tint, 9s traffic-light sync, headway spacing, near-miss Nitrous hook) + StageLaunchConfig.traffic_enabled wired into rally_stage.gd (active spline-lane traffic in Free Roam; clear main lanes + cross-street traffic & varied parked cars in closed GP) + test_urban_traffic_controller.gd; 230/230 PASS, live OpenGL3 NYC props150m=184 dc=620 / Desert props150m=134 dc=627 / Russian props150m=158 dc=644 (all <=650), security_audit & framework PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T23:44:10Z"
     },
     {
       "id": "S4.4.2",

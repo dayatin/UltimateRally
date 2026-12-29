@@ -20,6 +20,7 @@ var damage_ctrl: VehicleDamageController
 var vfx_ctrl: SurfaceVfxController
 var audio_synth: VehicleAudioSynthesizer
 var urban_ambience: UrbanAmbienceController = null
+var urban_traffic: UrbanTrafficController = null
 var camera_rig: RallyCameraRig
 var codriver_gen: CoDriverPaceNoteGenerator
 var codriver_speech: CoDriverSpeechQueue
@@ -135,6 +136,11 @@ func _ready() -> void:
 		lm_vis_end
 	)
 	TrackLandmarkLibrary.update_spatial_streaming(landmark_root, spawn_s.position, 640.0)
+	if is_urban_biome:
+		urban_traffic = UrbanTrafficController.new()
+		var enable_main_traffic: bool = StageLaunchConfig.traffic_enabled or (race_mode == RaceModeController.RaceMode.FREE_ROAM)
+		urban_traffic.setup(streamer.spline, StageLaunchConfig.biome, stage_length_m, enable_main_traffic, world_seed)
+		landmark_root.add_child(urban_traffic)
 	var active_vid: StringName = loaded_prof.active_vehicle_id
 	var player_spec: VehicleBuildSpec = StageLaunchConfig.player_build_spec
 	if player_spec == null:
@@ -572,7 +578,12 @@ func _physics_process(delta: float) -> void:
 		_hud_update_accum = 0.0
 		if landmark_root != null:
 			TrackLandmarkLibrary.update_spatial_streaming(landmark_root, player_vehicle.global_position, 640.0)
-			TrackLandmarkLibrary.update_urban_animations(landmark_root, Time.get_ticks_msec() * 0.001)
+			var now_s: float = Time.get_ticks_msec() * 0.001
+			TrackLandmarkLibrary.update_urban_animations(landmark_root, now_s)
+			if urban_traffic != null:
+				urban_traffic.step(0.033, now_s)
+				if urban_traffic.check_near_miss(player_vehicle.global_position + origin_off, player_vehicle.telemetry.speed_mps):
+					player_vehicle.nitrous.award_near_miss()
 		var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
 		_last_rank = 1
 		for idx: int in range(standings.size()):

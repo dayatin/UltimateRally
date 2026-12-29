@@ -15,6 +15,7 @@ static var ai_skill: AiDifficultyProfile.SkillTier = AiDifficultyProfile.SkillTi
 static var ai_opponent_count: int = 3
 static var active_track: TrackConfig = null
 static var player_build_spec: VehicleBuildSpec = null
+static var traffic_enabled: bool = false
 
 
 static func set_player_build_spec(spec: VehicleBuildSpec) -> void:
@@ -35,6 +36,7 @@ static func configure_endless(seed_val: int = 2026) -> void:
 	ai_skill = AiDifficultyProfile.SkillTier.CLUBMAN
 	ai_opponent_count = 3
 	active_track = null
+	traffic_enabled = false
 
 
 static func configure_track(tc: TrackConfig) -> void:
@@ -88,3 +90,4 @@ static func configure_mode(mode: RaceModeController.RaceMode, length_m: float = 
 			track_id = &"free_roam_endless"
 			lock_single_biome = false
 			ai_opponent_count = 0
+			traffic_enabled = true
