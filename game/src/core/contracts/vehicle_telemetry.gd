@@ -9,6 +9,7 @@ var nitrous_charge: float = 0.50
 var nitrous_active: bool = false
 var nitrous_cooldown_s: float = 0.0
 var throttle_load: float = 0.0
+var braking_active: bool = false
 var slip_angle_rad: float = 0.0
 var wheel_states: Array[WheelTelemetry] = []
 var is_airborne: bool = false

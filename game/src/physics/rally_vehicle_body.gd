@@ -312,6 +312,7 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 	telemetry.nitrous_active = nitrous.is_active
 	telemetry.nitrous_cooldown_s = nitrous.cooldown_s
 	telemetry.throttle_load = clamped_in.throttle
+	telemetry.braking_active = clamped_in.brake > 0.08 or clamped_in.handbrake > 0.08
 	telemetry.slip_angle_rad = atan2(lateral_speed, maxf(absf(forward_speed), 1.0))
 	telemetry.is_airborne = grounded_count == 0
 	telemetry.impact_impulse = _last_impact_impulse

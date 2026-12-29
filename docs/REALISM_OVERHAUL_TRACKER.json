@@ -489,10 +489,10 @@
       "phase": "5.1",
       "agent": "blender-microdetail-artist",
       "title": "Add multi-spoke rims, brake rotors/calipers, transparent tinted glass, 3D headlights/taillights & dirt/snow masks",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Transparent tinted safety glass (alpha=0.42 procedural / 0.46 GLB, DEPTH_DRAW_OPAQUE_ONLY) fixing opaque pitch-black windshields on all 23 vehicles; 3D headlight housings + LED projectors, multi-segment emissive taillights driven by VehicleTelemetry.braking_active, visible brake rotors + glowing painted calipers, and progressive dirt/mud/snow wear masks (apply_wear_state()) on all 9 CC0 GLB cars; 233/233 PASS, 82/82 OpenGL3 captures 0 errors, garage_turntable visually confirmed, security_audit & framework PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T23:57:27Z"
     },
     {
       "id": "S5.2.1",

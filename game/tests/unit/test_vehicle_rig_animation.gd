@@ -599,3 +599,34 @@ func test_all_23_vehicles_exterior_microdetails_and_tucked_suspension() -> Strin
 			if not heave_clamped:
 				return "GLB vehicle %s suspension heave exceeded tucked clamp (y=%.3f)" % [vid, adapter._body_pivot.position.y]
 	return ""
+
+
+func test_transparent_safety_glass_3d_lights_calipers_and_dirt_masks() -> String:
+	# 1. Procedural automotive safety glass must be transparent (not opaque black!)
+	var glass: StandardMaterial3D = PbrMaterialFactory.create_automotive_glass_material()
+	if glass.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glass.albedo_color.a > 0.65:
+		return "Automotive safety glass must be alpha-transparent <= 0.65 (got alpha=%.2f)" % glass.albedo_color.a
+
+	# 2. Verify CC0 GLB (Q-Dakar 4x4) gets 3D headlight housings, multi-segment taillights, brake rotors/calipers & dirt wear
+	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(&"car_ext_quaternius_suv")
+	var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+	var ok: bool = adapter.load_glb_vehicle(
+		str(entry["external_glb_path"]),
+		float(entry.get("glb_scale", 1.0)),
+		float(entry.get("glb_yaw_offset_deg", 180.0))
+	)
+	var det: Node = adapter.get_node_or_null("BodyPivot/ExteriorMicrodetails")
+	var req_s512: Array[String] = ["HeadlightHousing_L", "HeadlightProjector_R", "TaillightOuter_L", "TaillightInner_R", "TaillightCenterBar", "BrakeRotor_0", "BrakeCaliper_3"]
+	var missing: String = ""
+	for n: String in req_s512:
+		if det == null or det.get_node_or_null(n) == null:
+			missing = n
+			break
+	adapter.apply_wear_state(0.8, Color(0.45, 0.32, 0.20))
+	var worn_ok: bool = adapter._paint_mats.is_empty() or adapter._paint_mats[0].roughness > 0.55
+	adapter.free()
+	if not ok or not missing.is_empty():
+		return "Q-Dakar GLB missing S5.1.2 part '%s'" % missing
+	if not worn_ok:
+		return "GLB progressive dirt/mud wear mask failed to roughen clearcoat paint"
+	return ""

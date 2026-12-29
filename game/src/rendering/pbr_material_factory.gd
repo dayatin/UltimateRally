@@ -570,19 +570,21 @@ static func create_tyre_rubber_material() -> StandardMaterial3D:
 	return mat
 
 
-static func create_automotive_glass_material() -> StandardMaterial3D:
+static func create_automotive_glass_material(tint_alpha: float = 0.42) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.05, 0.085, 0.14, 0.88)
-	mat.metallic = 0.62
+	# S5.1.2: Transparent tinted safety glass (fixes opaque pitch-black windshields)
+	mat.albedo_color = Color(0.14, 0.22, 0.30, clampf(tint_alpha, 0.24, 0.72))
+	mat.metallic = 0.28
 	mat.metallic_specular = 0.96
-	mat.roughness = 0.04
+	mat.roughness = 0.05
 	mat.clearcoat_enabled = true
 	mat.clearcoat = 1.0
-	mat.clearcoat_roughness = 0.015
+	mat.clearcoat_roughness = 0.02
 	mat.rim_enabled = true
-	mat.rim = 0.55
-	mat.rim_tint = 0.35
+	mat.rim = 0.58
+	mat.rim_tint = 0.42
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	return mat
 
 

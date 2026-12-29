@@ -21,6 +21,15 @@ var _wheel_rest_y: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _wheel_spin_rad: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _is_loaded: bool = false
 var applied_build_spec: VehicleBuildSpec = null
+var _paint_mats: Array[StandardMaterial3D] = []
+var _base_paint_colors: Array[Color] = []
+var _base_paint_roughness: Array[float] = []
+var _taillight_mat: StandardMaterial3D = null
+var _headlight_mat: StandardMaterial3D = null
+var _caliper_mat: StandardMaterial3D = null
+var _dirt_wear: float = 0.0
+var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
+var _brake_heat: float = 0.0
 
 
 func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_deg: float = 0.0) -> bool:
@@ -81,6 +90,14 @@ func clear_model() -> void:
 	_wheel_nodes = [null, null, null, null]
 	_wheel_rest_y = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	_wheel_spin_rad = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	_paint_mats.clear()
+	_base_paint_colors.clear()
+	_base_paint_roughness.clear()
+	_taillight_mat = null
+	_headlight_mat = null
+	_caliper_mat = null
+	_dirt_wear = 0.0
+	_brake_heat = 0.0
 	_is_loaded = false
 
 
@@ -130,6 +147,35 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 		if sh_mat != null:
 			var target_a: float = lerpf(0.08, 0.42, float(grounded_count) * 0.25)
 			sh_mat.albedo_color.a = lerpf(sh_mat.albedo_color.a, target_a, clampf(delta * 10.0, 0.0, 1.0))
+
+	# S5.1.2: Progressive surface-matched dirt/mud/snow wear mask + brake-heat caliper glow & taillights
+	if telemetry.speed_mps > 3.0 and grounded_count > 0 and delta > 0.0:
+		var dom_surf: RallyEnums.SurfaceType = RallyEnums.SurfaceType.GRAVEL
+		var dirt_rate: float = 0.0012
+		for wt_d: WheelTelemetry in telemetry.wheel_states:
+			if wt_d.grounded:
+				dom_surf = wt_d.surface_type
+				if wt_d.surface_type == RallyEnums.SurfaceType.MUD:
+					dirt_rate = maxf(dirt_rate, 0.012)
+				elif wt_d.surface_type == RallyEnums.SurfaceType.SAND or wt_d.surface_type == RallyEnums.SurfaceType.VOLCANIC_ASH:
+					dirt_rate = maxf(dirt_rate, 0.009)
+				elif wt_d.surface_type == RallyEnums.SurfaceType.SNOW or wt_d.surface_type == RallyEnums.SurfaceType.SLUSH:
+					dirt_rate = maxf(dirt_rate, 0.007)
+				elif wt_d.surface_type != RallyEnums.SurfaceType.TARMAC and wt_d.surface_type != RallyEnums.SurfaceType.WET_TARMAC:
+					dirt_rate = maxf(dirt_rate, 0.005)
+		_dirt_wear = clampf(_dirt_wear + delta * dirt_rate, 0.0, 1.0)
+		_dirt_tint = _dirt_tint.lerp(PbrMaterialFactory.get_surface_dirt_color(dom_surf), clampf(delta * 0.85, 0.0, 1.0))
+		apply_wear_state(_dirt_wear, _dirt_tint)
+
+	var braking_on: bool = telemetry.braking_active
+	var target_heat: float = clampf(telemetry.speed_mps / 38.0, 0.0, 1.0) if braking_on else 0.0
+	_brake_heat = lerpf(_brake_heat, target_heat, clampf(delta * 3.5, 0.0, 1.0))
+	if _taillight_mat != null:
+		_taillight_mat.emission_energy_multiplier = 3.2 if braking_on else 0.85
+	if _caliper_mat != null:
+		_caliper_mat.emission_enabled = _brake_heat > 0.12
+		_caliper_mat.emission = Color(1.0, 0.24, 0.04)
+		_caliper_mat.emission_energy_multiplier = _brake_heat * 1.4
 
 
 func _discover_wheels(node: Node) -> void:
@@ -219,12 +265,16 @@ func _polish_glb_materials(node: Node) -> void:
 			var mname: String = mat.resource_name.to_lower()
 			var nname: String = mi.name.to_lower()
 			if mname.contains("glass") or mname.contains("window") or mname.contains("windshield"):
-				mat.roughness = 0.08
-				mat.metallic = 0.55
-				mat.metallic_specular = 0.85
+				# S5.1.2: Transparent tinted safety glass (fixes opaque pitch-black windshields)
+				mat.albedo_color = Color(0.14, 0.22, 0.30, 0.46)
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+				mat.roughness = 0.05
+				mat.metallic = 0.28
+				mat.metallic_specular = 0.94
 				mat.clearcoat_enabled = true
-				mat.clearcoat = 0.9
-				mat.clearcoat_roughness = 0.06
+				mat.clearcoat = 0.96
+				mat.clearcoat_roughness = 0.03
 			elif mname.contains("tire") or mname.contains("tyre") or mname.contains("rubber") or nname.contains("wheel") and (mname.contains("black") or mname.contains("dark")):
 				mat.roughness = 0.88
 				mat.metallic = 0.0
@@ -255,6 +305,9 @@ func _polish_glb_materials(node: Node) -> void:
 				mat.normal_scale = 0.26
 				mat.uv1_triplanar = true
 				mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
+				_paint_mats.append(mat)
+				_base_paint_colors.append(mat.albedo_color)
+				_base_paint_roughness.append(mat.roughness)
 			mi.set_surface_override_material(si, mat)
 	for child: Node in node.get_children():
 		_polish_glb_materials(child)
@@ -356,6 +409,50 @@ func _attach_exterior_microdetails(root3d: Node3D) -> void:
 		var wz: float = (-hl * 0.56 + 0.34) if wi < 2 else (hl * 0.56 + 0.34)
 		_add_detail_box(det, "Mudflap_%d" % wi, Vector3(0.26, 0.22, 0.024), Vector3(ws * (hw - 0.06), 0.24, wz), tow_mat)
 
+	# S5.1.2: 3D recessed headlight housings + LED projector lenses & multi-segment emissive taillights
+	_headlight_mat = StandardMaterial3D.new()
+	_headlight_mat.albedo_color = Color(0.92, 0.95, 0.98)
+	_headlight_mat.emission_enabled = true
+	_headlight_mat.emission = Color(1.0, 0.96, 0.86)
+	_headlight_mat.emission_energy_multiplier = 1.4
+
+	_taillight_mat = StandardMaterial3D.new()
+	_taillight_mat.albedo_color = Color(0.76, 0.06, 0.06)
+	_taillight_mat.emission_enabled = true
+	_taillight_mat.emission = Color(1.0, 0.09, 0.05)
+	_taillight_mat.emission_energy_multiplier = 0.85
+
+	_caliper_mat = PbrMaterialFactory.create_anodized_metal_material(Color(0.86, 0.14, 0.08))
+	var rotor_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.56, 0.58, 0.62), 0.34)
+
+	for side_l: float in [-1.0, 1.0]:
+		var ltag: String = "L" if side_l < 0.0 else "R"
+		_add_detail_box(det, "HeadlightHousing_%s" % ltag, Vector3(0.32, 0.14, 0.08), Vector3(side_l * hw * 0.62, 0.48, -hl + 0.05), trim_mat)
+		_add_detail_box(det, "HeadlightProjector_%s" % ltag, Vector3(0.24, 0.085, 0.05), Vector3(side_l * hw * 0.62, 0.48, -hl + 0.02), _headlight_mat)
+		_add_detail_box(det, "TaillightOuter_%s" % ltag, Vector3(0.26, 0.09, 0.05), Vector3(side_l * hw * 0.66, 0.52, hl + 0.02), _taillight_mat)
+		_add_detail_box(det, "TaillightInner_%s" % ltag, Vector3(0.20, 0.075, 0.05), Vector3(side_l * hw * 0.36, 0.52, hl + 0.02), _taillight_mat)
+	_add_detail_box(det, "TaillightCenterBar", Vector3(hw * 0.52, 0.042, 0.045), Vector3(0.0, 0.52, hl + 0.02), _taillight_mat)
+
+	# Visible brake rotors + glowing painted calipers tucked inside each wheel arch
+	for wi2: int in range(4):
+		var ws2: float = -1.0 if (wi2 % 2 == 0) else 1.0
+		var wz2: float = -hl * 0.56 if wi2 < 2 else hl * 0.56
+		_add_detail_box(det, "BrakeRotor_%d" % wi2, Vector3(0.04, 0.32, 0.32), Vector3(ws2 * (hw - 0.14), 0.34, wz2), rotor_mat)
+		_add_detail_box(det, "BrakeCaliper_%d" % wi2, Vector3(0.08, 0.14, 0.10), Vector3(ws2 * (hw - 0.12), 0.36, wz2 - 0.10), _caliper_mat)
+
+
+func apply_wear_state(dirt_amount: float, tint_color: Color) -> void:
+	var d: float = clampf(dirt_amount, 0.0, 1.0)
+	for i: int in range(_paint_mats.size()):
+		var pm: StandardMaterial3D = _paint_mats[i]
+		if pm == null:
+			continue
+		var base_c: Color = _base_paint_colors[i]
+		var base_r: float = _base_paint_roughness[i]
+		pm.albedo_color = base_c.lerp(tint_color, d * 0.62)
+		pm.roughness = lerpf(base_r, 0.88, d * 0.78)
+		pm.clearcoat = lerpf(0.88, 0.12, d * 0.85)
+
 
 static func _add_detail_box(parent: Node3D, node_name: String, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -380,6 +477,11 @@ func apply_build_spec(spec: VehicleBuildSpec) -> void:
 	applied_plate_text = VehicleBuildSpec.sanitize_plate(spec.plate_text, spec.vehicle_id)
 	if not _is_loaded or _model_root == null:
 		return
+	if _caliper_mat != null:
+		_caliper_mat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(spec.get_caliper_color())
+	_paint_mats.clear()
+	_base_paint_colors.clear()
+	_base_paint_roughness.clear()
 	_apply_spec_to_glb_nodes(_model_root, spec)
 
 
@@ -403,7 +505,8 @@ func _apply_spec_to_glb_nodes(node: Node, spec: VehicleBuildSpec) -> void:
 			elif mname.contains("glass") or mname.contains("window") or mname.contains("windshield"):
 				var gmat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
 				gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				gmat.albedo_color = Color(0.08, 0.12, 0.16, clampf(0.45 + spec.window_tint * 0.65, 0.48, 0.88))
+				gmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+				gmat.albedo_color = Color(0.14, 0.22, 0.30, clampf(0.32 + spec.window_tint * 0.48, 0.30, 0.72))
 				mi.set_surface_override_material(si, gmat)
 			elif mname.contains("chrome") or mname.contains("rim") or mname.contains("metal") or mname.contains("steel"):
 				var rmat: StandardMaterial3D = std.duplicate() as StandardMaterial3D
@@ -414,6 +517,9 @@ func _apply_spec_to_glb_nodes(node: Node, spec: VehicleBuildSpec) -> void:
 				pmat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(spec.get_paint_color())
 				pmat.metallic = spec.get_paint_metallic()
 				pmat.roughness = spec.get_paint_roughness()
+				_paint_mats.append(pmat)
+				_base_paint_colors.append(pmat.albedo_color)
+				_base_paint_roughness.append(pmat.roughness)
 				mi.set_surface_override_material(si, pmat)
 	for child: Node in node.get_children():
 		_apply_spec_to_glb_nodes(child, spec)
