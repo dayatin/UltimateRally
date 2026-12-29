@@ -117,6 +117,36 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.banking_factor = 1.4
 			def.elevation_scale_m = 11.0
 			def.corner_aggressiveness = 0.80
+		RallyEnums.BiomeType.NEW_YORK_CITY:
+			def.display_name = "New York City"
+			def.primary_surface = RallyEnums.SurfaceType.TARMAC
+			def.secondary_surface = RallyEnums.SurfaceType.TARMAC
+			def.road_half_width_m = 8.4 # 16.8m wide multi-lane Manhattan avenue for 250-300+ km/h overtaking
+			def.max_grade_rad = 0.05
+			def.max_curvature = 0.015
+			def.banking_factor = 0.4
+			def.elevation_scale_m = 6.0
+			def.corner_aggressiveness = 0.72
+		RallyEnums.BiomeType.DESERT_CITY:
+			def.display_name = "Desert City"
+			def.primary_surface = RallyEnums.SurfaceType.TARMAC
+			def.secondary_surface = RallyEnums.SurfaceType.SAND
+			def.road_half_width_m = 8.0
+			def.max_grade_rad = 0.07
+			def.max_curvature = 0.016
+			def.banking_factor = 0.6
+			def.elevation_scale_m = 9.0
+			def.corner_aggressiveness = 0.78
+		RallyEnums.BiomeType.RUSSIAN_CITY:
+			def.display_name = "Russian City"
+			def.primary_surface = RallyEnums.SurfaceType.TARMAC
+			def.secondary_surface = RallyEnums.SurfaceType.SNOW
+			def.road_half_width_m = 8.2
+			def.max_grade_rad = 0.06
+			def.max_curvature = 0.016
+			def.banking_factor = 0.5
+			def.elevation_scale_m = 7.5
+			def.corner_aggressiveness = 0.75
 	return def
 
 

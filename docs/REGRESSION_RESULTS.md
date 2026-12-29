@@ -37,3 +37,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `8f9b968` | `4.3.1` | `196 passed, 0 failed` | ACES exposure `0.98`, contrast `1.08–1.13`, sat `1.04–1.14` | Vibrant sunny & crisp overcast | None | `PASS` |
 | 2026-12-29 | `a41249e` | `4.3.2` | `196 passed, 0 failed` | Fog `0.00058`, sun scatter `0.36`, clear haze `0.24` | Crisp depth & horizon clarity | None | `PASS` |
 | 2026-12-29 | `bceb83a` | `4.3.3` | `196 passed, 0 failed` (verified) | Foliage wind/wake + VFX quality scaling active | Stage 4 COMPLETE | None | `PASS` |
+| 2026-12-29 | `3933285` | `5.1.1` | `196 passed, 0 failed` | `NEW_YORK_CITY` wide `16.8 m` tarmac avenue (`max_grade=0.05`, `max_curv=0.015`) + urban visual profile | Enum/profile slots prepared for `DESERT_CITY` (`5.2.1`) & `RUSSIAN_CITY` (`5.3.1`) | None | `PASS` |

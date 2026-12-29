@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `33 / 96` subphases `COMPLETED` (**Stage 4 COMPLETE**) | Active: **None (awaiting approval for `5.1.1` — New York City!)** | Rollback baseline: `bceb83a`
+**Overall Summary:** `34 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.1.2` — NYC Skyscrapers & Architecture)** | Rollback baseline: `3933285`
 
 ---
 
@@ -97,7 +97,7 @@
 ### Phase 5.1: New York City
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `5.1.1` | Build large drivable urban layout, wide roads, intersections, high-speed/overtaking sections | `NOT STARTED` | |
+| `5.1.1` | Build large drivable urban layout, wide roads, intersections, high-speed/overtaking sections | `COMPLETED` | Added `NEW_YORK_CITY` (plus enum/definition/visual slots for `DESERT_CITY` and `RUSSIAN_CITY`) in `enums.gd`, `biome_definition.gd`, and `biome_visual_profile.gd`: `16.8 m` wide tarmac Manhattan avenue (`road_half_width_m=8.4`), gentle grade/curvature (`0.05 rad` / `0.015`), low natural scatter density (`8` trees, `2` rocks / 100 m). **`196/196 PASS`**. |
 | `5.1.2` | Model unique skyscrapers, massive buildings, storefronts, bridges, recognizable architecture | `NOT STARTED` | |
 | `5.1.3` | Detail sidewalks, traffic infrastructure, street furniture, lighting, urban props | `NOT STARTED` | |
 

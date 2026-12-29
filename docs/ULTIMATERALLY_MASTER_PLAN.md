@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `4.3.3` (**COMPLETED** — **STAGE 4 COMPLETE**) -> Next: `5.1.1` (awaiting user approval)
+**Active Subphase:** `5.1.1` (**COMPLETED**) -> Next: `5.1.2` (awaiting user approval)
 
 ---
 
