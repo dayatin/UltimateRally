@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `20 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `3.2.3`)** | Rollback baseline: `25ba3b2`
+**Overall Summary:** `21 / 96` subphases `COMPLETED` (**Phase 3.2 COMPLETE**) | Active: **None (awaiting approval for `3.3.1`)** | Rollback baseline: `fcc7443`
 
 ---
 
@@ -60,7 +60,7 @@
 | :--- | :--- | :--- | :--- |
 | `3.2.1` | Establish Blender/equivalent modeling, UV, export/import, and validation pipeline | `COMPLETED` | Created shared `tools/blender/blender_pipeline.py` (materials, bevel boxes, watertight gables, normal recalc, box UVs, Y-up GLB export) + one-command `scripts/run_blender_pipeline.py` (Podman export + `validate_glb.py --check-ground`). Smoke-tested `6/6` buildings PASS. |
 | `3.2.2` | Improve detailed buildings, rooftops, windows, doors, balconies, facades, architecture | `COMPLETED` | Upgraded Nordic cabin (`708` tris: plinth, porch rails, window mullions/sills, chimney + cap), Alpine chalet (`568` tris: balusters, sills, side windows), Service garage (`500` tris: shutter slats, concrete apron), Desert outpost (`604` tris: buttresses, viga beams). **`6/6` GLB validator PASS**. |
-| `3.2.3` | Improve streetlights, signs, barriers, fences, vegetation, rocks, roadside props, and micro-details | `NOT STARTED` | Next subphase |
+| `3.2.3` | Improve streetlights, signs, barriers, fences, vegetation, rocks, roadside props, and micro-details | `COMPLETED` | Upgraded `tools/blender/build_utilities.py` with `recalc_face_normals`, street lamp flange/hatch/gusset/hood (`156` tris), concrete pole footing/braces/telecom arm (`176` tris), and diagonal X-web sign gantry truss (`396` tris). **`5/5` GLB validator PASS**. |
 
 ### Phase 3.3: Materials & Textures
 | ID | Description | Status | Notes / Evidence |

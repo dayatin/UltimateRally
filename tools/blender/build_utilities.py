@@ -99,6 +99,7 @@ def add_segment(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, radius: float = 0
 
 
 def finalize_mesh_obj(name: str, bm: bmesh.types.BMesh, mat: bpy.types.Material) -> None:
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     uv_layer = bm.loops.layers.uv.verify()
     for face in bm.faces:
         n = face.normal
@@ -173,12 +174,17 @@ def build_concrete_pole() -> None:
     m_ins = make_pbr_mat("Mat_GlassInsulator", (0.35, 0.58, 0.56), roughness=0.18)
 
     bm_c = bmesh.new()
+    add_box(bm_c, (0.0, 0.0, 0.14), (0.68, 0.68, 0.28))
     add_cyl(bm_c, (0.0, 0.0, 4.9), 0.22, 0.12, 9.8, segs=8)
     finalize_mesh_obj("ConcreteMast", bm_c, m_conc)
 
     bm_s = bmesh.new()
     add_box(bm_s, (0.0, 0.0, 9.1), (2.8, 0.14, 0.14))
     add_box(bm_s, (0.0, 0.0, 8.4), (0.38, 0.34, 0.22))
+    # Dual diagonal steel crossarm braces & lower telecom bracket
+    add_segment(bm_s, Vector((0.0, 0.0, 8.45)), Vector((-0.85, 0.0, 9.08)), radius=0.028, segs=6)
+    add_segment(bm_s, Vector((0.0, 0.0, 8.45)), Vector((0.85, 0.0, 9.08)), radius=0.028, segs=6)
+    add_box(bm_s, (0.0, 0.16, 7.65), (1.8, 0.10, 0.12))
     finalize_mesh_obj("Crossarm", bm_s, m_steel)
 
     bm_i = bmesh.new()
@@ -201,10 +207,15 @@ def build_street_lamp() -> None:
     )
 
     bm_s = bmesh.new()
-    add_cyl(bm_s, (0.0, 0.0, 0.25), 0.22, 0.18, 0.50, segs=8)
+    # Base flange plate, octagonal plinth collar, tapered mast, maintenance hatch & gusset brace
+    add_box(bm_s, (0.0, 0.0, 0.06), (0.56, 0.56, 0.12))
+    add_cyl(bm_s, (0.0, 0.0, 0.28), 0.22, 0.18, 0.44, segs=8)
+    add_box(bm_s, (0.0, -0.14, 1.15), (0.14, 0.05, 0.42))
     add_cyl(bm_s, (0.0, 0.0, 3.6), 0.12, 0.075, 6.8, segs=8)
     add_segment(bm_s, Vector((0.0, 0.0, 6.9)), Vector((0.0, -1.65, 7.55)), radius=0.06, segs=6)
-    add_box(bm_s, (0.0, -1.95, 7.58), (0.36, 0.86, 0.16))
+    add_segment(bm_s, Vector((0.0, 0.0, 6.45)), Vector((0.0, -0.82, 7.22)), radius=0.032, segs=6)
+    add_box(bm_s, (0.0, -1.95, 7.58), (0.40, 0.92, 0.16))
+    add_box(bm_s, (0.0, -1.95, 7.68), (0.44, 0.96, 0.06))
     finalize_mesh_obj("LampPole", bm_s, m_steel)
 
     bm_l = bmesh.new()
@@ -259,6 +270,11 @@ def build_sign_gantry() -> None:
     for i in range(9):
         x0 = -half_span + i * (half_span * 2.0 / 8.0)
         add_box(bm_s, (x0, 0.0, 6.65), (0.12, 0.16, 0.80))
+        if i < 8:
+            x1 = -half_span + (i + 1) * (half_span * 2.0 / 8.0)
+            z_a = 6.28 if (i % 2) == 0 else 7.02
+            z_b = 7.02 if (i % 2) == 0 else 6.28
+            add_segment(bm_s, Vector((x0, 0.0, z_a)), Vector((x1, 0.0, z_b)), radius=0.045, segs=6)
     finalize_mesh_obj("SteelTruss", bm_s, m_steel)
 
     bm_p = bmesh.new()
