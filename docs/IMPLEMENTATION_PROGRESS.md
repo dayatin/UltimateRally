@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `43 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.4.2` — AI, Checkpoints & Race Completion on City Tracks)** | Rollback baseline: `f74f890`
+**Overall Summary:** `44 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.4.3` — Large-World City Streaming Optimization & Stage 5 Sign-off)** | Rollback baseline: `e0f9d81`
 
 ---
 
@@ -119,7 +119,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `5.4.1` | Integrate all tracks into selection UI; verify launching and loading | `COMPLETED` | Added `new_york_city_gp`, `desert_city_mirage`, and `russian_city_winter_gp` to `TrackConfig.get_additional_tracks()` (`13` total events). Updated event-count assertions in `test_career_progression.gd` & `test_full_rally_stage_and_ui.gd`. All 13 tracks instantiate cleanly in `rally_stage.tscn` and `career_menu.tscn`. **`199/199 PASS`**. |
-| `5.4.2` | Integrate AI navigation, checkpoints, spawning, overtaking, race completion | `NOT STARTED` | |
+| `5.4.2` | Integrate AI navigation, checkpoints, spawning, overtaking, race completion | `COMPLETED` | Added `test_city_tracks_spawn_ai_landmarks_and_complete_race` verifying `>= 20` live `TrackLandmarks`, AI grid spawns inside widened roadbed, checkpoints, and finish completion across all 3 city tracks. **Caught & fixed real bug:** missing `RaceModeController.get_result_summary()` called by `rally_stage.gd:525`. **`200/200 PASS`, 0 script errors**. |
 | `5.4.3` | Optimize large-world asset streaming/loading/unloading; prevent memory spikes and stuttering | `NOT STARTED` | |
 
 ## STAGE 6: Vehicle Visual Quality

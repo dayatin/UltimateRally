@@ -507,3 +507,52 @@ func test_floating_origin_rebase_keeps_vehicle_on_road_and_async_streaming() -> 
 	if rebases < 2:
 		return "Expected at least 2 floating-origin rebases across 1600m (got %d)" % rebases
 	return ""
+
+
+func test_city_tracks_spawn_ai_landmarks_and_complete_race() -> String:
+	var city_ids: Array[String] = ["new_york_city_gp", "desert_city_mirage", "russian_city_winter_gp"]
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	for cid: String in city_ids:
+		var ev: Dictionary = CareerManager.get_event_by_id(StringName(cid))
+		if ev.is_empty():
+			return "Missing city championship event: %s" % cid
+		StageLaunchConfig.configure_career_event(ev)
+		var stage: Node3D = scene.instantiate() as Node3D
+		_tree.root.add_child(stage)
+		await _tree.physics_frame
+
+		var landmarks: Node3D = stage.get_node_or_null("TrackLandmarks") as Node3D
+		var lm_count: int = landmarks.get_child_count() if landmarks != null else 0
+		var ai_count: int = stage.ai_vehicles.size()
+		var ai_ok: bool = ai_count == 3
+		for av: RallyVehicleBody in stage.ai_vehicles:
+			var d_ai: float = stage.streamer.spline.project_position_to_distance(av.global_position, 20.0, 80.0)
+			var sp_ai: SplineSample = stage.streamer.spline.sample_at_distance(d_ai)
+			var lat_err: float = absf((av.global_position - sp_ai.position).dot(sp_ai.right))
+			if lat_err > sp_ai.road_half_width:
+				ai_ok = false
+
+		# Verify sector checkpoints & race completion on the city circuit
+		stage.race_ctrl.start_countdown()
+		stage.race_ctrl.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 3.1)
+		var len_m: float = stage.race_ctrl.stage_length_m
+		for frac: float in [0.26, 0.51, 0.76, 1.02]:
+			stage.race_ctrl.step_race(len_m * frac, Vector3(0.0, 0.0, -len_m * frac), 0.0, 0.0, 45.0, 12.0)
+		var finished: bool = (stage.race_ctrl.state == RallyEnums.RaceState.FINISHED)
+
+		stage.queue_free()
+		await _tree.physics_frame
+		WorldOrigin.reset_origin()
+
+		if lm_count < 20:
+			StageLaunchConfig.configure_endless()
+			return "Expected >= 20 live TrackLandmarks on %s, got %d" % [cid, lm_count]
+		if not ai_ok:
+			StageLaunchConfig.configure_endless()
+			return "AI grid spawn out of roadbed bounds on %s (count=%d)" % [cid, ai_count]
+		if not finished:
+			StageLaunchConfig.configure_endless()
+			return "City race did not complete after clearing all sectors on %s" % cid
+
+	StageLaunchConfig.configure_endless()
+	return ""

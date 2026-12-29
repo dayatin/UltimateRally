@@ -47,3 +47,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `9215531` | `5.3.2` | `validate_glb.py --check-ground`: `4/4 PASS` (assets-only) | 4 bespoke Russian City GLBs (`552–1,080` tris; tower `79.7 m`, gate `23.8 m` span) | Runtime placement in `5.3.3` | None | `PASS` |
 | 2026-12-29 | `25c9ad3` | `5.3.3` | `199 passed, 0 failed` | `31/31` GLBs load; Russian City towers, cathedral, avenue gates wired | Phase 5.3 Russian City COMPLETE | None | `PASS` |
 | 2026-12-29 | `f74f890` | `5.4.1` | `199 passed, 0 failed` | All `13` tracks (incl. NYC, Desert City, Russian City) launch cleanly in `rally_stage.tscn` & `career_menu.tscn` | `TrackConfig` registry unique & roundtrip-verified | None | `PASS` |
+| 2026-12-29 | `e0f9d81` | `5.4.2` | `200 passed, 0 failed` | City AI spawns, live landmarks, sector completion PASS; fixed missing `get_result_summary()` crash on finish | 0 script errors on finish | None | `PASS` |

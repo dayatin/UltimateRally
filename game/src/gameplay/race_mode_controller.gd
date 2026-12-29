@@ -270,6 +270,10 @@ func get_effective_time_s() -> float:
 	return elapsed_time_s + penalty_time_s
 
 
+func get_result_summary() -> Dictionary:
+	return last_result.duplicate(true)
+
+
 func get_drift_combo_fraction() -> float:
 	return clampf(_drift_combo_grace_s / 1.8, 0.0, 1.0)
 
