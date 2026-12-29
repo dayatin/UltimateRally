@@ -50,5 +50,16 @@
 
 **Critical Finding (`DEF-MOB-001`):** Mobile presets (`mobile_balanced` and `mobile_battery`) deliver **ZERO reduction** in draw calls (`1358`), objects (`1581`), triangle count (`2.57M`), or resolution scale (`1.0`) compared to Desktop `high` — explaining severe stuttering on mobile GPUs including 120Hz `iQOO 10R`.
 
+## Subphase 1.2.3 — Evidence-Ranked Bottleneck Matrix
+| Rank | Category | Bottleneck | Measured Evidence | Target Budget | Target Subphase |
+| ---: | :--- | :--- | :--- | :--- | :--- |
+| **1** | **GPU / Geometry** | Excessive triangles per frame across **all** presets (including `mobile_battery`) | **`2,572,506` primitives/frame** (identical on `high`, `mobile_balanced`, `mobile_battery`) | <= `450k` mobile / <= `1.0M` desktop | `8.3.3`, `9.2.3` |
+| **2** | **GPU / Draw Calls** | Excessive draw calls & unbatched scene nodes | **`1,358` draw calls**, **`1,581` objects**, **`1,529` nodes** on all presets | <= `250` mobile / <= `450` desktop | `8.1.1`, `9.2.1` |
+| **3** | **Mobile Preset Scaling** | `DEF-MOB-001`: Mobile presets do not scale LOD, scatter density, or resolution scale | `resolution_scale = 1.0`, identical draw calls & tris vs Desktop `high` | Adaptive `0.65–1.0` scale + mobile density | `8.2`, `8.3.3` |
+| **4** | **VRAM / Textures** | Textures consume majority of video memory | **`127.60 MB`** textures (`85.8%` of `148.71 MB` VRAM) | <= `80 MB` mobile | `3.3.3`, `8.3.1` |
+| **5** | **CPU / Physics** | Full-stage physics tick accounts for majority of CPU frame work | `perf_time_physics_ms = 2.78 ms` vs `perf_time_process_ms = 0.39 ms` (`120 Hz` desktop) | <= `1.8 ms` desktop / <= `2.0 ms` @ `60 Hz` mobile | `9.1.2` |
+| **6** | **World Streaming** | Off-thread chunk generation P95 headroom | `chunk_gen_mean_ms = 12.72 ms`, `chunk_gen_p95_ms = 16.45 ms` (budget `<= 25 ms`) | <= `12 ms` P95 for city tracks | `5.4.3` |
+| **7** | **Memory Hygiene** | Minor exit leaks | `3 ObjectDB instances were leaked at exit` in `profile_cpu.gd` | `0` leaked instances | `9.3.3` |
+
 ## Pending Live Hardware Baselines
 - **Android iQOO 10R 120Hz (live FPS, frame pacing, thermals, RAM, power):** **`UNVERIFIED`** (`ADB_NOT_FOUND`; requires attached device or user-provided capture).
