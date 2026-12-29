@@ -113,6 +113,7 @@ func apply_plate_and_number(plate_text: String, race_number: String = "", accent
 func _init(vehicle_config: VehicleConfig = null) -> void:
 	config = vehicle_config if vehicle_config != null else VehicleConfig.new()
 	_build_rig()
+	_batch_static_rig_meshes()
 	_collect_lod_groups()
 	apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
 
@@ -761,6 +762,99 @@ func reset_wear() -> void:
 		paint_material.detail_enabled = false
 
 
+func _batch_static_rig_meshes() -> void:
+	var keep_body: Array[String] = [
+		"RearPlate", "ArchRearPlate", "DoorNumber_L", "DoorNumber_R",
+		"RoofNumberPlate", "ArchDoorNum_-1", "ArchDoorNum_1",
+		"RoofAntenna", "DiffuserFin_0", "WingGurneyFlap",
+		"SteeringWheel", "DriverHead", "CodriverHead", "HandbrakeLever", "DashShiftLight",
+		"WiperLeft", "WiperRight",
+	]
+	for sub_name: String in ["ExteriorTrim", "UnderbodyAndLiners", "ArchetypeFascia", "PanelSeamsAndDecals"]:
+		var sub: Node3D = body_root.find_child(sub_name, true, false) as Node3D
+		if sub != null:
+			_merge_static_children_by_material(sub, keep_body, sub_name + "_Batch")
+
+	var keep_root_body: Array[String] = [
+		"SculptedChassis", "GreenhouseGlass", "FarLodProxy", "RearWing",
+		"Mudflap_0", "Mudflap_1", "Mudflap_2", "Mudflap_3",
+		"ExhaustFlame_L", "ExhaustFlame_R", "DiffuserFin_0", "RoofAntenna",
+		"RearPlate", "ArchRearPlate", "RollCageTopBar",
+	]
+	_merge_static_children_by_material(body_root, keep_root_body, "BodyTrim_Batch")
+
+	var keep_wheel: Array[String] = ["RimHub", "RimSpoke_0_0", "LugNut_0_0", "BrakeDisc", "BrakeCaliper", "Tyre", "Tire"]
+	for spindle: Node3D in wheel_spindles:
+		if spindle != null:
+			_merge_static_children_by_material(spindle, keep_wheel, "RimSpoke_Batch")
+
+	var keep_arm: Array[String] = ["CoiloverDamper"]
+	for arm: Node3D in suspension_arms:
+		if arm != null:
+			_merge_static_children_by_material(arm, keep_arm, "Susp_Batch")
+
+
+func _merge_static_children_by_material(parent_node: Node3D, keep_names: Array[String], batch_prefix: String) -> void:
+	var to_merge: Array[MeshInstance3D] = []
+	for child: Node in parent_node.get_children():
+		var mi: MeshInstance3D = child as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.get_child_count() > 0:
+			continue
+		var nm: String = String(mi.name)
+		if nm in keep_names or nm.begins_with("Tyre") or nm.begins_with("Tire"):
+			continue
+		# Preserve dynamic emissive lights & brake discs
+		var mat0: Material = mi.get_active_material(0)
+		if (
+			mat0 == brake_light_material
+			or mat0 == reverse_light_material
+			or mat0 == headlight_lens_material
+			or mat0 == indicator_left_material
+			or mat0 == indicator_right_material
+			or mat0 == rain_fog_light_material
+			or mat0 == dash_shift_material
+			or mat0 == exhaust_flame_material
+		):
+			continue
+		to_merge.append(mi)
+	if to_merge.size() < 2:
+		return
+
+	var groups: Dictionary = {} # Material -> Array[MeshInstance3D]
+	for mi: MeshInstance3D in to_merge:
+		var mat: Material = mi.get_active_material(0)
+		if not groups.has(mat):
+			groups[mat] = []
+		(groups[mat] as Array).append(mi)
+
+	var batch_idx: int = 0
+	for mat_key: Variant in groups.keys():
+		var list: Array = groups[mat_key] as Array
+		if list.size() < 2:
+			continue
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi_v: Variant in list:
+			var mi: MeshInstance3D = mi_v as MeshInstance3D
+			for si: int in range(mi.mesh.get_surface_count()):
+				st.append_from(mi.mesh, si, mi.transform)
+		var merged: ArrayMesh = st.commit()
+		if merged != null and merged.get_surface_count() > 0:
+			var mat_obj: Material = mat_key as Material
+			if mat_obj != null:
+				merged.surface_set_material(0, mat_obj)
+			var batch_mi: MeshInstance3D = MeshInstance3D.new()
+			batch_mi.name = "%s_%d" % [batch_prefix, batch_idx]
+			batch_idx += 1
+			batch_mi.mesh = merged
+			batch_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent_node.add_child(batch_mi)
+			for mi_v: Variant in list:
+				var mi: MeshInstance3D = mi_v as MeshInstance3D
+				parent_node.remove_child(mi)
+				mi.free()
+
+
 func _collect_lod_groups() -> void:
 	_lod_micro_nodes.clear()
 	_lod_mid_nodes.clear()
@@ -819,6 +913,15 @@ func _classify_lod_subtree(node: Node) -> void:
 		_classify_lod_subtree(child)
 
 
+static func _should_cast_car_shadow(gi: GeometryInstance3D, is_player: bool) -> bool:
+	var nm: String = String(gi.name)
+	if nm == "SculptedChassis" or nm == "WingAeroMesh":
+		return true
+	if is_player and (nm.begins_with("Tyre") or nm.begins_with("Tire")):
+		return true
+	return false
+
+
 func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = false) -> void:
 	_lod_tier = tier
 	_is_player_rig = is_player
@@ -826,30 +929,41 @@ func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = false) -> 
 
 	if is_player:
 		for g_list: Array[GeometryInstance3D] in [_lod_micro_nodes, _lod_mid_nodes, _lod_core_nodes]:
-			var s_mode: GeometryInstance3D.ShadowCastingSetting = (
-				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if g_list == _lod_micro_nodes
-				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			)
 			for gi: GeometryInstance3D in g_list:
 				gi.visibility_range_begin = 0.0
 				gi.visibility_range_end = 0.0
 				gi.visibility_range_begin_margin = 0.0
 				gi.visibility_range_end_margin = 0.0
 				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-				gi.cast_shadow = s_mode
+				gi.cast_shadow = (
+					GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					if (g_list == _lod_core_nodes and _should_cast_car_shadow(gi, true))
+					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				)
 		if far_lod_proxy != null:
 			far_lod_proxy.visible = false
 		return
 
-	var mid_shadow: GeometryInstance3D.ShadowCastingSetting = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if tier == RallyEnums.QualityTier.LOW or tier == RallyEnums.QualityTier.MEDIUM
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	)
+	# AI opponent cars do not need interior dashboards or underbody subframes rendered from exterior views
+	if body_root != null:
+		for ai_hide: String in ["CockpitInterior", "UnderbodyAndLiners"]:
+			var hn: Node3D = body_root.find_child(ai_hide, true, false) as Node3D
+			if hn != null:
+				hn.visible = false
+
 	_apply_vis_range(_lod_micro_nodes, 0.0, lod_config.lod0_end_m, lod_config.fade_margin_m, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	_apply_vis_range(_lod_mid_nodes, 0.0, lod_config.lod1_end_m, lod_config.fade_margin_m, mid_shadow)
-	_apply_vis_range(_lod_core_nodes, 0.0, lod_config.lod2_end_m, lod_config.fade_margin_m, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	_apply_vis_range(_lod_mid_nodes, 0.0, lod_config.lod1_end_m, lod_config.fade_margin_m, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for gi: GeometryInstance3D in _lod_core_nodes:
+		gi.visibility_range_begin = 0.0
+		gi.visibility_range_end = lod_config.lod2_end_m
+		gi.visibility_range_begin_margin = 0.0
+		gi.visibility_range_end_margin = lod_config.fade_margin_m
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		gi.cast_shadow = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if _should_cast_car_shadow(gi, false)
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		)
 
 	if far_lod_proxy != null:
 		far_lod_proxy.visible = true

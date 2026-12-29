@@ -32,12 +32,19 @@ func total_instance_count() -> int:
 	)
 
 
-func build_multimesh_instances(profile: BiomeVisualProfile) -> Array[MultiMeshInstance3D]:
+func build_multimesh_instances(
+	profile: BiomeVisualProfile,
+	quality_tier: RallyEnums.QualityTier = RallyEnums.QualityTier.HIGH
+) -> Array[MultiMeshInstance3D]:
 	var nodes: Array[MultiMeshInstance3D] = []
+	var is_mobile_low: bool = (quality_tier == RallyEnums.QualityTier.LOW)
 
 	if not tree_transforms.is_empty():
 		var tree_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_tree_mesh(profile)
-		nodes.append(_make_mmi("TreesMMI", tree_mesh, tree_transforms, 260.0, 22.0))
+		var tree_mmi: MultiMeshInstance3D = _make_mmi("TreesMMI", tree_mesh, tree_transforms, 180.0 if is_mobile_low else 260.0, 22.0)
+		if is_mobile_low:
+			tree_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodes.append(tree_mmi)
 
 	if not rock_transforms.is_empty():
 		var rock_mesh: ArrayMesh = EnvironmentPropMeshBuilder.get_rock_mesh(profile)

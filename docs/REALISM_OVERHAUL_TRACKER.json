@@ -177,10 +177,10 @@
       "phase": "1.1",
       "agent": "shader-compat-architect",
       "title": "Batch repeated props/curbs/trees/lights/benches/cars into MultiMeshInstance3D pools (<=650 High / <=320 Mobile)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "GLB-to-MultiMesh extraction & material-grouped mesh merging in TrackLandmarkLibrary + meshless solid colliders + Mobile LOW tier in PropScatterData + static trim/wheel/shadow-caster batching in RallyVehicleRig; OpenGL3 draw calls collapsed ~73% (NYC 2346->628, Desert 2153->572, Russian 2295->592, Night 1868->521, Garage 1020->276; 13/13 <= 650); 212/212 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:27:39Z"
     },
     {
       "id": "S1.1.2",

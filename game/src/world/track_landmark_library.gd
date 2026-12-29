@@ -58,6 +58,8 @@ const ASSET_PATHS: Dictionary = {
 }
 
 static var _scene_cache: Dictionary = {} # String -> PackedScene
+static var _mesh_parts_cache: Dictionary = {} # String -> Array[Dictionary]
+static var _asset_bounds_cache: Dictionary = {} # String -> AABB
 
 
 static func get_asset_scene(asset_id: String) -> PackedScene:
@@ -82,9 +84,116 @@ static func get_available_asset_count() -> int:
 	return count
 
 
-## Releases cached PackedScenes when switching tracks so unused city GLB libraries don't accumulate in RAM.
+## Releases cached PackedScenes & extracted MultiMesh parts when switching tracks.
 static func clear_scene_cache() -> void:
 	_scene_cache.clear()
+	_mesh_parts_cache.clear()
+	_asset_bounds_cache.clear()
+
+
+static func _is_multimesh_batchable(aid: String) -> bool:
+	if aid == "prop_urban_traffic_light_01" or aid == "prop_urban_race_arch_01":
+		return false
+	if aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
+		return false
+	if aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_"):
+		return true
+	if aid.begins_with("prop_tree_") or aid.begins_with("prop_urban_bench") or aid.begins_with("prop_parked_"):
+		return true
+	if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary"):
+		return true
+	return false
+
+
+static func _extract_mesh_parts_recursive(
+	node: Node,
+	parent_xf: Transform3D,
+	out_parts: Array[Dictionary],
+	bounds_box: Array
+) -> void:
+	var cur_xf: Transform3D = parent_xf
+	var n3: Node3D = node as Node3D
+	if n3 != null:
+		cur_xf = parent_xf * n3.transform
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var mesh_copy: Mesh = mi.mesh.duplicate() as Mesh
+		if mesh_copy != null:
+			var sc: int = mesh_copy.get_surface_count()
+			for si: int in range(sc):
+				var mat: Material = mi.get_active_material(si)
+				if mat != null:
+					mesh_copy.surface_set_material(si, mat)
+			out_parts.append({"mesh": mesh_copy, "rel_xf": cur_xf})
+			var aabb: AABB = cur_xf * mi.mesh.get_aabb()
+			if not bool(bounds_box[0]):
+				bounds_box[0] = true
+				bounds_box[1] = aabb
+			else:
+				bounds_box[1] = (bounds_box[1] as AABB).merge(aabb)
+	for child: Node in node.get_children():
+		_extract_mesh_parts_recursive(child, cur_xf, out_parts, bounds_box)
+
+
+static func _get_glb_mesh_parts(asset_id: String) -> Array[Dictionary]:
+	if _mesh_parts_cache.has(asset_id):
+		return _mesh_parts_cache[asset_id] as Array[Dictionary]
+	var raw_parts: Array[Dictionary] = []
+	var packed: PackedScene = get_asset_scene(asset_id)
+	if packed == null:
+		_mesh_parts_cache[asset_id] = raw_parts
+		return raw_parts
+	var tmp: Node3D = packed.instantiate() as Node3D
+	if tmp == null:
+		_mesh_parts_cache[asset_id] = raw_parts
+		return raw_parts
+	PbrMaterialFactory.upgrade_glb_materials(tmp, asset_id)
+	var bounds_box: Array = [false, AABB()]
+	for child: Node in tmp.get_children():
+		_extract_mesh_parts_recursive(child, Transform3D.IDENTITY, raw_parts, bounds_box)
+	if raw_parts.is_empty() and tmp is MeshInstance3D:
+		_extract_mesh_parts_recursive(tmp, Transform3D.IDENTITY, raw_parts, bounds_box)
+	tmp.free()
+	if bool(bounds_box[0]):
+		_asset_bounds_cache[asset_id] = bounds_box[1] as AABB
+
+	# Merge all child mesh surfaces sharing the same Material into ONE consolidated ArrayMesh
+	# so each batched GLB asset renders as 1 MultiMeshInstance3D (collapsing 10-20x draw calls).
+	var mat_groups: Dictionary = {} # Material -> Array[Dictionary {mesh, surf_idx, xf}]
+	for rp: Dictionary in raw_parts:
+		var m: Mesh = rp["mesh"] as Mesh
+		var rxf: Transform3D = rp["rel_xf"] as Transform3D
+		for si: int in range(m.get_surface_count()):
+			var mat: Material = m.surface_get_material(si)
+			if not mat_groups.has(mat):
+				mat_groups[mat] = []
+			(mat_groups[mat] as Array).append({"mesh": m, "si": si, "xf": rxf})
+
+	var merged_mesh: ArrayMesh = ArrayMesh.new()
+	for mat_key: Variant in mat_groups.keys():
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var items: Array = mat_groups[mat_key] as Array
+		for it: Dictionary in items:
+			st.append_from(it["mesh"] as Mesh, int(it["si"]), it["xf"] as Transform3D)
+		var mat_obj: Material = mat_key as Material
+		if mat_obj != null:
+			st.set_material(mat_obj)
+		st.commit(merged_mesh)
+
+	var parts: Array[Dictionary] = []
+	if merged_mesh.get_surface_count() > 0:
+		parts.append({"mesh": merged_mesh, "rel_xf": Transform3D.IDENTITY})
+	_mesh_parts_cache[asset_id] = parts
+	return parts
+
+
+static func _get_glb_bounds(asset_id: String) -> AABB:
+	if not _mesh_parts_cache.has(asset_id):
+		_get_glb_mesh_parts(asset_id)
+	if _asset_bounds_cache.has(asset_id):
+		return _asset_bounds_cache[asset_id] as AABB
+	return AABB(Vector3(-4.0, 0.0, -4.0), Vector3(8.0, 12.0, 8.0))
 
 
 ## Builds a deterministic, biome-exclusive composition plan for a stage (shared start/finish
@@ -388,14 +497,14 @@ static func spawn_landmarks_for_stage(
 
 	var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(world_seed)
 	var plan: Array[Dictionary] = build_stage_landmark_plan(biome, world_seed, stage_length_m)
+	# Batch repeatable props & urban buildings into MultiMeshInstance3D pools (S1.1.1 / EC-12)
+	# Key: "<asset_id>|<shadow_0_or_1>" -> Array[Transform3D]
+	var batch_buckets: Dictionary = {}
+	var plinth_xfs: Array[Transform3D] = []
+	var bldg_col_idx: int = 0
+
 	for entry: Dictionary in plan:
 		var aid: String = str(entry["id"])
-		var packed: PackedScene = get_asset_scene(aid)
-		if packed == null:
-			continue
-		var inst: Node3D = packed.instantiate() as Node3D
-		if inst == null:
-			continue
 		var d_m: float = float(entry["dist_m"])
 		var lat_m: float = float(entry["lat_m"])
 		var yaw_off: float = float(entry["yaw_off"])
@@ -415,28 +524,97 @@ static func spawn_landmarks_for_stage(
 					var fp_p: Vector3 = target_pos + flat_right * dx + flat_fwd * dz
 					min_y = minf(min_y, builder.sample_blended_terrain_height(fp_p, lat_m + dx, s.road_half_width, spline, d_m + dz))
 			target_pos.y = min_y - 0.30
-		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
-		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
+		var world_basis: Basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
 		if aid.begins_with("prop_parked_"):
-			inst.scale = Vector3.ONE * 1.35
-		elif aid == "prop_urban_traffic_light_01":
+			world_basis = world_basis.scaled(Vector3.ONE * 1.35)
+		var world_xf: Transform3D = Transform3D(world_basis, target_pos + Vector3(0.0, y_off, 0.0))
+		var cast_shadows: bool = not (absf(lat_m) >= 44.0 or aid.begins_with("prop_urban_bench") or aid.begins_with("util_") or aid.begins_with("prop_parked_"))
+
+		if _is_multimesh_batchable(aid):
+			var parts: Array[Dictionary] = _get_glb_mesh_parts(aid)
+			if not parts.is_empty():
+				var bkey: String = "%s|%d" % [aid, 1 if cast_shadows else 0]
+				if not batch_buckets.has(bkey):
+					batch_buckets[bkey] = []
+				(batch_buckets[bkey] as Array).append(world_xf)
+				if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
+					var b_aabb: AABB = _get_glb_bounds(aid)
+					var fp_x: float = maxf(b_aabb.size.x, 4.0)
+					var fp_z: float = maxf(b_aabb.size.z, 4.0)
+					var fp_y: float = maxf(b_aabb.size.y, 4.0)
+					var b_center: Vector3 = b_aabb.position + b_aabb.size * 0.5
+					var plinth_local: Transform3D = Transform3D(
+						Basis.from_scale(Vector3(fp_x * 1.02, 6.0, fp_z * 1.02)),
+						Vector3(b_center.x, -3.0 + b_aabb.position.y + 0.15, b_center.z)
+					)
+					plinth_xfs.append(world_xf * plinth_local)
+					# Attach lightweight meshless solid collider for roadside & mid-row buildings (0 draw calls)
+					if absf(lat_m) < 70.0:
+						var col_anchor: Node3D = Node3D.new()
+						col_anchor.name = "BldgCol_%d" % bldg_col_idx
+						bldg_col_idx += 1
+						col_anchor.transform = world_xf
+						var body: StaticBody3D = StaticBody3D.new()
+						body.name = "SolidCollider"
+						var col: CollisionShape3D = CollisionShape3D.new()
+						var shape: BoxShape3D = BoxShape3D.new()
+						shape.size = Vector3(fp_x * 0.96, fp_y, fp_z * 0.96)
+						col.shape = shape
+						col.position = Vector3(b_center.x, b_aabb.position.y + fp_y * 0.5, b_center.z)
+						body.add_child(col)
+						col_anchor.add_child(body)
+						root.add_child(col_anchor)
+				continue
+
+		# Hero spans, animated traffic signals & rural unique landmarks stay as individual scenes
+		var packed: PackedScene = get_asset_scene(aid)
+		if packed == null:
+			continue
+		var inst: Node3D = packed.instantiate() as Node3D
+		if inst == null:
+			continue
+		inst.transform = world_xf
+		if aid == "prop_urban_traffic_light_01":
 			inst.set_meta("is_traffic_signal", true)
 		PbrMaterialFactory.upgrade_glb_materials(inst, aid)
-		# Attach subterranean foundation plinth & solid StaticBody3D collider on urban buildings
 		if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
 			_attach_foundation_and_collider(inst, aid)
 		elif aid == "prop_urban_race_arch_01" or aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
-		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary") or aid.begins_with("prop_urban_bench") or aid.begins_with("prop_parked_"):
-			asset_vis_end = minf(vis_range_end, 240.0)
-		elif aid.begins_with("prop_tree_") or aid.begins_with("prop_urban_traffic_light"):
-			asset_vis_end = minf(vis_range_end, 340.0)
-		elif aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_") or aid.begins_with("bridge_nyc_"):
+		if aid == "prop_urban_traffic_light_01":
+			asset_vis_end = minf(vis_range_end, 260.0)
+		elif aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			asset_vis_end = maxf(vis_range_end, 680.0)
-		var cast_shadows: bool = not (absf(lat_m) >= 70.0 or aid.begins_with("prop_urban_bench"))
 		_apply_visibility_range(inst, asset_vis_end, cast_shadows)
 		root.add_child(inst)
+
+	# Emit consolidated MultiMeshInstance3D pools (1 draw call per unique mesh surface across entire stage)
+	for bkey_var: Variant in batch_buckets.keys():
+		var bkey: String = str(bkey_var)
+		var split_k: PackedStringArray = bkey.split("|")
+		var aid: String = split_k[0]
+		var do_shadow: bool = (split_k.size() > 1 and split_k[1] == "1")
+		var inst_xfs: Array = batch_buckets[bkey] as Array
+		var parts: Array[Dictionary] = _get_glb_mesh_parts(aid)
+		for pi: int in range(parts.size()):
+			var part: Dictionary = parts[pi]
+			var part_mesh: Mesh = part["mesh"] as Mesh
+			var rel_xf: Transform3D = part["rel_xf"] as Transform3D
+			var part_xfs: Array[Transform3D] = []
+			part_xfs.resize(inst_xfs.size())
+			for ii: int in range(inst_xfs.size()):
+				part_xfs[ii] = (inst_xfs[ii] as Transform3D) * rel_xf
+			var mm_node_name: String = "Batch_%s_%d_%s" % [aid, pi, "sh" if do_shadow else "nosh"]
+			_add_multimesh(root, mm_node_name, part_mesh, null, part_xfs, 0.0, do_shadow)
+
+	if not plinth_xfs.is_empty():
+		var p_box: BoxMesh = BoxMesh.new()
+		p_box.size = Vector3.ONE
+		var p_mat: StandardMaterial3D = StandardMaterial3D.new()
+		p_mat.albedo_color = Color(0.28, 0.29, 0.31) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.62, 0.54, 0.42) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.46, 0.48, 0.52))
+		p_mat.roughness = 0.90
+		_add_multimesh(root, "FoundationPlinthsMMI", p_box, p_mat, plinth_xfs, 0.0, false)
 
 	# Spawn lightweight MultiMesh urban avenue dressing (curbs, lane markings, crosswalks, regional trees)
 	var is_city_biome: bool = (
