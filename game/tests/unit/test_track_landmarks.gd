@@ -275,3 +275,18 @@ func test_urban_facade_atlas_mipmaps_and_anisotropic_filtering_tiers() -> String
 	if low_aniso != Viewport.ANISOTROPY_4X or high_aniso != Viewport.ANISOTROPY_8X or ultra_aniso != Viewport.ANISOTROPY_16X:
 		return "Unexpected anisotropic filtering tiers (low=%d, high=%d, ultra=%d)" % [int(low_aniso), int(high_aniso), int(ultra_aniso)]
 	return ""
+
+
+func test_pcf_shadows_and_compat_hdri_reflection_shader() -> String:
+	var refl_mat: ShaderMaterial = PbrMaterialFactory.create_hdri_reflection_material(Color(0.18, 0.24, 0.34), 0.55, 0.12, 0.70)
+	if refl_mat == null or refl_mat.shader == null:
+		return "Failed to compile compat_hdri_reflection.gdshader"
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	var prof: GraphicsQualityProfile = GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH)
+	LightingAndQualityManager.configure_sun_light(sun, prof)
+	var bias_ok: bool = is_equal_approx(sun.shadow_bias, 0.018) and is_equal_approx(sun.shadow_blur, 1.35)
+	var split_ok: bool = is_equal_approx(sun.directional_shadow_split_1, 0.065)
+	sun.free()
+	if not bias_ok or not split_ok:
+		return "Cascaded PCF shadow tuning mismatch"
+	return ""

@@ -213,10 +213,10 @@
       "phase": "1.2",
       "agent": "shader-compat-architect",
       "title": "Tune cascaded PCF shadows, bake Blender vertex AO, and add HDRI sky reflection lookup",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Tuned cascaded PCF shadows in LightingAndQualityManager + Blender bake_vertex_ao() & export_colors=True in blender_pipeline.py + vertex_color_use_as_albedo & create_hdri_reflection_material() in PbrMaterialFactory + compat_hdri_reflection.gdshader + wet-tarmac Fresnel sky reflection in pbr_terrain.gdshader; OpenGL 3.3 shader compile OK (dc=637), 214/214 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:42:28Z"
     },
     {
       "id": "S1.3.1",

@@ -649,6 +649,30 @@ static func get_urban_facade_atlas() -> ImageTexture:
 	return tex
 
 
+static func create_hdri_reflection_material(
+	base_color: Color,
+	metallic: float = 0.45,
+	roughness: float = 0.14,
+	reflection_strength: float = 0.65,
+	hdri_tex: Texture2D = null
+) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://src/rendering/shaders/compat_hdri_reflection.gdshader") as Shader
+	mat.set_shader_parameter("albedo_color", clamp_pbr_albedo(base_color))
+	mat.set_shader_parameter("metallic_val", clampf(metallic, 0.0, 1.0))
+	mat.set_shader_parameter("roughness_val", clampf(roughness, 0.04, 1.0))
+	mat.set_shader_parameter("reflection_strength", clampf(reflection_strength, 0.0, 1.5))
+	var tex: Texture2D = hdri_tex
+	if tex == null and ResourceLoader.exists("res://assets/hdri/sky_clear_day.hdr"):
+		tex = load("res://assets/hdri/sky_clear_day.hdr") as Texture2D
+	if tex != null:
+		mat.set_shader_parameter("hdri_panorama", tex)
+		mat.set_shader_parameter("use_hdri_tex", 1.0)
+	else:
+		mat.set_shader_parameter("use_hdri_tex", 0.0)
+	return mat
+
+
 static func clamp_snow_albedo(c: Color) -> Color:
 	# S1.2.1: Enforce snow albedo <= 0.78 linear with cool blue sky fill so white-clip stays < 3%
 	var lin: Color = c.srgb_to_linear()
@@ -683,6 +707,7 @@ static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 			var up: StandardMaterial3D = std.duplicate() as StandardMaterial3D
 			up.albedo_color = clamp_pbr_albedo(std.albedo_color)
 			up.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			up.vertex_color_use_as_albedo = true
 			var lname: String = std.resource_name.to_lower()
 			if lname.contains("gold") or lname.contains("brass") or lname.contains("spire") or lname.contains("dome"):
 				up.roughness = 0.24

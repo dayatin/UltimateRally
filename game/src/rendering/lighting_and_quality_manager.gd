@@ -182,27 +182,29 @@ static func configure_sun_light(sun: DirectionalLight3D, profile: GraphicsQualit
 			sun.directional_shadow_split_1 = 0.22
 		_:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-			# Front-load shadow texel density tightly around player car, AI pack, and corridor
+			# Front-load shadow texel density tightly around player car, AI pack, curbs, and building bases (S1.2.2)
 			if profile.tier == RallyEnums.QualityTier.ULTRA:
+				sun.directional_shadow_split_1 = 0.055
+				sun.directional_shadow_split_2 = 0.17
+				sun.directional_shadow_split_3 = 0.44
+			else:
 				sun.directional_shadow_split_1 = 0.065
 				sun.directional_shadow_split_2 = 0.19
 				sun.directional_shadow_split_3 = 0.46
-			else:
-				sun.directional_shadow_split_1 = 0.075
-				sun.directional_shadow_split_2 = 0.22
-				sun.directional_shadow_split_3 = 0.50
 	sun.directional_shadow_blend_splits = profile.tier != RallyEnums.QualityTier.LOW
 	sun.directional_shadow_fade_start = 0.86
-	sun.directional_shadow_pancake_size = 22.0
-	sun.shadow_bias = 0.025
-	sun.shadow_normal_bias = 1.05
+	sun.directional_shadow_pancake_size = 24.0
+	sun.shadow_bias = 0.018
+	sun.shadow_normal_bias = 0.90
 	match profile.tier:
 		RallyEnums.QualityTier.LOW:
-			sun.shadow_blur = 0.65
+			sun.shadow_blur = 0.75
 		RallyEnums.QualityTier.MEDIUM:
-			sun.shadow_blur = 0.85
+			sun.shadow_blur = 1.05
+		RallyEnums.QualityTier.HIGH:
+			sun.shadow_blur = 1.35
 		_:
-			sun.shadow_blur = 1.15
+			sun.shadow_blur = 1.55
 
 
 static var _filmic_lut_tex: GradientTexture1D

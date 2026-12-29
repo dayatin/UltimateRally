@@ -86,11 +86,33 @@ def add_gable_prism(
     bm.faces.new((v1, v2, v5, v4))
 
 
+def bake_vertex_ao(
+    bm: bmesh.types.BMesh,
+    ground_z: float = 0.0,
+    ao_height: float = 3.2,
+    recess_strength: float = 0.35,
+) -> None:
+    """Bake grounded ambient occlusion into vertex COLOR (S1.2.2) for building bases, curbs, recesses, and wheel wells."""
+    color_layer = bm.loops.layers.color.verify()
+    inv_h = 1.0 / max(ao_height, 0.25)
+    for face in bm.faces:
+        fn = face.normal
+        # Downward/underside surfaces (overhangs, wheel wells, window soffits) receive deeper cavity AO
+        cavity = 1.0 - max(0.0, -fn.z) * recess_strength
+        for loop in face.loops:
+            z_rel = max(0.0, loop.vert.co.z - ground_z)
+            t = min(1.0, z_rel * inv_h)
+            ground_ao = 0.54 + 0.46 * (t * t * (3.0 - 2.0 * t))
+            ao = max(0.38, min(1.0, ground_ao * cavity))
+            loop[color_layer] = (ao, ao, ao, 1.0)
+
+
 def finalize_mesh_obj(
     name: str,
     bm: bmesh.types.BMesh,
     mat: bpy.types.Material,
     uv_scale: float = 0.25,
+    bake_ao: bool = True,
 ) -> bpy.types.Object:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     uv_layer = bm.loops.layers.uv.verify()
@@ -105,6 +127,8 @@ def finalize_mesh_obj(
                 loop[uv_layer].uv = (co.y * uv_scale, co.z * uv_scale)
             else:
                 loop[uv_layer].uv = (co.x * uv_scale, co.z * uv_scale)
+    if bake_ao:
+        bake_vertex_ao(bm)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -189,6 +213,7 @@ def export_asset_glb(category: str, asset_id: str, max_material_slots: int = MAX
         export_apply=True,
         export_normals=True,
         export_texcoords=True,
+        export_colors=True,
         export_materials="EXPORT",
     )
     print(f"EXPORTED: {glb_path} (MATERIAL_SLOTS={slot_count})")

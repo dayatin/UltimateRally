@@ -228,12 +228,18 @@ void fragment() {
 	blended_nrm = normalize(mix(blended_nrm, blended_nrm + (detail_nrm - vec3(0.5, 0.5, 1.0)) * 0.55, near_detail_w));
 	float nrm_depth = mix(1.52, 0.62, smoothstep(18.0, 95.0, cam_dist));
 
-	ALBEDO = clamp(base_col, vec3(0.03), vec3(0.85));
+	// Compat-safe Fresnel sky reflection sheen on wet tarmac & rain puddles (S1.2.2)
+	vec3 view_dir_w = normalize(cam_pos - v_world_pos);
+	float wet_fresnel = pow(1.0 - clamp(dot(normalize(v_world_normal), view_dir_w), 0.0, 1.0), 4.0);
+	vec3 wet_sky_refl = mix(vec3(0.42, 0.50, 0.62), vec3(0.72, 0.78, 0.86), clamp(view_dir_w.y + 0.35, 0.0, 1.0));
+	float wet_refl_w = clamp(puddle_mask * (0.16 + wet_fresnel * 0.42) * w_road, 0.0, 0.48);
+
+	ALBEDO = clamp(mix(base_col, wet_sky_refl, wet_refl_w), vec3(0.03), vec3(0.85));
 	METALLIC = 0.0;
 	ROUGHNESS = clamp(wet_rough, 0.08, 0.98);
 	AO = ao_val;
 	AO_LIGHT_AFFECT = 0.42;
 	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), blended_nrm, use_textures * (1.0 - puddle_mask * 0.85));
 	NORMAL_MAP_DEPTH = nrm_depth;
-	SPECULAR = mix(0.44, 0.78, max(wetness, puddle_mask));
+	SPECULAR = mix(0.44, 0.84, max(wetness, puddle_mask));
 }
