@@ -544,30 +544,54 @@ static func upgrade_glb_materials(node: Node) -> void:
 				up.metallic = maxf(up.metallic, 0.78)
 			elif lname.contains("snow"):
 				var sn_nrm: Texture2D = _load_pbr_tex("snow", "normal")
+				var sn_orm: Texture2D = _load_pbr_tex("snow", "orm")
 				if sn_nrm != null:
 					up.normal_enabled = true
 					up.normal_texture = sn_nrm
-					up.normal_scale = 0.45
+					up.normal_scale = 0.48
 					up.uv1_triplanar = true
 					up.uv1_scale = Vector3(0.35, 0.35, 0.35)
+				if sn_orm != null:
+					up.ao_enabled = true
+					up.ao_texture = sn_orm
+					up.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					up.ao_light_affect = 0.45
+					up.roughness_texture = sn_orm
+					up.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				up.roughness = 0.88
 			elif lname.contains("concrete") or lname.contains("stone") or lname.contains("adobe") or lname.contains("rock") or lname.contains("plinth"):
 				var rk_nrm: Texture2D = _load_pbr_tex("gravel", "normal")
+				var rk_orm: Texture2D = _load_pbr_tex("gravel", "orm")
 				if rk_nrm != null:
 					up.normal_enabled = true
 					up.normal_texture = rk_nrm
-					up.normal_scale = 0.52
+					up.normal_scale = 0.62
 					up.uv1_triplanar = true
 					up.uv1_scale = Vector3(0.28, 0.28, 0.28)
+				if rk_orm != null:
+					up.ao_enabled = true
+					up.ao_texture = rk_orm
+					up.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					up.ao_light_affect = 0.60
+					up.roughness_texture = rk_orm
+					up.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				up.roughness = 0.90
 			elif lname.contains("wood") or lname.contains("timber") or lname.contains("falu") or lname.contains("pergola"):
 				var wd_nrm: Texture2D = _load_pbr_tex("mud", "normal")
+				var wd_orm: Texture2D = _load_pbr_tex("mud", "orm")
 				if wd_nrm != null:
 					up.normal_enabled = true
 					up.normal_texture = wd_nrm
-					up.normal_scale = 0.35
+					up.normal_scale = 0.42
 					up.uv1_triplanar = true
 					up.uv1_scale = Vector3(0.45, 0.45, 0.45)
+				if wd_orm != null:
+					up.ao_enabled = true
+					up.ao_texture = wd_orm
+					up.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					up.ao_light_affect = 0.50
+					up.roughness_texture = wd_orm
+					up.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				up.roughness = 0.84
 			_shared_biome_mats[cache_key] = up
 			mi.set_surface_override_material(s_idx, up)
