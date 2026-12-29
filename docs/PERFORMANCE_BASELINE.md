@@ -72,3 +72,11 @@
 | `vram_mb` | `148.71 MB` | `148.77 MB` | `+0.06 MB` |
 | `static_mem_mb` | `66.06 MB` | `65.93 MB` | `-0.13 MB` |
 | `draw_calls` / `primitives` | `1358` / `2.572M` | `1367` / `2.575M` | `+9` / `+0.1%` (target for Stages `4`, `8`, `9`) |
+
+## Subphase 4.1.3 — Measured Prop Culling & Shadow Optimization (`high`, `1280x720`)
+| Metric | `3.3.3` Before | `4.1.3` After | Delta |
+| :--- | ---: | ---: | :--- |
+| **`primitives` (tris/frame)** | `2,575,474` | **`772,074`** | **`-1,803,400` (`-70.0%`)** — NOW BELOW `1.0M` desktop budget! |
+| `draw_calls` | `1367` | `1351` | `-16` |
+| `objects_in_frame` | `1590` | `1574` | `-16` |
+| `texture_mem_mb` / `vram_mb` | `127.60` / `148.77 MB` | `127.60` / `148.77 MB` | `0.00 MB` |
