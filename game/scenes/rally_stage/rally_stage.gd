@@ -418,6 +418,10 @@ func _notification(what: int) -> void:
 		# Keep the game paused on resume so mobile players can regain grip before continuing.
 		if is_inside_tree() and not _finish_handled and hud != null and hud.pause_overlay != null:
 			hud.pause_overlay.visible = get_tree().paused
+	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		# Release unused static asset caches on mobile OS memory pressure to prevent OOM kills.
+		TrackLandmarkLibrary.clear_scene_cache()
+		PbrMaterialFactory.clear_caches()
 
 
 func _unhandled_input(event: InputEvent) -> void:
