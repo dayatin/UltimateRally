@@ -57,7 +57,7 @@ func solve_wheel_forces(
 
 	var r: float = maxf(config.wheel_radius_m, 0.1)
 	# Effective rotational inertia includes reflected axle/drivetrain inertia for numerical stability
-	var inertia: float = maxf(config.wheel_inertia, 0.2) + 2.2
+	var inertia: float = maxf(config.wheel_inertia, 0.2) + 0.85
 
 	# Integrate wheel angular velocity with drive & brake torque
 	var omega: float = w.angular_vel_rad_s
@@ -91,9 +91,9 @@ func solve_wheel_forces(
 		float(params["c_shape"]),
 		float(params["e_curv"])
 	)
-	# Prevent excessive post-peak thrust collapse during wheelspin on loose/icy surfaces (studded rally tyres)
-	if absf(slip_ratio) > 0.22 and drive_torque * signf(slip_ratio) > 0.0 and w.surface.surface_type != RallyEnums.SurfaceType.TARMAC:
-		var floor_fx: float = peak_fx * 0.90 * signf(slip_ratio)
+	# Prevent excessive post-peak thrust collapse during wheelspin under power (studded/slick rally tyres)
+	if absf(slip_ratio) > 0.20 and drive_torque * signf(slip_ratio) > 0.0:
+		var floor_fx: float = peak_fx * 0.92 * signf(slip_ratio)
 		if absf(fx_raw) < absf(floor_fx):
 			fx_raw = floor_fx
 	var fy_raw: float = -peak_fy * pacejka_normalized(

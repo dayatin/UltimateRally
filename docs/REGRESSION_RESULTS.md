@@ -14,3 +14,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `70298ea` | `2.1.2` | `195 passed, 0 failed` (+1 regression test) | Unchanged | `DEF-GARAGE-001` fixed (`save_manager.gd`, `garage_menu.gd`) | None | `PASS` |
 | 2026-12-29 | `2b08b23` | `2.1.3` | `196 passed, 0 failed` (+1 parity test, 0 errors/leaks) | Unchanged | Distinct specs/GLB/audio validated | None | `PASS` |
 | 2026-12-29 | `c1247b0` | `2.2.1` | `196 passed, 0 failed` (unchanged code) | Real 120 Hz WOT diag: FWD `73 km/h` snow / `102` tarmac @15s | Confirmed 4 root causes of `DEF-SPEED-001` | None introduced (diagnostic subphase) | `PASS` |
+| 2026-12-29 | `9144579` | `2.2.2` | `196 passed, 0 failed` | FWD `+42%` snow (`73->104`), AWD `0–111 in 3 s`, Dune Raider `233 km/h` @15s | Fixed traction/inertia/redline-upshift/drag | None | `PASS` |

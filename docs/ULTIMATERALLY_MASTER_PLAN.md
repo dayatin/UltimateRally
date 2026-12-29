@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `2.2.1` (**COMPLETED**) -> Next: `2.2.2` (awaiting user approval)
+**Active Subphase:** `2.2.2` (**COMPLETED**) -> Next: `2.2.3` (awaiting user approval)
 
 ---
 
@@ -158,3 +158,26 @@ Measured via real 120 Hz Godot PhysicsServer (`WorldBoundaryShape3D` flat test p
 2. **Redline Limiter / `road_rpm` Upshift Trap (`drivetrain_model.gd:96-97, 157-161`):** Engine cuts torque by **55%** at `8600 RPM` while `_update_automatic_gearbox()` checks `road_rpm` (ignores wheelspin), trapping cars in 1st/2nd gear at full rev limiter.
 3. **Excess Reflected Wheel Inertia & Plowing Drag (`tyre_model.gd:59, 117-125`):** `wheel_inertia + 2.2 = 3.25 kg*m^2` per wheel (`~2.5x` realistic) plus `viscous_drag` / `rolling_res` subtracted every tick.
 4. **High-RPM Torque Taper & Aero Drag (`vehicle_config.gd:65-75`):** `22%` torque taper above `88%` RPM + drag prevents reaching `260–300+ km/h` cleanly.
+
+---
+
+## Subphase 2.2.2 — Verified Before/After Acceleration & Top-Speed Results
+
+Fixes applied in `tyre_model.gd`, `surface_physics_table.gd`, `drivetrain_model.gd`, and `vehicle_config.gd`:
+- Lowered reflected wheel inertia (`wheel_inertia + 2.2 -> + 0.85`).
+- Extended post-peak `0.92` wheelspin thrust floor to all surfaces including `TARMAC`.
+- Raised rally longitudinal/lateral grip while keeping hierarchy `TARMAC > GRAVEL > SAND > VOLCANIC_ASH > MUD > GRASS > SNOW > ICE (0.56)`.
+- Eliminated `55%` rev-limiter torque cliff (`0.45 -> 0.78`) and added redline-spin upshift fallback (`>= 96%` redline & `>= 55%` shift road RPM).
+- Reduced high-RPM torque taper (`0.78 -> 0.94`), raised boost factor (`0.32 -> 0.36`), lowered drag (`0.28 -> 0.22`).
+
+| Vehicle | Surface | BEFORE (5 s / 15 s) | AFTER (5 s / 15 s) | Delta (15 s) |
+| :--- | :--- | :--- | :--- | :--- |
+| `rally_fwd_junior` | TARMAC | `54 / 102 km/h` (`g3`) | **`76 / 144 km/h` (`g6`)** | **`+42 km/h` (+41%)** |
+| `rally_fwd_junior` | GRAVEL | `48 / 89 km/h` (`g2`) | **`66 / 124 km/h` (`g5`)** | **`+35 km/h` (+39%)** |
+| `rally_fwd_junior` | SNOW | `39 / 73 km/h` (`g2`) | **`55 / 104 km/h` (`g4`)** | **`+31 km/h` (+42%)** |
+| `rally_awd_wrc` | TARMAC | `126 / 195 km/h` | **`150 / 213 km/h` (`0–106 in 3 s`)** | **`+18 km/h`** |
+| `rally_awd_wrc` | SNOW | `85 / 162 km/h` | **`121 / 202 km/h`** | **`+40 km/h` (+25%)** |
+| `rally_dune_raider` | TARMAC | `124 / 215 km/h` | **`163 / 233 km/h` (`0–111 in 3 s`)** | **`+18 km/h` (+39 @ 5 s)** |
+| `rally_dune_raider` | SNOW | `85 / 162 km/h` (tied WRC) | **`123 / 219 km/h`** (`+17 vs WRC`) | **`+57 km/h` (+35%)** |
+
+**Note:** `rally_dune_raider` is still accelerating in `g5` at `233 km/h` at 15 s (top-end runway test for `300 km/h` queued with AI/overtaking validation).
