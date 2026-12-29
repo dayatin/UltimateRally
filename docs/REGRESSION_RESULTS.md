@@ -86,3 +86,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `504453c` | `10.1.2` | `43/43` GLB/GLTF PASS + `204/204` | All 13 tracks, closed-loop collisions, 0 bad normals / 0 inverted roofs | Full geometry audit clean (`80/96`) | None | `PASS` |
 | 2026-12-29 | `3b64a2c` | `10.1.3` | `204 passed, 0 failed` | Accel, brake, steer, AI overtaking, city/rural race completion verified | **Phase 10.1 COMPLETE (`81/96`)** | None | `PASS` |
 | 2026-12-29 | `588a6e5` | `10.2.1` | `validate_assets.py` exit `0` | Registered 13 bespoke city GLBs in `LICENSES.json` (`107` files, `108` entries) | Environment asset/license audit clean (`82/96`) | None | `PASS` |
+| 2026-12-29 | `5949b8d` | `10.2.2` | `205 passed, 0 failed` | Added `test_all_23_vehicles_models_materials_animations_and_consistency` (14 proc + 9 GLB) | All 23 vehicles validated (`83/96`) | None | `PASS` |

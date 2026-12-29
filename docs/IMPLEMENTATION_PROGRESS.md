@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `82 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.2 Visual QA**) | Active: **None (awaiting approval for `10.2.2` — Vehicle Visual QA)** | Rollback baseline: `588a6e5`
+**Overall Summary:** `83 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.2 Visual QA**) | Active: **None (awaiting approval for `10.2.3` — Android/Desktop Preset Visual Comparison)** | Rollback baseline: `5949b8d`
 
 ---
 
@@ -220,7 +220,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `10.2.1` | Compare environments against approved references; eliminate critical defects | `COMPLETED` | Ran `python scripts/validate_assets.py`: caught **13** untracked bespoke city GLBs missing from `game/assets/LICENSES.json` (NYC `5`, Desert City `4`, Russian City `4`). Registered all 13 as first-party `CC0-1.0` (`commercial_use: true`, `attribution_required: false`). Re-validated: **exit `0` (`107` asset files, `108` manifest entries, `0` untracked)**. |
-| `10.2.2` | Validate vehicle models, materials, animation, consistency | `NOT STARTED` | |
+| `10.2.2` | Validate vehicle models, materials, animation, consistency | `COMPLETED` | Added `test_all_23_vehicles_models_materials_animations_and_consistency` in `test_vehicle_rig_animation.gd`. Verified **all `23/23` vehicles** (`14` procedural `RallyVehicleRig` + `9` external CC0 `GlbVehicleAdapter`): unique IDs, valid configs, non-empty bounds, `ContactShadowQuad`, PBR materials/clearcoat, `LOD` policies, wheel binding (`>=3`), steering, spin, and suspension animation. **`205/205 PASS`**. |
 | `10.2.3` | Compare Android/desktop graphics using equivalent scenes and appropriate presets | `NOT STARTED` | |
 
 ### Phase 10.3: Final Validation
