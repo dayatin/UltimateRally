@@ -57,9 +57,9 @@ enum DrivetrainType {
 @export var abs_enabled: bool = true
 @export var traction_control_enabled: bool = true
 @export var stability_control_enabled: bool = true
-@export var max_brake_torque_nm: float = 3400.0
+@export var max_brake_torque_nm: float = 4200.0
 @export_range(0.3, 0.85, 0.02) var brake_bias_front: float = 0.62
-@export var handbrake_torque_nm: float = 4200.0
+@export var handbrake_torque_nm: float = 4800.0
 
 # Aerodynamics
 @export var drag_coefficient: float = 0.22
