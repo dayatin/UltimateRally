@@ -8,7 +8,7 @@ extends Node3D
 const WHEEL_PATTERNS: Dictionary = {
 	0: ["wheel_fl", "front_left", "frontleft", "fl_wheel", "wheelfl"],
 	1: ["wheel_fr", "front_right", "frontright", "fr_wheel", "wheelfr"],
-	2: ["wheel_rl", "rear_left", "rearleft", "back_left", "backleft", "rl_wheel", "wheelrl"],
+	2: ["wheel_rl", "rear_left", "rearleft", "back_left", "backleft", "rl_wheel", "wheelrl", "backwheels", "back_wheels", "rearwheels", "rear_wheels"],
 	3: ["wheel_rr", "rear_right", "rearright", "back_right", "backright", "rr_wheel", "wheelrr"],
 }
 
@@ -101,11 +101,14 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 	_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, roll_rad, blend)
 	_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, pitch_rad, blend)
 
+	var grounded_count: int = 0
 	for i: int in range(mini(4, telemetry.wheel_states.size())):
+		var wt: WheelTelemetry = telemetry.wheel_states[i]
+		if wt.grounded:
+			grounded_count += 1
 		var wn: Node3D = _wheel_nodes[i]
 		if wn == null:
 			continue
-		var wt: WheelTelemetry = telemetry.wheel_states[i]
 		_wheel_spin_rad[i] = fmod(_wheel_spin_rad[i] + wt.angular_vel_rad_s * delta, TAU)
 		# Centered suspension articulation: droop smoothly when airborne, compress upward under load
 		var target_y_off: float = (
@@ -115,7 +118,15 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 		)
 		var wheel_blend: float = clampf(delta * 20.0, 0.0, 1.0)
 		wn.position.y = lerpf(wn.position.y, _wheel_rest_y[i] + target_y_off, wheel_blend)
-		wn.rotation = Vector3(-_wheel_spin_rad[i], wt.steer_angle_rad, 0.0)
+		var steer_rad: float = wt.steer_angle_rad if i < 2 else 0.0
+		wn.rotation = Vector3(-_wheel_spin_rad[i], steer_rad, 0.0)
+
+	# Fade grounded contact shadow naturally when wheels leave the road surface
+	if _contact_shadow != null and is_instance_valid(_contact_shadow):
+		var sh_mat: StandardMaterial3D = _contact_shadow.material_override as StandardMaterial3D
+		if sh_mat != null:
+			var target_a: float = lerpf(0.08, 0.42, float(grounded_count) * 0.25)
+			sh_mat.albedo_color.a = lerpf(sh_mat.albedo_color.a, target_a, clampf(delta * 10.0, 0.0, 1.0))
 
 
 func _discover_wheels(node: Node) -> void:

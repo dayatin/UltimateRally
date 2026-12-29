@@ -445,3 +445,35 @@ func test_upgraded_rig_matches_physics_mounts_and_aero() -> String:
 	if absf(got_y - expected_y) > 0.002:
 		return "Wheel pivot Y misaligned with physics suspension travel (expected=%.4f, got=%.4f)" % [expected_y, got_y]
 	return ""
+
+
+func test_glb_adapter_wheel_steer_spin_and_airborne_droop() -> String:
+	var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+	var ok: bool = adapter.load_glb_vehicle("res://assets/models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb", 1.0, 0.0)
+	var bound: int = adapter.get_bound_wheel_count()
+	if not ok or bound < 3:
+		adapter.free()
+		return "Expected Quaternius sportscar GLB to bind front wheels + rear axle (>=3, got %d)" % bound
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	for i: int in range(4):
+		tel.wheel_states[i].grounded = false
+		tel.wheel_states[i].angular_vel_rad_s = 40.0
+		tel.wheel_states[i].steer_angle_rad = 0.35
+	var cfg: VehicleConfig = VehicleConfig.new()
+	var rest_fl: float = adapter._wheel_nodes[0].position.y
+	adapter.update_from_telemetry(tel, cfg, 0.1)
+	var droop_fl: float = adapter._wheel_nodes[0].position.y
+	var steer_fl: float = adapter._wheel_nodes[0].rotation.y
+	var steer_rl: float = adapter._wheel_nodes[2].rotation.y
+	var spin_fl: float = adapter._wheel_nodes[0].rotation.x
+	adapter.free()
+
+	if droop_fl >= rest_fl:
+		return "Airborne wheel should droop below rest height (rest=%.4f, got=%.4f)" % [rest_fl, droop_fl]
+	if absf(steer_fl - 0.35) > 0.01:
+		return "Front wheel steer mismatch: %.3f" % steer_fl
+	if absf(steer_rl) > 0.001:
+		return "Rear wheel must not steer (got %.3f)" % steer_rl
+	if is_zero_approx(spin_fl):
+		return "Front wheel did not spin from angular_vel_rad_s"
+	return ""

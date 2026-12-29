@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `49 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.2.2` — Wheel Rotation, Steering & Tyre-Ground Contact)** | Rollback baseline: `2cafe29`
+**Overall Summary:** `50 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.2.3` — Smoke, Dust, Skid Marks & Surface VFX)** | Rollback baseline: `0ffe5e8`
 
 ---
 
@@ -135,7 +135,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `6.2.1` | Synchronize suspension compression/extension with physics | `COMPLETED` | Upgraded `GlbVehicleAdapter.update_from_telemetry()` with centered suspension articulation (`clampf(comp,0,1) - 0.35`), airborne wheel droop (`-travel_m * 0.28` when `not wt.grounded`), and exponential travel smoothing (`delta * 20.0`). Caught & fixed `wt.in_contact` -> `wt.grounded`. **`200/200 PASS`, 0 script errors**. |
-| `6.2.2` | Correct wheel rotation, steering angles, tire-ground interaction | `NOT STARTED` | |
+| `6.2.2` | Correct wheel rotation, steering angles, tire-ground interaction | `COMPLETED` | Isolated steering yaw to front axle (`i < 2`), added dynamic airborne contact-shadow opacity fade (`grounded_count / 4.0`), and **fixed real bug**: added Quaternius combined `BackWheels` axle pattern in `GlbVehicleAdapter`. Added `test_glb_adapter_wheel_steer_spin_and_airborne_droop`. **`201/201 PASS`, 0 script errors**. |
 | `6.2.3` | Improve smoke, dust, skid marks, particles, surface-specific vehicle effects | `NOT STARTED` | |
 
 ## STAGE 7: Advanced Rendering & Graphics
