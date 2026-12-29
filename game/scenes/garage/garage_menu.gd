@@ -768,7 +768,7 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 	credits_label.text = "CREDITS: %d Cr" % profile.credits
 	var eff: VehicleConfig = current_tuning.apply_to_config(cfg)
 	var dt_name: String = "AWD" if eff.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if eff.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
-	car_title_label.text = "%s  —  %s" % [eff.display_name, str(entry.get("class_name", ""))]
+	car_title_label.text = VehicleRoster.format_vehicle_title(entry)
 	car_desc_label.text = str(entry.get("description", ""))
 	car_specs_label.text = "%s | %.0f kg | %.0f Nm | %.2f bar | ENG:%d TRB:%d SUS:%d BRK:%d" % [
 		dt_name, eff.mass_kg, eff.peak_torque_nm, eff.max_boost_bar,
@@ -849,9 +849,13 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 
 
 func _refresh_rig_visuals() -> void:
+	var live_spec: VehicleBuildSpec = VehicleBuildSpec.from_tuning_setup(selected_vehicle_id, current_tuning)
 	if preview_rig != null:
 		current_tuning.apply_to_rig(preview_rig)
+		preview_rig.apply_build_spec(live_spec)
 		var cfg: VehicleConfig = preview_rig.config
 		var preview_comp: float = 0.50 if cfg.body_style == &"raid_pickup" else 0.72
 		var static_drop: float = cfg.suspension_rest_length_m - preview_comp * cfg.suspension_travel_m
 		preview_rig.position.y = cfg.wheel_radius_m + static_drop + current_tuning.ride_height_offset_m
+	if preview_glb_adapter != null and preview_glb_adapter.is_loaded():
+		preview_glb_adapter.apply_build_spec(live_spec)

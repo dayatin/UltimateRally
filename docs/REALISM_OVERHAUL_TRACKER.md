@@ -1,14 +1,14 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`8 / 56` (14.3%)**  
-**Status Breakdown:** `VERIFIED`: 8 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 48  
-**Active Subphase:** `NONE` | **Next Queued:** `S0.1.3`
+**Verified Progress:** **`9 / 56` (16.1%)**  
+**Status Breakdown:** `VERIFIED`: 9 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 47  
+**Active Subphase:** `NONE` | **Next Queued:** `S0.2.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
-| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 2 | 8 | 25.0% |
+| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 3 | 8 | 37.5% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 0 | 6 | 0.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 0 | 7 | 0.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
@@ -29,7 +29,7 @@
 | `SG.2.2` | `SG` | `G.2` | `perceptual-qa-auditor` | `VERIFIED` | Create REALISM_OVERHAUL_TRACKER.json/.md, manage_realism_tracker.py CLI, CHANGELOG.md, TODO.md | Created REALISM_OVERHAUL_TRACKER.json/.md (56 subphases), manage_realism_tracker.py CLI, CHANGELOG.md, TODO.md; framework & security audits exit 0 |
 | `S0.1.1` | `S0` | `0.1` | `vehicle-dynamics-engineer` | `VERIFIED` | Implement canonical VehicleBuildSpec (game/src/vehicles/vehicle_build_spec.gd) | Implemented game/src/vehicles/vehicle_build_spec.gd + test_vehicle_build_spec_roundtrip_sanitization_and_config_application; 209/209 PASS, 0 SCRIPT ERROR |
 | `S0.1.2` | `S0` | `0.1` | `vehicle-dynamics-engineer` | `VERIFIED` | Wire SaveManager -> StageLaunchConfig -> rally_stage.gd for full VehicleBuildSpec parity | Wired VehicleBuildSpec across SaveProfileData/SaveManager (SHA-256), StageLaunchConfig, garage_menu.gd, RallyVehicleRig, GlbVehicleAdapter & rally_stage.gd; 209/209 PASS, 0 SCRIPT ERROR |
-| `S0.1.3` | `S0` | `0.1` | `racing-ai-gameplay-engineer` | `TODO` | Fix duplicate (CC0) labels, dynamic TrackConfig count, and live garage turntable sync | — |
+| `S0.1.3` | `S0` | `0.1` | `racing-ai-gameplay-engineer` | `VERIFIED` | Fix duplicate (CC0) labels, dynamic TrackConfig count, and live garage turntable sync | Removed duplicate (CC0) labels via VehicleRoster.format_vehicle_title(), replaced hardcoded 10 Global Tracks with dynamic TrackConfig count (13), synced live VehicleBuildSpec & CC0 GLB on Main Menu + Garage turntables; 209/209 PASS, 0 SCRIPT ERROR |
 | `S0.2.1` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `TODO` | Fix TachometerDial z-order/layout so RPM needle never overlaps KM/H or gear digits | — |
 | `S0.2.2` | `S0` | `0.2` | `vehicle-dynamics-engineer` | `TODO` | Replace shared UR-07 plates with unique deterministic plates and distinct AI team liveries | — |
 | `S0.2.3` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `TODO` | Fix AiRaceCoordinator start-grid spacing (>=6.5m longitudinal, >=3.8m lateral staggered) | — |

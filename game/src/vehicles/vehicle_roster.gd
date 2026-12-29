@@ -51,6 +51,16 @@ static func get_vehicle_by_id(vehicle_id: StringName) -> Dictionary:
 	return get_all_vehicles()[0]
 
 
+static func format_vehicle_title(entry: Dictionary) -> String:
+	var cfg: VehicleConfig = entry.get("config", null) as VehicleConfig
+	var raw_name: String = cfg.display_name if cfg != null else str(entry.get("id", "Rally Car"))
+	var cls_name: String = str(entry.get("class_name", "")).strip_edges()
+	var clean_name: String = raw_name.replace(" (CC0)", "").strip_edges() if cls_name.contains("CC0") else raw_name.strip_edges()
+	if cls_name.is_empty():
+		return clean_name
+	return "%s  •  %s" % [clean_name, cls_name]
+
+
 static func _make_entry(
 	id: StringName,
 	display: String,

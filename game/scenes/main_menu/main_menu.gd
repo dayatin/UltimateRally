@@ -189,7 +189,8 @@ func _build_landscape_menu() -> void:
 	launch_box.add_child(p_spacer)
 
 	status_label = Label.new()
-	status_label.text = "10 Global Tracks  •  %d Rally Cars  •  120Hz Physics Ready" % total_cars
+	var total_tracks: int = TrackConfig.get_all_tracks().size()
+	status_label.text = "%d Global Tracks  •  %d Rally Cars  •  120Hz Physics Ready" % [total_tracks, total_cars]
 	status_label.add_theme_font_size_override("font_size", 12)
 	status_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -222,7 +223,7 @@ func _build_landscape_menu() -> void:
 	card_box.add_child(c_eyebrow)
 
 	var c_name: Label = Label.new()
-	c_name.text = "%s  (%s)" % [active_cfg.display_name, str(active_entry["class_name"])]
+	c_name.text = VehicleRoster.format_vehicle_title(active_entry)
 	c_name.add_theme_font_size_override("font_size", 18)
 	c_name.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
 	card_box.add_child(c_name)
@@ -314,16 +315,12 @@ func _populate_hero_showroom(sv: SubViewport) -> void:
 	ring_mi.mesh = ring_mesh
 	_hero_turntable.add_child(ring_mi)
 
-	# Build player's active rally car on turntable
+	# Build player's active rally car on turntable (with full VehicleBuildSpec + CC0 GLB parity)
 	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(profile.active_vehicle_id)
 	var base_cfg: VehicleConfig = entry["config"] as VehicleConfig
+	var build_spec: VehicleBuildSpec = profile.get_build_spec(profile.active_vehicle_id)
 	var key: String = String(profile.active_vehicle_id)
-	var tuning: VehicleTuningSetup = VehicleTuningSetup.from_dict(profile.vehicle_tunings[key] as Dictionary) if (profile.vehicle_tunings.has(key) and profile.vehicle_tunings[key] is Dictionary) else VehicleTuningSetup.new()
-	if not profile.vehicle_tunings.has(key):
-		if entry.has("primary_color"):
-			tuning.primary_color = entry["primary_color"] as Color
-		if entry.has("secondary_color"):
-			tuning.secondary_color = entry["secondary_color"] as Color
+	var tuning: VehicleTuningSetup = VehicleTuningSetup.from_dict(profile.vehicle_tunings[key] as Dictionary) if (profile.vehicle_tunings.has(key) and profile.vehicle_tunings[key] is Dictionary) else build_spec.to_tuning_setup()
 	var eff_cfg: VehicleConfig = tuning.apply_to_config(base_cfg)
 	var rig: RallyVehicleRig = RallyVehicleRig.new(eff_cfg)
 	var preview_comp: float = 0.50 if eff_cfg.body_style == &"raid_pickup" else 0.72
@@ -334,7 +331,22 @@ func _populate_hero_showroom(sv: SubViewport) -> void:
 	var static_drop: float = eff_cfg.suspension_rest_length_m - preview_comp * eff_cfg.suspension_travel_m
 	rig.position = Vector3(0.0, eff_cfg.wheel_radius_m + static_drop + tuning.ride_height_offset_m, 0.0)
 	tuning.apply_to_rig(rig)
+	rig.apply_build_spec(build_spec)
 	_hero_turntable.add_child(rig)
+	if entry.has("external_glb_path"):
+		var glb_ad: GlbVehicleAdapter = GlbVehicleAdapter.new()
+		glb_ad.position = Vector3(0.0, 0.06, 0.0)
+		var g_ok: bool = glb_ad.load_glb_vehicle(
+			str(entry["external_glb_path"]),
+			float(entry.get("glb_scale", 1.0)),
+			float(entry.get("glb_yaw_offset_deg", 180.0))
+		)
+		if g_ok:
+			glb_ad.apply_build_spec(build_spec)
+			_hero_turntable.add_child(glb_ad)
+			rig.visible = false
+		else:
+			glb_ad.free()
 
 	# Offset camera so car sits beautifully in the right 60% of the frame
 	var cam: Camera3D = Camera3D.new()
