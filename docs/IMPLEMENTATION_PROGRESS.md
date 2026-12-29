@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `4 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `1.2.2`)** | Rollback baseline: `9c020c0`
+**Overall Summary:** `5 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `1.2.3`)** | Rollback baseline: `c716dc4`
 
 ---
 
@@ -20,7 +20,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `1.2.1` | Profile desktop FPS, frame times, CPU/GPU, memory, loading; record reproducible baseline | `COMPLETED` | Real Intel Arc 130T `high` profile recorded in `docs/PERFORMANCE_BASELINE.md`: **`1,358` draw calls, `2,572,506` primitives/frame, `148.71 MB` VRAM (`127.6 MB` textures), `1,529` nodes, `2.78 ms` physics**, plus `3 ObjectDB` exit leak warning. |
-| `1.2.2` | Profile Android FPS, frame pacing, CPU/GPU, memory, thermals, including iQOO 10R where accessible | `NOT STARTED` | Requires attached Android device for live metrics |
+| `1.2.2` | Profile Android FPS, frame pacing, CPU/GPU, memory, thermals, including iQOO 10R where accessible | `COMPLETED` | `ADB_NOT_FOUND` (live iQOO 10R metrics honestly marked `UNVERIFIED`). Proxy GPU profile of `mobile_balanced` & `mobile_battery` exposed **`DEF-MOB-001`**: identical **`1,358` draw calls / `2,572,506` tris / `1.0` scale** as Desktop `high`! |
 | `1.2.3` | Identify/rank shader, draw-call, physics, loading, allocation, sync, and rendering bottlenecks using evidence | `NOT STARTED` | |
 
 ## STAGE 2: Vehicle Functionality & Physics

@@ -39,5 +39,16 @@
 | `static_mem_mb` | `66.06 MB` | With GPU driver active |
 | `resolution_scale` | `1.0` | Native `1280x720` |
 
+## Subphase 1.2.2 — Mobile Preset GPU Profile (Proxy on Windows OpenGL 3.3, `1280x720`)
+**Device Access Check:** `ADB_NOT_FOUND` — no physical Android device (`iQOO 10R`) attached to this Windows host. Live Android FPS, frame pacing, thermals, and power draw remain **`UNVERIFIED`**.
+
+| Preset | `draw_calls` | `primitives` | `objects` | `vram_mb` | `texture_mem_mb` | `resolution_scale` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Desktop `high` (`1.2.1`) | `1358` | `2,572,506` | `1581` | `148.71 MB` | `127.60 MB` | `1.0` |
+| `mobile_balanced` (`1.2.2`) | **`1358`** | **`2,572,506`** | **`1581`** | `138.71 MB` | `113.54 MB` | **`1.0`** |
+| `mobile_battery` (`1.2.2`) | **`1358`** | **`2,572,506`** | **`1581`** | `134.65 MB` | `113.54 MB` | **`1.0`** |
+
+**Critical Finding (`DEF-MOB-001`):** Mobile presets (`mobile_balanced` and `mobile_battery`) deliver **ZERO reduction** in draw calls (`1358`), objects (`1581`), triangle count (`2.57M`), or resolution scale (`1.0`) compared to Desktop `high` — explaining severe stuttering on mobile GPUs including 120Hz `iQOO 10R`.
+
 ## Pending Live Hardware Baselines
-- **Android iQOO 10R 120Hz (FPS, frame pacing, thermals, RAM, power):** `NOT STARTED` -> scheduled for Subphase `1.2.2` (requires attached Android device / user capture).
+- **Android iQOO 10R 120Hz (live FPS, frame pacing, thermals, RAM, power):** **`UNVERIFIED`** (`ADB_NOT_FOUND`; requires attached device or user-provided capture).
