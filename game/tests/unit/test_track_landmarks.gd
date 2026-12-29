@@ -415,3 +415,28 @@ func test_city_building_archetypes_diversity_and_instance_tint() -> String:
 		if unique_ids.size() < 8:
 			return "Expected >= 8 distinct building archetypes for %s, got %d (%s)" % [String(eid), unique_ids.size(), str(unique_ids.keys())]
 	return ""
+
+
+func test_no_icosphere_trees_and_foliage_wind_cards() -> String:
+	for aid: String in ["prop_tree_nyc_maple_01", "prop_tree_desert_palm_01", "prop_tree_russian_birch_01"]:
+		var packed: PackedScene = TrackLandmarkLibrary.get_asset_scene(aid)
+		if packed == null:
+			return "Missing rebuilt foliage-card tree GLB: %s" % aid
+		var inst: Node3D = packed.instantiate() as Node3D
+		PbrMaterialFactory.upgrade_glb_materials(inst, aid)
+		var found_wind_shader: bool = false
+		var stack: Array[Node] = [inst]
+		while not stack.is_empty():
+			var cur: Node = stack.pop_back()
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			if mi != null and mi.mesh != null:
+				for si: int in range(mi.mesh.get_surface_count()):
+					var sm: ShaderMaterial = mi.get_active_material(si) as ShaderMaterial
+					if sm != null and sm.shader != null and sm.shader.resource_path.ends_with("foliage_wind.gdshader"):
+						found_wind_shader = true
+			for ch: Node in cur.get_children():
+				stack.append(ch)
+		inst.free()
+		if not found_wind_shader:
+			return "Tree %s missing foliage_wind.gdshader alpha-scissor leaf cards" % aid
+	return ""

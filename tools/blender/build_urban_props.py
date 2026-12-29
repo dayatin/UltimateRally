@@ -29,22 +29,53 @@ def add_cone(bm, center, r_bot, r_top, depth, segs, rot=(0.0, 0.0, 0.0)):
     )
 
 
-def add_ico(bm, center, rad_xyz, subdiv, rot=(0.0, 0.0, 0.0)):
+def _add_card_quad(bm, center, w, h, rot_xyz):
+    """Add a single double-sided foliage card quad with clean [0..1] UVs."""
     mat = (
         Matrix.Translation(Vector(center))
-        @ Matrix.Rotation(rot[2], 4, "Z")
-        @ Matrix.Rotation(rot[1], 4, "Y")
-        @ Matrix.Rotation(rot[0], 4, "X")
-        @ Matrix.Diagonal((rad_xyz[0], rad_xyz[1], rad_xyz[2], 1.0))
+        @ Matrix.Rotation(rot_xyz[2], 4, "Z")
+        @ Matrix.Rotation(rot_xyz[1], 4, "Y")
+        @ Matrix.Rotation(rot_xyz[0], 4, "X")
     )
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0, matrix=mat)
+    hw, hh = w * 0.5, h * 0.5
+    v0 = bm.verts.new(mat @ Vector((-hw, 0.0, -hh)))
+    v1 = bm.verts.new(mat @ Vector((hw, 0.0, -hh)))
+    v2 = bm.verts.new(mat @ Vector((hw, 0.0, hh)))
+    v3 = bm.verts.new(mat @ Vector((-hw, 0.0, hh)))
+    face = bm.faces.new((v0, v1, v2, v3))
+    uv_layer = bm.loops.layers.uv.verify()
+    uvs = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
+    for loop, uv in zip(face.loops, uvs):
+        loop[uv_layer].uv = uv
+
+
+def _add_leaf_cluster(bm, center, card_w, card_h, yaw_offset=0.0):
+    """Place 3 intersecting angled leaf-cluster cards (zero icosphere blobs)."""
+    for k in range(3):
+        yaw = yaw_offset + (k / 3.0) * math.pi
+        tilt = 0.24 if (k % 2 == 0) else -0.22
+        _add_card_quad(bm, center, card_w, card_h, (tilt, 0.14 * (k - 1), yaw))
+
+
+def _finalize_foliage_cards(name, bm, mat):
+    """Finalize foliage card mesh preserving explicit [0..1] quad UVs."""
+    import bpy
+    from blender_pipeline import bake_vertex_ao
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bake_vertex_ao(bm)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    obj.data.materials.append(mat)
+    bpy.context.collection.objects.link(obj)
+    return obj
 
 
 def build_nyc_maple():
     clear_scene()
     m_bark = make_pbr_mat("Wood_MapleBark", (0.24, 0.18, 0.13), 0.90)
-    m_leaf_a = make_pbr_mat("Foliage_MapleDeep", (0.14, 0.34, 0.12), 0.82)
-    m_leaf_b = make_pbr_mat("Foliage_MapleSun", (0.22, 0.44, 0.15), 0.80)
+    m_leaf = make_pbr_mat("FoliageCard_Maple", (0.20, 0.42, 0.14), 0.80)
     m_grate = make_pbr_mat("Metal_TreeGrate", (0.18, 0.19, 0.21), 0.55, 0.72)
 
     bm_g = bmesh.new()
@@ -52,30 +83,34 @@ def build_nyc_maple():
     finalize_mesh_obj("TreeGrate", bm_g, m_grate)
 
     bm_t = bmesh.new()
-    add_cone(bm_t, (0.0, 0.0, 1.85), 0.24, 0.15, 3.7, 8)
-    add_cone(bm_t, (0.35, 0.15, 3.55), 0.11, 0.06, 1.8, 6, (0.2, 0.45, 0.0))
-    add_cone(bm_t, (-0.35, -0.20, 3.60), 0.11, 0.06, 1.8, 6, (-0.3, -0.45, 0.0))
-    add_cone(bm_t, (0.05, 0.35, 3.70), 0.10, 0.05, 1.6, 6, (-0.42, 0.1, 0.0))
+    # Tapered root flare + bark trunk + 5 spreading primary limbs
+    add_cone(bm_t, (0.0, 0.0, 0.45), 0.34, 0.23, 0.90, 8)
+    add_cone(bm_t, (0.0, 0.0, 2.25), 0.23, 0.13, 3.0, 8)
+    limbs = [
+        ((0.45, 0.18, 3.9), 0.11, 0.045, 2.1, (0.18, 0.52, 0.0)),
+        ((-0.45, -0.22, 3.95), 0.11, 0.045, 2.1, (-0.26, -0.50, 0.0)),
+        ((0.08, 0.46, 4.1), 0.10, 0.04, 1.9, (-0.50, 0.12, 0.0)),
+        ((-0.14, -0.44, 4.05), 0.10, 0.04, 1.85, (0.48, -0.15, 0.0)),
+        ((0.04, 0.02, 4.65), 0.09, 0.035, 1.7, (0.05, 0.06, 0.0)),
+    ]
+    for pos, r0, r1, ln, rot in limbs:
+        add_cone(bm_t, pos, r0, r1, ln, 6, rot)
     finalize_mesh_obj("MapleTrunk", bm_t, m_bark)
 
-    bm_la = bmesh.new()
-    for pos, rad in [
-        ((0.0, 0.0, 5.2), (1.75, 1.65, 1.45)),
-        ((-1.10, -0.30, 4.7), (1.30, 1.15, 1.05)),
-        ((-0.30, -1.15, 4.5), (1.25, 1.15, 0.95)),
-    ]:
-        add_ico(bm_la, pos, rad, 2)
-    finalize_mesh_obj("MapleCanopyDeep", bm_la, m_leaf_a)
-
-    bm_lb = bmesh.new()
-    for pos, rad in [
-        ((1.15, 0.35, 4.6), (1.25, 1.15, 1.05)),
-        ((0.25, 1.15, 4.8), (1.20, 1.20, 1.00)),
-        ((0.55, -0.60, 5.8), (1.15, 1.10, 0.95)),
-        ((-0.45, 0.50, 6.0), (1.10, 1.05, 0.90)),
-    ]:
-        add_ico(bm_lb, pos, rad, 2)
-    finalize_mesh_obj("MapleCanopySun", bm_lb, m_leaf_b)
+    bm_cards = bmesh.new()
+    clusters = [
+        ((0.0, 0.0, 5.8), 2.3, 2.0, 0.2),
+        ((1.15, 0.35, 4.9), 2.1, 1.8, 0.7),
+        ((-1.15, -0.35, 4.8), 2.1, 1.8, 1.3),
+        ((0.25, 1.15, 5.0), 2.0, 1.7, 1.9),
+        ((-0.30, -1.10, 4.85), 2.0, 1.7, 2.5),
+        ((0.80, -0.75, 5.45), 1.9, 1.6, 0.5),
+        ((-0.75, 0.75, 5.50), 1.9, 1.6, 1.1),
+        ((0.0, 0.0, 6.45), 1.7, 1.5, 2.2),
+    ]
+    for pos, cw, ch, yaw in clusters:
+        _add_leaf_cluster(bm_cards, pos, cw, ch, yaw)
+    _finalize_foliage_cards("MapleLeafCards", bm_cards, m_leaf)
 
     export_asset_glb("urban_props", "prop_tree_nyc_maple_01")
 
@@ -83,8 +118,7 @@ def build_nyc_maple():
 def build_desert_palm():
     clear_scene()
     m_trunk = make_pbr_mat("Wood_PalmTrunk", (0.44, 0.32, 0.20), 0.92)
-    m_frond_a = make_pbr_mat("Foliage_PalmGreen", (0.20, 0.40, 0.14), 0.78)
-    m_frond_b = make_pbr_mat("Foliage_PalmSun", (0.28, 0.48, 0.17), 0.76)
+    m_frond = make_pbr_mat("FoliageCard_Palm", (0.24, 0.44, 0.16), 0.76)
     m_planter = make_pbr_mat("Stone_SandPlanter", (0.76, 0.66, 0.50), 0.88)
 
     bm_p = bmesh.new()
@@ -97,60 +131,62 @@ def build_desert_palm():
         z = 0.32 + i * (seg_h * 0.94)
         bend_x = math.sin(i * 0.24) * 0.32
         r0 = 0.30 - i * 0.022
-        r1 = 0.27 - i * 0.020
-        add_cone(bm_t, (bend_x, 0.0, z + seg_h * 0.5), r0, r1, seg_h, 7, (0.0, 0.05, 0.0))
+        r1 = 0.26 - i * 0.018
+        add_cone(bm_t, (bend_x, 0.0, z + seg_h * 0.5), r0, r1, seg_h, 8, (0.0, 0.05, 0.0))
     top_x = math.sin(6 * 0.24) * 0.32
     top_z = 0.32 + 6.7 * (seg_h * 0.94)
-    add_ico(bm_t, (top_x, 0.0, top_z), (0.36, 0.36, 0.32), 1)
+    add_cone(bm_t, (top_x, 0.0, top_z), 0.28, 0.18, 0.55, 8)
     finalize_mesh_obj("PalmTrunk", bm_t, m_trunk)
 
-    bm_fa = bmesh.new()
-    bm_fb = bmesh.new()
-    for i in range(10):
-        ang = (i / 10.0) * math.tau
-        bm_f = bm_fa if (i % 2 == 0) else bm_fb
+    bm_f = bmesh.new()
+    for i in range(14):
+        ang = (i / 14.0) * math.tau + (0.14 if (i % 2 == 1) else 0.0)
+        tier_z = 0.45 if (i % 2 == 0) else 0.15
         ca, sa = math.cos(ang), math.sin(ang)
-        add_box(bm_f, (top_x + ca * 1.15, sa * 1.15, top_z + 0.55), (2.2, 0.42, 0.07), 0.0, -0.32, ang)
-        add_box(bm_f, (top_x + ca * 2.75, sa * 2.75, top_z + 0.20), (1.9, 0.32, 0.06), 0.0, 0.38, ang)
-    finalize_mesh_obj("PalmFrondsA", bm_fa, m_frond_a)
-    finalize_mesh_obj("PalmFrondsB", bm_fb, m_frond_b)
+        # Inner ascending + outer drooping pinnate palm frond cards
+        _add_card_quad(bm_f, (top_x + ca * 1.15, sa * 1.15, top_z + tier_z + 0.45), 2.3, 1.05, (0.52, -0.25, ang + math.pi * 0.5))
+        _add_card_quad(bm_f, (top_x + ca * 2.55, sa * 2.55, top_z + tier_z - 0.15), 2.0, 0.92, (1.18, 0.20, ang + math.pi * 0.5))
+    _finalize_foliage_cards("PalmFrondCards", bm_f, m_frond)
 
     export_asset_glb("urban_props", "prop_tree_desert_palm_01")
 
 
 def build_russian_birch():
     clear_scene()
-    m_birch = make_pbr_mat("Wood_BirchWhite", (0.84, 0.83, 0.80), 0.86)
-    m_bark_dark = make_pbr_mat("Wood_BirchBand", (0.20, 0.19, 0.18), 0.90)
-    m_snow_leaf = make_pbr_mat("Foliage_WinterBirch", (0.70, 0.76, 0.82), 0.84)
-    m_twig_green = make_pbr_mat("Foliage_PineTint", (0.28, 0.38, 0.36), 0.84)
+    m_birch = make_pbr_mat("Wood_BirchWhite", (0.80, 0.80, 0.78), 0.86)
+    m_bark_dark = make_pbr_mat("Wood_BirchBand", (0.18, 0.18, 0.18), 0.90)
+    m_leaf = make_pbr_mat("FoliageCard_Birch", (0.56, 0.64, 0.66), 0.84)
 
     bm_t = bmesh.new()
-    add_cone(bm_t, (-0.12, 0.0, 2.2), 0.15, 0.08, 4.4, 7, (0.04, -0.05, 0.0))
-    add_cone(bm_t, (0.16, 0.08, 1.9), 0.12, 0.07, 3.8, 7, (-0.05, 0.07, 0.0))
+    # Twin slender silver birch trunks + graceful ascending branches
+    add_cone(bm_t, (-0.12, 0.0, 2.5), 0.16, 0.06, 5.0, 8, (0.04, -0.05, 0.0))
+    add_cone(bm_t, (0.18, 0.08, 2.15), 0.13, 0.05, 4.3, 8, (-0.05, 0.07, 0.0))
+    for bpos, rot in [
+        ((-0.45, -0.15, 3.85), (-0.25, -0.45, 0.0)),
+        ((0.48, 0.20, 3.65), (0.20, 0.45, 0.0)),
+        ((-0.10, 0.38, 4.30), (-0.42, 0.08, 0.0)),
+        ((0.12, -0.36, 4.10), (0.40, -0.10, 0.0)),
+    ]:
+        add_cone(bm_t, bpos, 0.055, 0.02, 1.55, 6, rot)
     finalize_mesh_obj("BirchTrunks", bm_t, m_birch)
 
     bm_b = bmesh.new()
-    for bz in [0.6, 1.5, 2.5]:
-        add_cone(bm_b, (-0.10, 0.0, bz), 0.148, 0.142, 0.14, 7)
+    for bz in [0.55, 1.35, 2.25, 3.10]:
+        add_cone(bm_b, (-0.10, 0.0, bz), 0.152, 0.145, 0.12, 8)
     finalize_mesh_obj("BirchBands", bm_b, m_bark_dark)
 
-    bm_s = bmesh.new()
-    for pos, rad in [
-        ((0.0, 0.0, 4.8), (1.15, 1.10, 1.65)),
-        ((-0.75, -0.25, 4.2), (0.90, 0.85, 1.15)),
-        ((0.15, 0.65, 5.7), (0.80, 0.78, 1.05)),
-    ]:
-        add_ico(bm_s, pos, rad, 2)
-    finalize_mesh_obj("BirchCrownSnow", bm_s, m_snow_leaf)
-
-    bm_g = bmesh.new()
-    for pos, rad in [
-        ((0.70, 0.25, 4.1), (0.85, 0.80, 1.10)),
-        ((-0.25, -0.55, 5.3), (0.82, 0.78, 1.00)),
-    ]:
-        add_ico(bm_g, pos, rad, 2)
-    finalize_mesh_obj("BirchCrownTint", bm_g, m_twig_green)
+    bm_cards = bmesh.new()
+    clusters = [
+        ((0.0, 0.0, 5.2), 2.0, 1.9, 0.3),
+        ((-0.82, -0.25, 4.35), 1.8, 1.65, 1.0),
+        ((0.82, 0.28, 4.25), 1.8, 1.65, 1.8),
+        ((0.12, 0.72, 4.85), 1.7, 1.6, 2.4),
+        ((-0.18, -0.70, 4.75), 1.7, 1.6, 0.6),
+        ((0.02, 0.04, 6.05), 1.55, 1.5, 1.5),
+    ]
+    for pos, cw, ch, yaw in clusters:
+        _add_leaf_cluster(bm_cards, pos, cw, ch, yaw)
+    _finalize_foliage_cards("BirchLeafCards", bm_cards, m_leaf)
 
     export_asset_glb("urban_props", "prop_tree_russian_birch_01")
 

@@ -788,6 +788,58 @@ static func create_building_window_parallax_material(
 	return mat
 
 
+static func get_leaf_cluster_card_texture(kind: StringName = &"maple") -> ImageTexture:
+	var cache_key: String = "__leaf_card_%s" % String(kind)
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var is_palm: bool = (kind == &"palm")
+	for y: int in range(sz):
+		var v: float = float(y) / float(sz - 1)
+		for x: int in range(sz):
+			var u: float = float(x) / float(sz - 1)
+			if is_palm:
+				# Pinnate palm frond with central rachis & serrated leaflets
+				var dist_mid: float = absf(v - 0.5) * 2.0
+				var env: float = sin(clampf(u, 0.0, 1.0) * PI)
+				var leaflet: float = 0.5 + 0.5 * sin(u * 68.0 - dist_mid * 6.0)
+				if dist_mid < env * (0.45 + 0.52 * leaflet):
+					var shade: float = clampf(0.68 + 0.28 * (1.0 - dist_mid) + 0.12 * leaflet, 0.45, 1.0)
+					img.set_pixel(x, y, Color(shade * 0.88, shade, shade * 0.78, 1.0))
+			else:
+				# Clustered organic deciduous/birch leaf sprig silhouette (zero blocky boxes or icospheres)
+				var dx: float = (u - 0.5) * 2.0
+				var dy: float = (v - 0.5) * 2.0
+				var r: float = sqrt(dx * dx + dy * dy)
+				var ang: float = atan2(dy, dx)
+				var lobes: float = 0.64 + 0.22 * sin(ang * 5.0 + 0.6) + 0.12 * cos(ang * 9.0 - 0.4)
+				var leaf_holes: float = sin(u * 26.0 + v * 14.0) * cos(v * 24.0 - u * 12.0)
+				if r < lobes and (r < 0.34 or leaf_holes > -0.35):
+					var grad: float = clampf(0.62 + 0.34 * (1.0 - v) + 0.10 * leaf_holes, 0.42, 1.0)
+					img.set_pixel(x, y, Color(grad * 0.94, grad, grad * 0.92, 1.0))
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+static func create_foliage_card_material(tint: Color, kind: StringName = &"maple") -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://src/rendering/shaders/foliage_wind.gdshader") as Shader
+	var safe_tint: Color = clamp_snow_albedo(tint) if kind == &"birch" else clamp_pbr_albedo(tint)
+	mat.set_shader_parameter("albedo_tex", get_leaf_cluster_card_texture(kind))
+	mat.set_shader_parameter("albedo_tint", safe_tint)
+	mat.set_shader_parameter("alpha_scissor", 0.42)
+	mat.set_shader_parameter("roughness_val", 0.84)
+	mat.set_shader_parameter("wind_strength", 0.14)
+	mat.set_shader_parameter("wind_speed", 1.55)
+	mat.set_shader_parameter("sway_base_y", 1.2)
+	mat.set_shader_parameter("sway_height", 5.5)
+	return mat
+
+
 static func clamp_snow_albedo(c: Color) -> Color:
 	# S1.2.1: Enforce snow albedo <= 0.78 linear with cool blue sky fill so white-clip stays < 3%
 	var lin: Color = c.srgb_to_linear()
@@ -820,6 +872,12 @@ static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 				mi.set_surface_override_material(s_idx, _shared_biome_mats[cache_key] as Material)
 				continue
 			var lname_pre: String = std.resource_name.to_lower()
+			if lname_pre.contains("foliagecard") or (asset_id.begins_with("prop_tree_") and lname_pre.contains("foliage")):
+				var f_kind: StringName = &"palm" if (lname_pre.contains("palm") or asset_id.contains("palm")) else (&"birch" if (lname_pre.contains("birch") or asset_id.contains("birch")) else &"maple")
+				var f_mat: ShaderMaterial = create_foliage_card_material(std.albedo_color, f_kind)
+				_shared_biome_mats[cache_key] = f_mat
+				mi.set_surface_override_material(s_idx, f_mat)
+				continue
 			if is_urban_asset and (lname_pre.contains("glass") or lname_pre.contains("window")):
 				var w_tint: Color = clamp_pbr_albedo(std.albedo_color).lerp(Color(0.20, 0.30, 0.42), 0.40)
 				var p_mat: ShaderMaterial = create_building_window_parallax_material(w_tint, 0.30)

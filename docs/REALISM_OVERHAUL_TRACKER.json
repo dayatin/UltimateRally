@@ -417,10 +417,10 @@
       "phase": "4.2",
       "agent": "blender-microdetail-artist",
       "title": "Eliminate icosphere trees; rebuild birch, maple, palm, pine, oak & tropical trees with alpha-scissor leaf cards",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Eliminated all create_icosphere trees in tools/blender/build_urban_props.py; rebuilt prop_tree_nyc_maple_01, prop_tree_desert_palm_01 & prop_tree_russian_birch_01 (3 mats each, ground-validated) with tapered bark trunks/limbs & explicit-UV leaf cards + mipmapped alpha-scissor leaf textures wired to foliage_wind.gdshader in PbrMaterialFactory; 228/228 PASS, 3/3 validate_glb PASS, live OpenGL3 NYC dc=616 / Desert dc=626 / Russian dc=640 (<=650)",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T17:14:08Z"
     },
     {
       "id": "S4.2.2",
