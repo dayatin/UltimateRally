@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `35 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.1.3` — NYC Sidewalks, Lighting & Urban Props)** | Rollback baseline: `d2e4ed1`
+**Overall Summary:** `36 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS — Phase 5.1 NYC COMPLETE**) | Active: **None (awaiting approval for `5.2.1` — Desert City Layout)** | Rollback baseline: `408e8fd`
 
 ---
 
@@ -99,7 +99,7 @@
 | :--- | :--- | :--- | :--- |
 | `5.1.1` | Build large drivable urban layout, wide roads, intersections, high-speed/overtaking sections | `COMPLETED` | Added `NEW_YORK_CITY` (plus enum/definition/visual slots for `DESERT_CITY` and `RUSSIAN_CITY`) in `enums.gd`, `biome_definition.gd`, and `biome_visual_profile.gd`: `16.8 m` wide tarmac Manhattan avenue (`road_half_width_m=8.4`), gentle grade/curvature (`0.05 rad` / `0.015`), low natural scatter density (`8` trees, `2` rocks / 100 m). **`196/196 PASS`**. |
 | `5.1.2` | Model unique skyscrapers, massive buildings, storefronts, bridges, recognizable architecture | `COMPLETED` | Built `tools/blender/build_nyc_architecture.py` and exported **5** bespoke NYC assets via Podman Blender 3.4.1 (`validate_glb.py --check-ground` **`5/5 PASS`**): `bldg_nyc_artdeco_tower_01` (`3,348` tris, `81.25 m` tall), `bldg_nyc_glass_tower_01` (`1,040` tris, `65.0 m`), `bldg_nyc_brownstone_block_01` (`1,260` tris, `24.3 m`), `bldg_nyc_corner_plaza_01` (`1,672` tris, `39.7 m`), `bridge_nyc_suspension_01` (`1,044` tris, `24.4 m` clear span). |
-| `5.1.3` | Detail sidewalks, traffic infrastructure, street furniture, lighting, urban props | `NOT STARTED` | |
+| `5.1.3` | Detail sidewalks, traffic infrastructure, street furniture, lighting, urban props | `COMPLETED` | Wired all 5 NYC GLBs (`23/23` assets loaded) into `track_landmark_library.gd` with deterministic Manhattan corridor placement (`|lat_m| >= 23 m` for towers, `±9.6 m` symmetric sidewalk lamps, `bridge_nyc_suspension_01` at 34% stage length, widened city Start/Finish precinct). Added `test_nyc_landmark_plan_has_clearance_and_unique_architecture`. **`197/197 PASS`**. |
 
 ### Phase 5.2: Desert City
 | ID | Description | Status | Notes / Evidence |

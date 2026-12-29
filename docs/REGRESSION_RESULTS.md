@@ -39,3 +39,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `bceb83a` | `4.3.3` | `196 passed, 0 failed` (verified) | Foliage wind/wake + VFX quality scaling active | Stage 4 COMPLETE | None | `PASS` |
 | 2026-12-29 | `3933285` | `5.1.1` | `196 passed, 0 failed` | `NEW_YORK_CITY` wide `16.8 m` tarmac avenue (`max_grade=0.05`, `max_curv=0.015`) + urban visual profile | Enum/profile slots prepared for `DESERT_CITY` (`5.2.1`) & `RUSSIAN_CITY` (`5.3.1`) | None | `PASS` |
 | 2026-12-29 | `d2e4ed1` | `5.1.2` | `validate_glb.py --check-ground`: `5/5 PASS` (assets-only) | 5 bespoke NYC GLBs (`1,040–3,348` tris; towers up to `81.25 m`, suspension bridge `24.4 m` span) | Runtime placement in `5.1.3` | None | `PASS` |
+| 2026-12-29 | `408e8fd` | `5.1.3` | `197 passed, 0 failed` | `23/23` GLBs load; NYC towers `|lat_m|>=23m`, lamps `±9.6m`, suspension bridge wired | Phase 5.1 New York City COMPLETE | None | `PASS` |

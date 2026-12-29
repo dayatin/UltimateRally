@@ -7,8 +7,26 @@ func _get_tree() -> SceneTree:
 
 func test_all_18_bespoke_glb_landmarks_load_cleanly() -> String:
 	var loaded: int = TrackLandmarkLibrary.get_available_asset_count()
-	if loaded != 18:
-		return "Expected all 18 bespoke Blender GLBs to load, got %d" % loaded
+	if loaded != TrackLandmarkLibrary.ASSET_PATHS.size() or loaded < 23:
+		return "Expected all %d bespoke Blender GLBs to load, got %d" % [TrackLandmarkLibrary.ASSET_PATHS.size(), loaded]
+	return ""
+
+
+func test_nyc_landmark_plan_has_clearance_and_unique_architecture() -> String:
+	var nyc_plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(RallyEnums.BiomeType.NEW_YORK_CITY, 2026, 4800.0)
+	var ids: Dictionary = {}
+	for e: Dictionary in nyc_plan:
+		var aid: String = str(e["id"])
+		var lat: float = absf(float(e["lat_m"]))
+		ids[aid] = true
+		if aid.begins_with("bldg_nyc_") and lat < 22.0:
+			return "NYC building %s placed too close to road center (|lat|=%.1f m)" % [aid, lat]
+		if aid == "util_street_lamp_01" and lat < 9.0:
+			return "NYC street lamp placed inside 16.8m avenue (|lat|=%.1f m)" % lat
+	if not ids.has("bridge_nyc_suspension_01"):
+		return "Expected bridge_nyc_suspension_01 in NEW_YORK_CITY landmark plan"
+	if not ids.has("bldg_nyc_artdeco_tower_01") and not ids.has("bldg_nyc_glass_tower_01"):
+		return "Expected NYC skyscraper assets in NEW_YORK_CITY landmark plan"
 	return ""
 
 

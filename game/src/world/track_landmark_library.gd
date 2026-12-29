@@ -16,13 +16,19 @@ const ASSET_PATHS: Dictionary = {
 	"tunnel_alpine_concrete_01": "res://assets/models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
 	"tunnel_nordic_snowshed_01": "res://assets/models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
 	"tunnel_rockcut_01": "res://assets/models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
-	# Buildings (6)
+	# Buildings (6 rural + 4 NYC)
 	"bldg_service_garage_01": "res://assets/models/buildings/bldg_service_garage_01/bldg_service_garage_01.glb",
 	"bldg_timing_tower_01": "res://assets/models/buildings/bldg_timing_tower_01/bldg_timing_tower_01.glb",
 	"bldg_grandstand_01": "res://assets/models/buildings/bldg_grandstand_01/bldg_grandstand_01.glb",
 	"bldg_alpine_chalet_01": "res://assets/models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
 	"bldg_desert_outpost_01": "res://assets/models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
 	"bldg_nordic_cabin_01": "res://assets/models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+	"bldg_nyc_artdeco_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_artdeco_tower_01/bldg_nyc_artdeco_tower_01.glb",
+	"bldg_nyc_glass_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
+	"bldg_nyc_brownstone_block_01": "res://assets/models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
+	"bldg_nyc_corner_plaza_01": "res://assets/models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
+	# Bridges (5)
+	"bridge_nyc_suspension_01": "res://assets/models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
 	# Utilities (5)
 	"util_wood_pole_01": "res://assets/models/utilities/util_wood_pole_01/util_wood_pole_01.glb",
 	"util_concrete_pole_01": "res://assets/models/utilities/util_concrete_pole_01/util_concrete_pole_01.glb",
@@ -66,12 +72,50 @@ static func build_stage_landmark_plan(
 	var plan: Array[Dictionary] = []
 
 	# 1. Start / Finish precinct (d = 0..35m) — safely offset outside roadbed clearance
+	var is_city: bool = (
+		biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome == RallyEnums.BiomeType.DESERT_CITY
+		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+	var lamp_lat: float = 9.6 if is_city else 7.6
+	var sf_off: float = 5.0 if is_city else 0.0
 	plan.append({"id": "util_sign_gantry_01", "dist_m": 2.0, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
-	plan.append({"id": "bldg_timing_tower_01", "dist_m": 6.0, "lat_m": 13.5, "yaw_off": -PI * 0.5, "y_off": -0.15})
-	plan.append({"id": "bldg_service_garage_01", "dist_m": 22.0, "lat_m": 15.0, "yaw_off": -PI * 0.5, "y_off": -0.15})
-	plan.append({"id": "bldg_grandstand_01", "dist_m": 14.0, "lat_m": -14.8, "yaw_off": PI * 0.5, "y_off": -0.15})
-	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": 7.6, "yaw_off": -PI * 0.5, "y_off": -0.05})
-	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": -7.6, "yaw_off": PI * 0.5, "y_off": -0.05})
+	plan.append({"id": "bldg_timing_tower_01", "dist_m": 6.0, "lat_m": 13.5 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "bldg_service_garage_01", "dist_m": 22.0, "lat_m": 15.0 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "bldg_grandstand_01", "dist_m": 14.0, "lat_m": -(14.8 + sf_off), "yaw_off": PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": lamp_lat, "yaw_off": -PI * 0.5, "y_off": -0.05})
+	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": -lamp_lat, "yaw_off": PI * 0.5, "y_off": -0.05})
+
+	# 1b. Dedicated expansive New York City skyline, avenue lamps & suspension bridge layout
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+		var nyc_bldgs: Array[String] = [
+			"bldg_nyc_artdeco_tower_01",
+			"bldg_nyc_glass_tower_01",
+			"bldg_nyc_brownstone_block_01",
+			"bldg_nyc_corner_plaza_01",
+		]
+		var nyc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var bridge_d: float = nyc_max_d * 0.34
+		plan.append({"id": "bridge_nyc_suspension_01", "dist_m": bridge_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var city_d: float = 72.0
+		var b_idx: int = 0
+		while city_d < nyc_max_d:
+			var ch: int = PropScatterGenerator.derive_chunk_seed(world_seed, b_idx, 9413)
+			# Skip building right behind the bridge towers
+			if absf(city_d - bridge_d) > 36.0:
+				var left_id: String = nyc_bldgs[ch % nyc_bldgs.size()]
+				var right_id: String = nyc_bldgs[(ch >> 4) % nyc_bldgs.size()]
+				var left_lat: float = -(23.0 + float((ch >> 8) % 5))
+				var right_lat: float = 23.0 + float((ch >> 12) % 5)
+				plan.append({"id": left_id, "dist_m": city_d, "lat_m": left_lat, "yaw_off": PI * 0.5, "y_off": -0.20})
+				plan.append({"id": right_id, "dist_m": city_d, "lat_m": right_lat, "yaw_off": -PI * 0.5, "y_off": -0.20})
+			# Symmetric Manhattan street lamps along both sidewalks (budget-capped)
+			if b_idx < 18 and (b_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.05})
+				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.05})
+			city_d += 46.0 + float((ch >> 16) % 14)
+			b_idx += 1
+		return plan
 
 	# 2. Biome-exclusive landmark palette (no duplicated composition across tracks)
 	var bridge_id: String = ""
