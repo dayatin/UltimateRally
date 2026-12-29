@@ -27,6 +27,11 @@ const ASSET_PATHS: Dictionary = {
 	"bldg_nyc_glass_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
 	"bldg_nyc_brownstone_block_01": "res://assets/models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
 	"bldg_nyc_corner_plaza_01": "res://assets/models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
+	# Buildings (4 Desert City)
+	"bldg_desert_spire_01": "res://assets/models/buildings_desert_city/bldg_desert_spire_01/bldg_desert_spire_01.glb",
+	"bldg_desert_windtower_01": "res://assets/models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
+	"bldg_desert_souk_arcade_01": "res://assets/models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
+	"bldg_desert_arch_gate_01": "res://assets/models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
 	# Bridges (5)
 	"bridge_nyc_suspension_01": "res://assets/models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
 	# Utilities (5)
@@ -115,6 +120,37 @@ static func build_stage_landmark_plan(
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.05})
 			city_d += 46.0 + float((ch >> 16) % 14)
 			b_idx += 1
+		return plan
+
+	# 1c. Dedicated Desert City oasis skyline, monumental arch gates & boulevard lamps
+	if biome == RallyEnums.BiomeType.DESERT_CITY:
+		var dc_bldgs: Array[String] = [
+			"bldg_desert_spire_01",
+			"bldg_desert_windtower_01",
+			"bldg_desert_souk_arcade_01",
+		]
+		var dc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var gate_1_d: float = dc_max_d * 0.28
+		var gate_2_d: float = dc_max_d * 0.68
+		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var dc_d: float = 82.0
+		var dc_idx: int = 0
+		while dc_d < dc_max_d:
+			var dh: int = PropScatterGenerator.derive_chunk_seed(world_seed, dc_idx, 9721)
+			if absf(dc_d - gate_1_d) > 36.0 and absf(dc_d - gate_2_d) > 36.0:
+				var left_dc: String = dc_bldgs[dh % dc_bldgs.size()]
+				var right_dc: String = dc_bldgs[(dh >> 4) % dc_bldgs.size()]
+				var l_lat: float = -(23.5 + float((dh >> 8) % 6))
+				var r_lat: float = 23.5 + float((dh >> 12) % 6)
+				plan.append({"id": left_dc, "dist_m": dc_d, "lat_m": l_lat, "yaw_off": PI * 0.5, "y_off": -0.20})
+				if (dh & 3) != 0: # Leave occasional open dune vistas
+					plan.append({"id": right_dc, "dist_m": dc_d, "lat_m": r_lat, "yaw_off": -PI * 0.5, "y_off": -0.20})
+			if dc_idx < 16 and (dc_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": -9.4, "yaw_off": PI * 0.5, "y_off": -0.05})
+				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.05})
+			dc_d += 54.0 + float((dh >> 16) % 18)
+			dc_idx += 1
 		return plan
 
 	# 2. Biome-exclusive landmark palette (no duplicated composition across tracks)
