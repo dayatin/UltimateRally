@@ -29,6 +29,11 @@ uniform float road_roughness : hint_range(0.1, 1.0) = 0.84;
 uniform float terrain_roughness : hint_range(0.2, 1.0) = 0.92;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float use_textures : hint_range(0.0, 1.0) = 1.0;
+uniform float triplanar_sharpness : hint_range(1.0, 8.0) = 4.5;
+uniform float macro_breakup_strength : hint_range(0.0, 1.0) = 0.65;
+uniform float height_blend_depth : hint_range(0.04, 0.35) = 0.14;
+uniform float snowline_altitude_m = 999.0;
+uniform vec3 snow_tint : source_color = vec3(0.75, 0.79, 0.86);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -64,12 +69,29 @@ vec3 sample_dual_rgb(sampler2D tex, vec2 uv, vec2 uv2, float w) {
 	return mix(texture(tex, uv).rgb, texture(tex, uv2).rgb, w);
 }
 
-// Triplanar projection eliminates vertical UV stretching on steep cliffs and incised gullies
+// 2-octave macro fBM breakup eliminates visible tiling across 140m valley walls (S3.1.2)
+float macro_fbm(vec2 p) {
+	float v0 = value_noise(p);
+	float v1 = value_noise(p * 2.13 + vec2(31.7, -19.4));
+	return v0 * 0.64 + v1 * 0.36;
+}
+
+// Triplanar projection eliminates vertical UV stretching on steep cliffs, slopes, and incised gullies
 vec3 sample_triplanar_rgb(sampler2D tex, vec3 wp, vec3 n_abs, float uv_scale) {
 	vec3 cx = texture(tex, wp.zy * uv_scale).rgb;
 	vec3 cy = texture(tex, wp.xz * uv_scale).rgb;
 	vec3 cz = texture(tex, wp.xy * uv_scale).rgb;
 	return cx * n_abs.x + cy * n_abs.y + cz * n_abs.z;
+}
+
+// Slope-blended dual-scale + triplanar sampler: crisp planar dual-scale on flats, zero-stretch triplanar on slopes
+vec3 sample_terrain_triplanar_rgb(sampler2D tex, vec3 wp, vec2 uv_p, vec2 uv_p2, float dual_w, vec3 n_abs, float slope_tri_w, float tri_scale) {
+	vec3 planar_c = sample_dual_rgb(tex, uv_p, uv_p2, dual_w);
+	if (slope_tri_w <= 0.01) {
+		return planar_c;
+	}
+	vec3 tri_c = sample_triplanar_rgb(tex, wp, n_abs, tri_scale);
+	return mix(planar_c, tri_c, slope_tri_w);
 }
 
 void vertex() {
@@ -90,15 +112,22 @@ void fragment() {
 	w_verge /= w_sum;
 	w_terrain /= w_sum;
 
-	// Macro anti-tiling variation in world space
-	float n_macro = value_noise(v_world_pos.xz * 0.065);
-	float n_mid = value_noise(v_world_pos.xz * 0.28);
+	// Multi-scale macro noise breakup in world space (eliminates tiling on distant slopes)
+	float n_macro = macro_fbm(v_world_pos.xz * 0.022);
+	float n_mid = value_noise(v_world_pos.xz * 0.24);
 
-	// Balanced triplanar weights for steep cliff faces & gullies
-	vec3 n_abs = pow(abs(normalize(v_world_normal)), vec3(4.0));
+	// Distance from camera (used for distant anti-tiling cross-fade and normal relief)
+	vec3 cam_pos = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float cam_dist = length(cam_pos - v_world_pos);
+	float dist_macro_w = smoothstep(32.0, 120.0, cam_dist) * macro_breakup_strength;
+
+	// Balanced triplanar weights for steep slopes, cliff faces & incised gullies
+	vec3 world_n = normalize(v_world_normal);
+	vec3 n_abs = pow(abs(world_n), vec3(triplanar_sharpness));
 	n_abs /= max(n_abs.x + n_abs.y + n_abs.z, 0.001);
+	float slope_tri_w = smoothstep(0.92, 0.72, world_n.y);
 
-	// Road uses spline-aligned metric UVs (no curve stretching); outer terrain uses world XZ
+	// Road uses spline-aligned metric UVs (no curve stretching); outer terrain uses world XZ + slope triplanar
 	vec2 uv_road = v_road_uv * 0.24;
 	vec2 uv_verge = v_world_pos.xz * 0.20;
 	vec2 uv_terrain = v_world_pos.xz * 0.14;
@@ -118,31 +147,36 @@ void fragment() {
 	vec2 uv_road_macro = rot_uv(uv_road * 0.37, 1.0);
 	col_road = mix(col_road, texture(road_albedo_tex, uv_road_macro).rgb * road_tint * mix(0.88, 1.08, n_macro), m_road_far * 0.34);
 
-	vec3 col_verge = sample_dual_rgb(verge_albedo_tex, uv_verge, uv_verge2, m_verge) * verge_tint;
-	vec3 col_terrain = sample_dual_rgb(terrain_albedo_tex, uv_terrain, uv_terrain2, m_terrain) * terrain_tint;
+	vec3 col_verge = sample_terrain_triplanar_rgb(verge_albedo_tex, v_world_pos, uv_verge, uv_verge2, m_verge, n_abs, slope_tri_w, 0.18) * verge_tint;
+	vec3 col_terrain = sample_terrain_triplanar_rgb(terrain_albedo_tex, v_world_pos, uv_terrain, uv_terrain2, m_terrain, n_abs, slope_tri_w, 0.13) * terrain_tint;
+	// Distant macro-scale cross-fade eliminates hillside texture repetition beyond 32m
+	if (dist_macro_w > 0.01) {
+		vec3 col_terrain_far = texture(terrain_albedo_tex, rot_uv(uv_terrain * 0.33, 1.0)).rgb * terrain_tint;
+		col_terrain = mix(col_terrain, col_terrain_far, dist_macro_w * 0.45);
+	}
 	vec3 col_rock = sample_triplanar_rgb(rock_albedo_tex, v_world_pos, n_abs, 0.14) * rock_tint;
 	// Geological sedimentary strata banding on steep cliff walls and outcrops
-	float strata_warp = value_noise(v_world_pos.xz * 0.032) * 3.8;
+	float strata_warp = macro_fbm(v_world_pos.xz * 0.028) * 4.2;
 	float strata_band = sin((v_world_pos.y + strata_warp) * 0.85) * 0.5 + 0.5;
 	float strata_fine = sin((v_world_pos.y * 2.35 + strata_warp * 1.4)) * 0.5 + 0.5;
 	col_rock *= mix(0.76, 1.16, strata_band * 0.68 + strata_fine * 0.32);
 
 	vec3 nrm_road = sample_dual_rgb(road_normal_tex, uv_road, uv_road2, m_road);
-	vec3 nrm_verge = sample_dual_rgb(verge_normal_tex, uv_verge, uv_verge2, m_verge);
-	vec3 nrm_terrain = sample_dual_rgb(terrain_normal_tex, uv_terrain, uv_terrain2, m_terrain);
+	vec3 nrm_verge = sample_terrain_triplanar_rgb(verge_normal_tex, v_world_pos, uv_verge, uv_verge2, m_verge, n_abs, slope_tri_w, 0.18);
+	vec3 nrm_terrain = sample_terrain_triplanar_rgb(terrain_normal_tex, v_world_pos, uv_terrain, uv_terrain2, m_terrain, n_abs, slope_tri_w, 0.13);
 	vec3 nrm_rock = sample_triplanar_rgb(rock_normal_tex, v_world_pos, n_abs, 0.14);
 
 	vec3 orm_road = sample_dual_rgb(road_orm_tex, uv_road, uv_road2, m_road);
-	vec3 orm_verge = sample_dual_rgb(verge_orm_tex, uv_verge, uv_verge2, m_verge);
-	vec3 orm_terrain = sample_dual_rgb(terrain_orm_tex, uv_terrain, uv_terrain2, m_terrain);
+	vec3 orm_verge = sample_terrain_triplanar_rgb(verge_orm_tex, v_world_pos, uv_verge, uv_verge2, m_verge, n_abs, slope_tri_w, 0.18);
+	vec3 orm_terrain = sample_terrain_triplanar_rgb(terrain_orm_tex, v_world_pos, uv_terrain, uv_terrain2, m_terrain, n_abs, slope_tri_w, 0.13);
 	vec3 orm_rock = sample_triplanar_rgb(rock_orm_tex, v_world_pos, n_abs, 0.14);
 
-	// Height/AO + noise-modulated organic splat boundaries (stones poke naturally into grass edges)
-	float n_edge = value_noise(v_world_pos.xz * 0.90) * 0.34;
-	float h_road = w_road + (orm_road.r * 0.24 + n_edge * 0.50) * smoothstep(0.02, 0.26, w_road);
-	float h_verge = w_verge + (orm_verge.r * 0.22 + n_edge * 0.45) * smoothstep(0.02, 0.26, w_verge);
-	float h_terrain = w_terrain + (orm_terrain.r * 0.22 + (0.34 - n_edge) * 0.50) * smoothstep(0.02, 0.26, w_terrain);
-	float h_cut = max(h_road, max(h_verge, h_terrain)) - 0.16;
+	// Height-blended splat boundaries using layer AO/cavity height + micro-noise (S3.1.2)
+	float n_edge = value_noise(v_world_pos.xz * 0.90) * 0.30;
+	float h_road = w_road + (orm_road.r * 0.28 + n_edge * 0.45) * smoothstep(0.02, 0.24, w_road);
+	float h_verge = w_verge + (orm_verge.r * 0.26 + n_edge * 0.42) * smoothstep(0.02, 0.24, w_verge);
+	float h_terrain = w_terrain + (orm_terrain.r * 0.26 + (0.30 - n_edge) * 0.45) * smoothstep(0.02, 0.24, w_terrain);
+	float h_cut = max(h_road, max(h_verge, h_terrain)) - height_blend_depth;
 	w_road = max(h_road - h_cut, 0.0);
 	w_verge = max(h_verge - h_cut, 0.0);
 	w_terrain = max(h_terrain - h_cut, 0.0);
@@ -151,13 +185,25 @@ void fragment() {
 	w_verge /= hw_sum;
 	w_terrain /= hw_sum;
 
-	// Steep hill slopes (>42 deg cliff strata: cos(42) = 0.743) + high ridged crests expose photogrammetry rock cliffs
-	float slope_rock = smoothstep(0.78, 0.66, v_world_normal.y);
+	// Height-blended >42 deg rocky cliff strata (cos(42) = 0.743) + high ridged outcrops
+	float slope_rock = smoothstep(0.78, 0.66, world_n.y);
 	float alt_rock = smoothstep(24.0, 46.0, v_world_pos.y) * 0.50;
-	float rock_mask = max(slope_rock, alt_rock) * (1.0 - w_road);
+	float raw_rock = max(slope_rock, alt_rock) * (1.0 - w_road);
+	float rock_h_bias = (orm_rock.r - orm_terrain.r) * 0.26 + (n_mid - 0.5) * 0.14;
+	float rock_mask = smoothstep(0.32, 0.68, clamp(raw_rock + rock_h_bias * smoothstep(0.05, 0.35, raw_rock), 0.0, 1.0));
 	col_terrain = mix(col_terrain, col_rock, rock_mask);
 	nrm_terrain = mix(nrm_terrain, nrm_rock, rock_mask);
 	orm_terrain = mix(orm_terrain, orm_rock, rock_mask);
+
+	// Height-blended Alpine snowline on gentle high slopes (sheds off >42 deg cliffs; clamped <= 0.78 linear)
+	float snow_alt = smoothstep(snowline_altitude_m, snowline_altitude_m + 20.0, v_world_pos.y + (n_macro - 0.5) * 10.0);
+	float snow_slope = smoothstep(0.66, 0.84, world_n.y);
+	float snow_mask = clamp(snow_alt * snow_slope * (1.0 - w_road), 0.0, 1.0);
+	if (snow_mask > 0.01) {
+		float snow_hb = smoothstep(0.28, 0.72, clamp(snow_mask + (0.5 - orm_terrain.r) * 0.24, 0.0, 1.0));
+		col_terrain = mix(col_terrain, clamp(snow_tint * mix(0.92, 1.04, n_macro), vec3(0.03), vec3(0.78)), snow_hb);
+		orm_terrain = mix(orm_terrain, vec3(0.92, 0.66, 0.0), snow_hb);
+	}
 
 	// Organic soil/loam patches break up hillside grass into rich natural variation
 	float n_soil = value_noise(v_world_pos.xz * 0.042 + vec2(17.3, -9.1));
@@ -221,8 +267,6 @@ void fragment() {
 	float wet_rough = mix(base_rough, 0.10, max(wetness * 0.60, puddle_mask));
 
 	// Distance-aware normal relief + crisp close-up micro-pebble detail normal (faded beyond 26m)
-	vec3 cam_pos = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float cam_dist = length(cam_pos - v_world_pos);
 	float near_detail_w = (1.0 - smoothstep(6.0, 26.0, cam_dist)) * w_road * (1.0 - puddle_mask * 0.85) * use_textures;
 	vec3 detail_nrm = texture(road_normal_tex, uv_road * 2.85).rgb;
 	blended_nrm = normalize(mix(blended_nrm, blended_nrm + (detail_nrm - vec3(0.5, 0.5, 1.0)) * 0.55, near_detail_w));

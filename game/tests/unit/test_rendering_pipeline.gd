@@ -406,3 +406,29 @@ func test_adaptive_resolution_hysteresis_prevents_pumping() -> String:
 	if arc.current_scale <= after_drop or arc.current_scale > prof.resolution_scale + 0.001:
 		return "Recovery failed or overshot max_scale (after_drop=%.3f, cur=%.3f, max=%.3f)" % [after_drop, arc.current_scale, prof.resolution_scale]
 	return ""
+
+
+func test_height_blended_triplanar_terrain_shader_compat() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/pbr_terrain.gdshader") as Shader
+	if sh == null:
+		return "Failed to load pbr_terrain.gdshader"
+	var code: String = sh.code
+	if code.find("sample_terrain_triplanar_rgb") < 0 or code.find("macro_fbm") < 0 or code.find("height_blend_depth") < 0:
+		return "pbr_terrain.gdshader missing S3.1.2 triplanar/macro-fBM/height-blend functions"
+	if code.find("hint_depth_texture") >= 0:
+		return "pbr_terrain.gdshader must not use hint_depth_texture on gl_compatibility"
+	var sampler_count: int = code.count("uniform sampler2D")
+	if sampler_count > 16:
+		return "pbr_terrain.gdshader exceeds OpenGL ES 3.0 16-sampler limit (%d)" % sampler_count
+
+	var alpine_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.ALPINE_PASS))
+	var desert_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.DESERT_CANYON))
+	var alp_snow: float = float(alpine_mat.get_shader_parameter("snowline_altitude_m"))
+	var des_snow: float = float(desert_mat.get_shader_parameter("snowline_altitude_m"))
+	var snow_col: Color = alpine_mat.get_shader_parameter("snow_tint") as Color
+	if alp_snow > 50.0 or des_snow < 500.0:
+		return "Unexpected snowline_altitude_m (alpine=%.1f, desert=%.1f)" % [alp_snow, des_snow]
+	var snow_lin: Color = snow_col.srgb_to_linear()
+	if maxf(snow_lin.r, maxf(snow_lin.g, snow_lin.b)) > 0.785:
+		return "Terrain snow_tint exceeds 0.78 linear ceiling (lin=%s)" % str(snow_lin)
+	return ""

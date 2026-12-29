@@ -194,6 +194,16 @@ static func create_terrain_material(profile: BiomeVisualProfile, wetness: float 
 	mat.set_shader_parameter("road_roughness", r_rough)
 	mat.set_shader_parameter("terrain_roughness", t_rough)
 	mat.set_shader_parameter("use_textures", 1.0 if (ok_road and ok_verge and ok_terrain) else 0.0)
+	mat.set_shader_parameter("triplanar_sharpness", 4.5)
+	mat.set_shader_parameter("macro_breakup_strength", 0.65)
+	mat.set_shader_parameter("height_blend_depth", 0.14)
+	var snow_alt: float = 999.0
+	if profile.biome_type == RallyEnums.BiomeType.ALPINE_PASS:
+		snow_alt = TerrainChunkBuilder.ALPINE_SNOWLINE_BASE_M
+	elif profile.biome_type == RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+		snow_alt = TerrainChunkBuilder.ALPINE_SNOWLINE_BASE_M + 8.0
+	mat.set_shader_parameter("snowline_altitude_m", snow_alt)
+	mat.set_shader_parameter("snow_tint", clamp_snow_albedo(Color(0.75, 0.79, 0.86)))
 	return mat
 
 
