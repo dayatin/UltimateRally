@@ -75,3 +75,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `b9bceee` | `9.1.3` | `204 passed, 0 failed` | `AiRaceCoordinator` reuses `_opponents_buf` (`-180..360` allocs/sec) | Phase 9.1 COMPLETE (`69/96`) | None | `PASS` |
 | 2026-12-29 | `2dc0f7d` | `9.2.1` | `204 passed, 0 failed` | Arc 130T: `draw_calls 1358->1318`, `tris 2.57M->766k (-70.2%)`, `vram 150.8->148.8 MB` | Guardrail shadow trim | None | `PASS` |
 | 2026-12-29 | `383ac60` | `9.2.2` | `204 passed, 0 failed` | `speed_motion_blur.gdshader` early-out skips 6 taps/px across center viewport | Cuts high-speed fragment cost | None | `PASS` |
+| 2026-12-29 | `0c26f2d` | `9.2.3` | `204 passed, 0 failed` | `camera.far 1500 -> 950 m` + full LOD/vis-range verification | **Phase 9.2 COMPLETE (`72/96` = 75%)** | None | `PASS` |
