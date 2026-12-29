@@ -9,7 +9,7 @@ var step_down: float = 0.05
 var step_up: float = 0.025
 var downscale_threshold_ratio: float = 1.12
 var upscale_threshold_ratio: float = 0.85
-var cooldown_seconds: float = 0.75
+var cooldown_seconds: float = 0.85
 var smoothing_alpha: float = 0.15
 var sustained_bad_frames_required: int = 8
 var sustained_good_frames_required: int = 24
@@ -30,7 +30,7 @@ func configure_from_profile(profile: GraphicsQualityProfile) -> void:
 		return
 	target_fps = float(max(30, profile.target_fps))
 	max_scale = clampf(profile.resolution_scale, 0.5, 1.0)
-	min_scale = 0.50 if profile.is_mobile_preset else 0.60
+	min_scale = 0.50 if profile.is_mobile_preset else 0.65
 	if min_scale > max_scale:
 		min_scale = max_scale
 	reset(max_scale)

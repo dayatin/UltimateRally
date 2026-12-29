@@ -39,6 +39,7 @@ func apply_profile(
 		viewport.scaling_3d_scale = active_profile.resolution_scale
 		viewport.msaa_3d = active_profile.msaa_3d
 		viewport.use_debanding = active_profile.use_debanding
+		viewport.texture_mipmap_bias = active_profile.texture_mip_bias
 		if render_method == "gl_compatibility":
 			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			viewport.use_taa = false
