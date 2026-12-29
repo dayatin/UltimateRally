@@ -285,10 +285,10 @@
       "phase": "2.2",
       "agent": "vehicle-dynamics-engineer",
       "title": "Gate dust/sand/snow/water/smoke/skids strictly to per-wheel contact tag + test_surface_truth_on_all_tracks.gd",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Strict per-wheel VFX & skid-mark gating in SurfaceVfxController/SkidMarkPool (zero dry dust/chips on rolling tarmac/bridge, spray-only in shallow water) + game/tests/integration/test_surface_truth_on_all_tracks.gd covering all 13 tracks; 219/219 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:06:04Z"
     },
     {
       "id": "S2.3.1",

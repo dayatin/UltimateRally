@@ -77,21 +77,31 @@ func apply_quality_profile(profile: GraphicsQualityProfile) -> void:
 static func get_surface_vfx_profile(surface_type: RallyEnums.SurfaceType) -> Dictionary:
 	match surface_type:
 		RallyEnums.SurfaceType.TARMAC:
-			return {"color": Color(0.86, 0.87, 0.90, 0.42), "scale": 1.05, "kickup": 2.4, "dust_base": 0.05}
+			return {"color": Color(0.86, 0.87, 0.90, 0.44), "scale": 1.05, "kickup": 2.4, "dust_base": 0.0, "is_paved": true}
+		RallyEnums.SurfaceType.WET_TARMAC:
+			return {"color": Color(0.82, 0.88, 0.95, 0.36), "scale": 1.10, "kickup": 2.8, "dust_base": 0.0, "is_paved": true}
+		RallyEnums.SurfaceType.WOOD_BRIDGE:
+			return {"color": Color(0.76, 0.72, 0.66, 0.34), "scale": 0.95, "kickup": 2.0, "dust_base": 0.0, "is_paved": true}
 		RallyEnums.SurfaceType.GRAVEL:
-			return {"color": Color(0.72, 0.62, 0.48, 0.58), "scale": 1.65, "kickup": 4.8, "dust_base": 0.35}
+			return {"color": Color(0.72, 0.62, 0.48, 0.58), "scale": 1.65, "kickup": 4.8, "dust_base": 0.35, "is_paved": false}
+		RallyEnums.SurfaceType.DIRT:
+			return {"color": Color(0.62, 0.44, 0.30, 0.60), "scale": 1.70, "kickup": 4.6, "dust_base": 0.38, "is_paved": false}
 		RallyEnums.SurfaceType.MUD:
-			return {"color": Color(0.36, 0.26, 0.17, 0.68), "scale": 1.35, "kickup": 4.2, "dust_base": 0.28}
+			return {"color": Color(0.36, 0.26, 0.17, 0.68), "scale": 1.35, "kickup": 4.2, "dust_base": 0.28, "is_paved": false}
 		RallyEnums.SurfaceType.SNOW:
-			return {"color": Color(0.93, 0.96, 1.0, 0.55), "scale": 1.75, "kickup": 5.2, "dust_base": 0.38}
+			return {"color": Color(0.93, 0.96, 1.0, 0.55), "scale": 1.75, "kickup": 5.2, "dust_base": 0.38, "is_paved": false}
+		RallyEnums.SurfaceType.SLUSH:
+			return {"color": Color(0.78, 0.83, 0.90, 0.58), "scale": 1.45, "kickup": 4.6, "dust_base": 0.18, "is_paved": false}
 		RallyEnums.SurfaceType.ICE:
-			return {"color": Color(0.85, 0.92, 0.98, 0.30), "scale": 0.95, "kickup": 2.2, "dust_base": 0.10}
+			return {"color": Color(0.85, 0.92, 0.98, 0.30), "scale": 0.95, "kickup": 2.2, "dust_base": 0.08, "is_paved": false}
 		RallyEnums.SurfaceType.SAND:
-			return {"color": Color(0.86, 0.68, 0.44, 0.66), "scale": 1.85, "kickup": 5.4, "dust_base": 0.48}
+			return {"color": Color(0.86, 0.68, 0.44, 0.66), "scale": 1.85, "kickup": 5.4, "dust_base": 0.48, "is_paved": false}
 		RallyEnums.SurfaceType.VOLCANIC_ASH:
-			return {"color": Color(0.26, 0.25, 0.27, 0.68), "scale": 1.80, "kickup": 4.9, "dust_base": 0.46}
+			return {"color": Color(0.26, 0.25, 0.27, 0.68), "scale": 1.80, "kickup": 4.9, "dust_base": 0.46, "is_paved": false}
+		RallyEnums.SurfaceType.SHALLOW_WATER:
+			return {"color": Color(0.84, 0.92, 0.98, 0.55), "scale": 1.50, "kickup": 5.8, "dust_base": 0.0, "is_paved": true}
 		_:
-			return {"color": Color(0.48, 0.46, 0.30, 0.48), "scale": 1.25, "kickup": 3.4, "dust_base": 0.22}
+			return {"color": Color(0.48, 0.46, 0.30, 0.48), "scale": 1.25, "kickup": 3.4, "dust_base": 0.22, "is_paved": false}
 
 
 func update_from_telemetry(telemetry: VehicleTelemetry, vehicle_forward: Vector3, surface_wetness: float = 0.0) -> void:
@@ -117,16 +127,23 @@ func update_from_telemetry(telemetry: VehicleTelemetry, vehicle_forward: Vector3
 
 		var slip_mag: float = maxf(absf(wt.slip_ratio), absf(sin(wt.slip_angle_rad)))
 		var prof: Dictionary = get_surface_vfx_profile(wt.surface_type)
-		var intensity: float = clampf(
-			(float(prof["dust_base"]) * speed_factor + slip_mag * 0.85) * quality_budget_scale,
-			0.0,
-			1.0
+		var is_paved: bool = bool(prof.get("is_paved", false))
+		var is_water: bool = wt.surface_type == RallyEnums.SurfaceType.SHALLOW_WATER
+		var is_wet_tarmac: bool = wt.surface_type == RallyEnums.SurfaceType.WET_TARMAC
+		var is_slush: bool = wt.surface_type == RallyEnums.SurfaceType.SLUSH
+		var is_mud: bool = wt.surface_type == RallyEnums.SurfaceType.MUD
+
+		# S2.2.2: Strict per-wheel contact gating — dry tarmac/bridges only emit tire smoke under slip (>= 0.22),
+		# shallow water & wet tarmac suppress dry dust in favor of water spray roost.
+		var raw_intensity: float = (
+			(slip_mag * 0.90 if slip_mag >= SLIP_SKID_THRESHOLD else 0.0)
+			if is_paved
+			else (float(prof["dust_base"]) * speed_factor + slip_mag * 0.85)
 		)
+		var intensity: float = clampf(raw_intensity * quality_budget_scale, 0.0, 1.0)
 		_last_emission_intensities[i] = intensity
 
-		# Suppress dry dust slightly on wet roads in favor of water spray / mud splash roost
-		var is_mud: bool = wt.surface_type == RallyEnums.SurfaceType.MUD
-		var dust_damp: float = lerpf(1.0, 0.35, wet_clamped) if not is_mud else 0.55
+		var dust_damp: float = 0.0 if (is_water or is_wet_tarmac) else (lerpf(1.0, 0.35, wet_clamped) if not is_mud else 0.55)
 		emitter.position = wt.contact_point + Vector3(0.0, 0.16, 0.0)
 		emitter.emitting = (intensity * dust_damp) > 0.10
 		if emitter.process_material is ParticleProcessMaterial:
@@ -140,25 +157,35 @@ func update_from_telemetry(telemetry: VehicleTelemetry, vehicle_forward: Vector3
 			pm.initial_velocity_min = float(prof["kickup"]) * 0.45 * maxf(intensity, 0.2)
 			pm.initial_velocity_max = float(prof["kickup"]) * maxf(intensity, 0.2)
 
-		# Water spray roost (wet roads) & heavy mud splashes
+		# Water spray roost (shallow water, wet tarmac, slush) & heavy mud splashes
 		if spray_em != null:
-			var spray_active: bool = (is_mud and telemetry.speed_mps > 3.5) or (wet_clamped > 0.25 and telemetry.speed_mps > 5.0)
+			var spray_active: bool = (
+				(is_water and telemetry.speed_mps > 2.0)
+				or (is_mud and telemetry.speed_mps > 3.5)
+				or (is_slush and telemetry.speed_mps > 3.5)
+				or ((is_wet_tarmac or wet_clamped > 0.25) and telemetry.speed_mps > 5.0)
+			)
 			spray_em.position = wt.contact_point + Vector3(0.0, 0.14, 0.0)
 			spray_em.emitting = spray_active
 			if spray_em.process_material is ParticleProcessMaterial:
 				var spm: ParticleProcessMaterial = spray_em.process_material as ParticleProcessMaterial
-				spm.direction = (back_dir + Vector3(0.0, 0.38 if is_mud else 0.28, 0.0)).normalized()
+				spm.direction = (back_dir + Vector3(0.0, 0.48 if is_water else (0.38 if is_mud else 0.28), 0.0)).normalized()
 				spm.gravity = Vector3(active_wind_vector.x * 0.25, -7.8, active_wind_vector.z * 0.25)
-				spm.color = Color(0.32, 0.21, 0.13, 0.78) if is_mud else Color(0.84, 0.90, 0.96, clampf(0.30 + wet_clamped * 0.45, 0.0, 0.72))
-				spm.initial_velocity_min = (3.8 if is_mud else 5.2) * maxf(speed_factor, 0.25)
-				spm.initial_velocity_max = (8.8 if is_mud else 11.5) * maxf(speed_factor, 0.30)
+				spm.color = (
+					Color(0.32, 0.21, 0.13, 0.78) if is_mud
+					else (Color(0.74, 0.80, 0.88, 0.68) if is_slush else Color(0.84, 0.90, 0.96, clampf(0.42 + (0.45 if is_water else wet_clamped * 0.45), 0.0, 0.82)))
+				)
+				spm.initial_velocity_min = (6.0 if is_water else (3.8 if is_mud else 5.2)) * maxf(speed_factor, 0.25)
+				spm.initial_velocity_max = (12.8 if is_water else (8.8 if is_mud else 11.5)) * maxf(speed_factor, 0.30)
 
-		# Ballistic gravel/mud/snow/sand/ash chips kick back fast and arc sharply under gravity
+		# Ballistic gravel/dirt/mud/snow/sand/ash chips gated strictly to loose surfaces (never tarmac/water/bridge)
 		if chip_em != null:
 			var is_loose: bool = wt.surface_type in [
 				RallyEnums.SurfaceType.GRAVEL,
+				RallyEnums.SurfaceType.DIRT,
 				RallyEnums.SurfaceType.MUD,
 				RallyEnums.SurfaceType.SNOW,
+				RallyEnums.SurfaceType.SLUSH,
 				RallyEnums.SurfaceType.SAND,
 				RallyEnums.SurfaceType.VOLCANIC_ASH,
 				RallyEnums.SurfaceType.GRASS,
@@ -173,7 +200,7 @@ func update_from_telemetry(telemetry: VehicleTelemetry, vehicle_forward: Vector3
 				cpm.initial_velocity_min = 4.5 * maxf(intensity, 0.25)
 				cpm.initial_velocity_max = 10.5 * maxf(intensity, 0.30)
 
-		if slip_mag >= SLIP_SKID_THRESHOLD and telemetry.speed_mps > 1.2:
+		if (not is_water) and slip_mag >= SLIP_SKID_THRESHOLD and telemetry.speed_mps > 1.2:
 			if (not _has_last_skid[i]) or wt.contact_point.distance_to(_last_skid_positions[i]) >= MIN_SKID_MARK_SPACING_M:
 				skid_pool.emit_mark(wt.contact_point, Vector3.UP, vehicle_forward, slip_mag, wt.surface_type)
 				_last_skid_positions[i] = wt.contact_point

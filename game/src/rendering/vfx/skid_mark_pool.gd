@@ -115,9 +115,14 @@ func clear_marks() -> void:
 
 static func _surface_mark_color(surface_type: RallyEnums.SurfaceType) -> Color:
 	match surface_type:
-		RallyEnums.SurfaceType.TARMAC:
+		RallyEnums.SurfaceType.TARMAC, RallyEnums.SurfaceType.WET_TARMAC:
 			return Color(0.05, 0.05, 0.055, 0.85)
-		RallyEnums.SurfaceType.GRAVEL:
+		RallyEnums.SurfaceType.WOOD_BRIDGE:
+			return Color(0.14, 0.11, 0.08, 0.72)
+		RallyEnums.SurfaceType.GRAVEL, RallyEnums.SurfaceType.DIRT:
+			return Color(0.28, 0.22, 0.15, 0.75)
+		RallyEnums.SurfaceType.SLUSH:
+			return Color(0.56, 0.62, 0.70, 0.68)
 			return Color(0.32, 0.25, 0.18, 0.70)
 		RallyEnums.SurfaceType.SAND:
 			return Color(0.64, 0.46, 0.30, 0.68)
