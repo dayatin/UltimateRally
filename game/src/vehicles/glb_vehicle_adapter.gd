@@ -6,10 +6,10 @@ extends Node3D
 ## altering drivetrain, turbo, TC, or suspension calculations.
 
 const WHEEL_PATTERNS: Dictionary = {
-	0: ["wheel_fl", "front_left", "fl_wheel", "wheelfl"],
-	1: ["wheel_fr", "front_right", "fr_wheel", "wheelfr"],
-	2: ["wheel_rl", "rear_left", "rl_wheel", "wheelrl"],
-	3: ["wheel_rr", "rear_right", "rr_wheel", "wheelrr"],
+	0: ["wheel_fl", "front_left", "frontleft", "fl_wheel", "wheelfl"],
+	1: ["wheel_fr", "front_right", "frontright", "fr_wheel", "wheelfr"],
+	2: ["wheel_rl", "rear_left", "rearleft", "back_left", "backleft", "rl_wheel", "wheelrl"],
+	3: ["wheel_rr", "rear_right", "rearright", "back_right", "backright", "rr_wheel", "wheelrr"],
 }
 
 var glb_path: String = ""
@@ -85,10 +85,13 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 	var rl_comp: float = telemetry.wheel_states[2].compression if telemetry.wheel_states.size() >= 4 else 0.0
 	var rr_comp: float = telemetry.wheel_states[3].compression if telemetry.wheel_states.size() >= 4 else 0.0
 
-	# Drive chassis roll & pitch from actual suspension compression differentials
+	# Drive chassis roll, pitch & vertical heave bounce from actual suspension compression differentials
+	var avg_comp: float = (fl_comp + fr_comp + rl_comp + rr_comp) * 0.25
+	var heave_m: float = clampf((avg_comp - 0.55) * travel_m * 0.35, -0.08, 0.08)
 	var roll_rad: float = clampf(((fl_comp + rl_comp) - (fr_comp + rr_comp)) * 0.055, -0.09, 0.09)
 	var pitch_rad: float = clampf(((rl_comp + rr_comp) - (fl_comp + fr_comp)) * 0.045, -0.07, 0.07)
 	var blend: float = clampf(delta * 14.0, 0.0, 1.0)
+	_body_pivot.position.y = lerpf(_body_pivot.position.y, heave_m, blend)
 	_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, roll_rad, blend)
 	_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, pitch_rad, blend)
 

@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `14 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.3.3`)** | Rollback baseline: `8c607be`
+**Overall Summary:** `15 / 96` subphases `COMPLETED` (**Stage 2 COMPLETE**) | Active: **None (awaiting approval for `3.1.1`)** | Rollback baseline: `5c1a35f`
 
 ---
 
@@ -44,7 +44,7 @@
 | :--- | :--- | :--- | :--- |
 | `2.3.1` | Improve steering, suspension, damping, stability; validate across speeds/surfaces | `COMPLETED` | Audited `suspension_wheel.gd` (digressive dual-slope dampers, bump-stop, touchdown seeding intact). Tuned `input_profile.gd` high-speed steering damping (`speed_sensitivity: 0.22->0.34`, `ref: 60->65 m/s`) for 200+ km/h stability. **`196/196 PASS`**. |
 | `2.3.2` | Improve tire grip, braking, traction, weight transfer, surface physics; verify predictable handling | `COMPLETED` | Scaled braking authority in `vehicle_config.gd` (`max_brake_torque_nm: 3400->4200 Nm`, `handbrake: 4200->4800 Nm`) for 200+ km/h entries with ABS modulation. **`196/196 PASS`**. |
-| `2.3.3` | Synchronize wheels, steering, suspension, body roll, and animations with actual physics | `NOT STARTED` | Next subphase |
+| `2.3.3` | Synchronize wheels, steering, suspension, body roll, and animations with actual physics | `COMPLETED` | Expanded `GlbVehicleAdapter` wheel discovery for Kenney/Quaternius naming (`frontleft`/`frontright`/`back_left`/`backleft`/`back_right`/`backright`) and added physics-driven chassis heave bounce alongside roll & pitch. **`196/196 PASS`**. |
 
 ## STAGE 3: Professional 3D Assets
 

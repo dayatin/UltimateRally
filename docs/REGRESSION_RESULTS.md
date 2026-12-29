@@ -18,3 +18,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `2fe2eba` | `2.2.3` | `196 passed, 0 failed` | Staggered AI grid/pack (`[0.86,0.92,0.97]`, `±2.45m`) | Phase 2.2 COMPLETE | None | `PASS` |
 | 2026-12-29 | `76d9276` | `2.3.1` | `196 passed, 0 failed` | High-speed steer damping (`0.34 @ 65 m/s`) | Suspension/damping audited & verified | None | `PASS` |
 | 2026-12-29 | `8c607be` | `2.3.2` | `196 passed, 0 failed` | Brakes `4200 Nm` / HB `4800 Nm` | Surface/grip/weight transfer verified | None | `PASS` |
+| 2026-12-29 | `5c1a35f` | `2.3.3` | `196 passed, 0 failed` | `GlbVehicleAdapter` wheel names + heave bounce | Stage 2 COMPLETE | None | `PASS` |
