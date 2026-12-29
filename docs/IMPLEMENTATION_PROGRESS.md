@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `8 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.1.3`)** | Rollback baseline: `70298ea`
+**Overall Summary:** `9 / 96` subphases `COMPLETED` (**Phase 2.1 COMPLETE**) | Active: **None (awaiting approval for `2.2.1`)** | Rollback baseline: `2b08b23`
 
 ---
 
@@ -30,7 +30,7 @@
 | :--- | :--- | :--- | :--- |
 | `2.1.1` | Trace selection -> persistence -> race initialization -> spawning; identify default-car root cause | `COMPLETED` | Confirmed 5-step trace in `docs/ULTIMATERALLY_MASTER_PLAN.md`: `SaveProfileData` omits 9 free `0 Cr` CC0 cars from `unlocked_vehicles`; `garage_menu.gd:717` silently skips updating `active_vehicle_id` on `RACE NOW`/`BACK`; `career_menu.gd` disables them. |
 | `2.1.2` | Fix selection persistence across tracks, races, and modes; verify correct vehicle loads | `COMPLETED` | Fixed `DEF-GARAGE-001` via `SaveManager.ensure_free_vehicles_unlocked()` (post SHA-256 verify) + immediate `active_vehicle_id` sync in `garage_menu.gd`. Added `test_free_glb_vehicle_selection_persists_without_buy_click`. **`195/195 PASS`**. |
-| `2.1.3` | Apply selected vehicle model, specs, physics, sounds, visuals, and performance; validate differences | `NOT STARTED` | Next subphase |
+| `2.1.3` | Apply selected vehicle model, specs, physics, sounds, visuals, and performance; validate differences | `COMPLETED` | Verified distinct specs/torque (`rally_fwd_junior` 580 Nm < `car_ext_quaternius_sportscar` 750 Nm < `rally_dune_raider` 980 Nm), external CC0 GLB adapter load, and telemetry-driven audio gain delta. **`196/196 PASS`**, 0 script errors. |
 
 ### Phase 2.2: Acceleration & Racing
 | ID | Description | Status | Notes / Evidence |

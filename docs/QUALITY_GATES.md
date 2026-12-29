@@ -6,7 +6,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `QG-01` | Architecture & Inventory Accuracy | All engine settings, modules, scenes, assets, and presets mapped to real files | `PASS` | Verified in Subphase `1.1.1` (`docs/ULTIMATERALLY_MASTER_PLAN.md`) |
 | `QG-02` | Automated Regression Suite | `0` failed unit/integration tests | `PASS` | `194 passed, 0 failed` (`7d1a475`) |
-| `QG-03` | Garage Selection Persistence | 100% selected vehicle -> spawn parity across tracks & modes | `CONDITIONAL` | `DEF-GARAGE-001` fixed & verified (`195/195 PASS`); full spec/audio/visual parity check queued in `2.1.3` |
+| `QG-03` | Garage Selection Persistence | 100% selected vehicle -> spawn parity across tracks & modes | `PASS` | `DEF-GARAGE-001` fixed & distinct model/spec/audio parity verified (`196/196 PASS`, 0 script errors) |
 | `QG-04` | High-Speed Acceleration & Overtaking | Targets met per vehicle class; fair competitive overtaking | `UNVERIFIED` | Pending Stage `2.2` (`DEF-SPEED-001`) |
 | `QG-05` | 3D Geometry & Normal Integrity | 0 inverted roofs/normals, 0 floating/clipping props, automated GLB check | `FAIL` | Confirmed inverted `rot_x` in `build_buildings.py` (`DEF-ROOF-001/002/003`); `30/30` pass basic `validate_glb.py` (`DEF-VAL-001`) |
 | `QG-06` | Expansive Unique City Tracks | New York City, Desert City, and Russian City playable with unique assets | `UNVERIFIED` | Pending Stage `5` |

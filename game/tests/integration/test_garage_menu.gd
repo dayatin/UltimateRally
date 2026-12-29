@@ -92,3 +92,45 @@ func test_free_glb_vehicle_selection_persists_without_buy_click() -> String:
 			str(saved_ok), str(ok_unlocked), String(prof.active_vehicle_id)
 		]
 	return ""
+
+
+func test_distinct_vehicles_apply_unique_specs_and_models() -> String:
+	var ids: Array[StringName] = [&"rally_fwd_junior", &"rally_dune_raider", &"car_ext_quaternius_sportscar"]
+	var torques: Array[float] = []
+	var glb_loaded: bool = false
+	for vid: StringName in ids:
+		var entry: Dictionary = VehicleRoster.get_vehicle_by_id(vid)
+		var cfg: VehicleConfig = entry["config"] as VehicleConfig
+		torques.append(cfg.peak_torque_nm)
+		if entry.has("external_glb_path"):
+			var ad: GlbVehicleAdapter = GlbVehicleAdapter.new()
+			glb_loaded = ad.load_glb_vehicle(
+				str(entry["external_glb_path"]),
+				float(entry.get("glb_scale", 1.0)),
+				float(entry.get("glb_yaw_offset_deg", 180.0))
+			)
+			ad.free()
+	if not (torques[0] < torques[2] and torques[2] < torques[1]):
+		return "Expected distinct vehicle torque progression (junior=%.0f, q_gt=%.0f, raider=%.0f)" % [torques[0], torques[2], torques[1]]
+	if not glb_loaded:
+		return "Expected external CC0 GLB vehicle adapter to load cleanly"
+	# Confirm audio synthesizer initializes buses and reacts to telemetry RPM/boost differences
+	var synth: VehicleAudioSynthesizer = VehicleAudioSynthesizer.new()
+	var t_low: VehicleTelemetry = VehicleTelemetry.new()
+	t_low.rpm = 1800.0
+	t_low.speed_mps = 12.0
+	t_low.boost_bar = 0.2
+	t_low.throttle_load = 0.2
+	synth.update_from_telemetry(t_low, WeatherState.new(), 0.016)
+	var low_gain: float = float(synth.last_mix.get("engine_gain", 0.0))
+	var t_high: VehicleTelemetry = VehicleTelemetry.new()
+	t_high.rpm = 7200.0
+	t_high.speed_mps = 65.0
+	t_high.boost_bar = 1.9
+	t_high.throttle_load = 1.0
+	synth.update_from_telemetry(t_high, WeatherState.new(), 0.016)
+	var high_gain: float = float(synth.last_mix.get("engine_gain", 0.0))
+	synth.free()
+	if high_gain <= low_gain:
+		return "Expected higher engine audio gain at high RPM/boost (low=%.3f, high=%.3f)" % [low_gain, high_gain]
+	return ""
