@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `62 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.2.3` — 120 FPS Mode & `iQOO 10R` Profile)** | Rollback baseline: `29c874d`
+**Overall Summary:** `63 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS — Phase 8.2 COMPLETE**) | Active: **None (awaiting approval for `8.3.1` — Mobile Texture Clarity & Memory)** | Rollback baseline: `461755b`
 
 ---
 
@@ -168,7 +168,7 @@
 | :--- | :--- | :--- | :--- |
 | `8.2.1` | Optimize 60 FPS mode; target <= 16.67 ms/frame | `COMPLETED` | Added `get_frame_budget_ms_for_fps()` & `get_supported_refresh_modes()` in `AdaptiveResolutionController` (always enables `60 FPS`, gates `90`/`120 Hz` on actual display refresh) and wired into `rally_stage.gd`. **`202/202 PASS`**; live `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`). |
 | `8.2.2` | Implement supported 90 FPS mode; target <= 11.11 ms/frame | `COMPLETED` | Added `test_refresh_rate_modes_and_frame_budgets()` verifying unsupported modes disabled (`60Hz->[60]`, `90Hz->[60,90]`, `120Hz->[60,90,120]`), exact `16.67 / 11.11 / 8.33 ms` budgets, and `90 FPS` adaptive resolution stability. **`203/203 PASS`**; live hardware `UNVERIFIED` (`ADB_NOT_FOUND`). |
-| `8.2.3` | Implement supported 120 FPS mode; target <= 8.33 ms/frame | `NOT STARTED` | |
+| `8.2.3` | Implement supported 120 FPS mode; target <= 8.33 ms/frame | `COMPLETED` | Wired display-refresh `max_supported_fps` (`120 Hz -> 8.33 ms`) into `AdaptiveResolutionController.target_fps` on non-`LOW` tiers in `rally_stage.gd`. Added `120 FPS` pacing assertions (`7.8 ms` holds / `10.5 ms` scales down). **`203/203 PASS`**; live `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`). |
 
 ### Phase 8.3: Android Graphics
 | ID | Description | Status | Notes / Evidence |

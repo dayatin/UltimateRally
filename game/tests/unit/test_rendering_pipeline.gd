@@ -359,4 +359,19 @@ func test_refresh_rate_modes_and_frame_budgets() -> String:
 		arc.record_frame(0.0155)
 	if arc.current_scale >= 0.85:
 		return "90 FPS controller failed to scale down under sustained 15.5ms frames"
+
+	# Verify 120 FPS adaptive pacing holds full scale under 7.8 ms and scales down under sustained 10.5 ms frames
+	var arc120: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var p120: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	p120.target_fps = 120
+	p120.resolution_scale = 0.78
+	arc120.configure_from_profile(p120)
+	for _k: int in range(30):
+		arc120.record_frame(0.0078)
+	if absf(arc120.current_scale - 0.78) > 0.001:
+		return "120 FPS controller scaled down despite 7.8ms frames within 8.33ms budget"
+	for _m: int in range(30):
+		arc120.record_frame(0.0105)
+	if arc120.current_scale >= 0.78:
+		return "120 FPS controller failed to scale down under sustained 10.5ms frames"
 	return ""

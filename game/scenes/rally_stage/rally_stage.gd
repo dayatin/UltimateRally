@@ -168,6 +168,10 @@ func _ready() -> void:
 
 	adaptive_res = AdaptiveResolutionController.new()
 	adaptive_res.configure_from_profile(quality_mgr.active_profile)
+	if quality_mgr.active_profile.tier != RallyEnums.QualityTier.LOW:
+		var max_supported_fps: int = supported_modes[supported_modes.size() - 1]
+		adaptive_res.target_fps = float(max_supported_fps)
+		adaptive_res.smoothed_frame_ms = adaptive_res.get_target_frame_ms()
 
 	damage_ctrl = VehicleDamageController.new()
 	vfx_ctrl = SurfaceVfxController.new()
