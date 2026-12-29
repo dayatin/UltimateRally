@@ -171,6 +171,7 @@ static func spawn_landmarks_for_stage(
 	if spline == null:
 		return root
 
+	var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(world_seed)
 	var plan: Array[Dictionary] = build_stage_landmark_plan(biome, world_seed, stage_length_m)
 	for entry: Dictionary in plan:
 		var aid: String = str(entry["id"])
@@ -188,7 +189,11 @@ static func spawn_landmarks_for_stage(
 		var flat_fwd: Vector3 = Vector3(s.forward.x, 0.0, s.forward.z)
 		flat_fwd = flat_fwd.normalized() if flat_fwd.length_squared() > 0.001 else Vector3.FORWARD
 		var flat_right: Vector3 = flat_fwd.cross(Vector3.UP).normalized()
-		inst.position = s.position + flat_right * lat_m + Vector3(0.0, y_off, 0.0)
+		var target_pos: Vector3 = s.position + flat_right * lat_m
+		# Seat off-roadside buildings & structures on actual blended terrain height (slight -0.25m foundation embed)
+		if absf(lat_m) > 8.0 and not aid.begins_with("util_catenary"):
+			target_pos.y = builder.sample_blended_terrain_height(target_pos, lat_m, s.road_half_width, spline, d_m) - 0.25
+		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
 		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
 		_apply_visibility_range(inst, vis_range_end)
 		root.add_child(inst)
