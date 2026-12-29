@@ -1,0 +1,82 @@
+# Ultimate Rally: Infinite Horizons — AAA Master Engineering Plan
+
+**Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
+**Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
+**Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
+**Active Subphase:** `1.1.1` (**COMPLETED**) -> Next: `1.1.2` (awaiting user approval)
+
+---
+
+## Core Objectives
+
+1. Fix inverted house roofs (`bldg_nordic_cabin_01.glb` observed in runtime screenshot) and all geometry/normal/UV/rendering defects.
+2. Improve micro-level realism of props, buildings, terrain, roads, vehicles, materials, lighting, animations, and physics using Blender (`ultimaterally-blender` Podman container).
+3. Add expansive, visually unique **New York City**, **Desert City**, and **Russian City** tracks with wide avenues, distinctive massive architecture, and detailed urban props.
+4. Fix sluggish full-throttle acceleration, low top speeds, overtaking balance, and verify garage selection -> spawn consistency across all vehicles, tracks, and modes.
+5. Eliminate Android stuttering, poor frame pacing, and dull graphics on 60/90/120Hz devices (including target iQOO 10R 120Hz profile).
+6. Maintain regression-free cross-platform support (Windows, Linux, macOS, Android, iOS) with maximum visual quality per unit of CPU/GPU/RAM/power.
+
+---
+
+## Subphase 1.1.1 — Verified Architecture & Dependency Inventory
+
+### Engine & Runtime Configuration (`game/project.godot`)
+- **Engine Version:** Godot `4.7.2.stable.official.ed1daf0bf`
+- **Features:** `4.7`, `GL Compatibility`
+- **Main Scene:** `res://scenes/boot/boot.tscn`
+- **Autoload Singletons:**
+  - `WorldOrigin` -> `res://src/core/world_origin_controller.gd`
+  - `RallyInput` -> `res://src/input/input_manager.gd`
+- **Display & Stretch:** `1280x720`, `stretch/mode="canvas_items"`, `stretch/aspect="expand"`, `handheld/orientation=0` (landscape)
+- **Physics:** `physics_ticks_per_second=120` (runtime overridden to `60` on mobile in `rally_stage.gd`), `max_physics_steps_per_frame=6`, `physics_interpolation=true`
+- **Rendering:** `renderer/rendering_method="gl_compatibility"`, `renderer/rendering_method.mobile="gl_compatibility"`, `import_etc2_astc=true`, `import_s3tc_bptc=true`
+- **GDScript Strict Typing:** `untyped_declaration=2` (error), `inferred_declaration=1`, `unsafe_property_access=1`, `unsafe_method_access=1`
+
+### Module Inventory (`game/src/` — 72 GDScript modules)
+| Domain Folder | File Count | Primary Responsibility |
+| :--- | ---: | :--- |
+| `ai` | 5 | Spline-following AI, overtaking, hazard avoidance, recovery, race coordinator |
+| `audio` | 3 | Physics-driven layered engine/surface/spatial audio & co-driver queue |
+| `cameras` | 1 | Chase, wide, hood, bumper, cockpit, drone camera controller |
+| `contracts` | 7 | Shared enums, `InputState`, `VehicleTelemetry`, `DamageState`, interfaces |
+| `core` | 2 | Floating-origin controller & core runtime utilities |
+| `gameplay` | 7 | Career manager, modes, lap/checkpoint controller, save/load, ghost recorder |
+| `input` | 3 | Unified cross-platform input abstraction (keyboard/gamepad/touch/tilt) |
+| `net` | 6 | Protocol, session manager, interpolation, anti-cheat, leaderboard store |
+| `physics` | 6 | `RallyVehicleBody`, `DrivetrainModel`, `TyreModel`, `SuspensionWheel`, surface table |
+| `rendering` | 8 | PBR material factory, day/night/weather, LOD chain, quality & adaptive resolution |
+| `ui` | 5 | `RallyHUD`, `RallyMinimap`, `TachometerDial`, `PauseSettingsOverlay`, `TouchControlsOverlay` |
+| `vehicles` | 6 | `VehicleRoster` (23 cars), `GlbVehicleAdapter`, `RallyVehicleRig`, tuning, damage |
+| `vfx` | 2 | Particle/surface VFX & skid-mark ring buffer pool |
+| `world` | 11 | `RoadSplineGenerator`, `TerrainChunkBuilder`, `WorldStreamer`, `PropScatterGenerator`, `TrackLandmarkLibrary` |
+| **Total** | **72** | Strictly typed GDScript modules |
+
+### Scene Inventory (`game/scenes/` — 6 scenes)
+- `boot/boot.tscn` (`boot.gd`)
+- `main_menu/main_menu.tscn` (`main_menu.gd`)
+- `career/career_menu.tscn` (`career_menu.gd`)
+- `garage/garage_menu.tscn` (`garage_menu.gd`)
+- `proving_ground/proving_ground.tscn` (`proving_ground.gd`)
+- `rally_stage/rally_stage.tscn` (`rally_stage.gd`)
+
+### Asset, Shader, Tooling & Test Inventory
+- **Shaders:** 1 shader file under `game/shaders/` (foliage wind sway).
+- **3D Models & Media (`game/assets/`):** 27 `.glb`, 3 `.gltf`, 3 `.hdr`, 52 `.png`, 9 `.jpg`.
+- **Automated Tests (`game/tests/`):** 35 `.gd` files (27 unit test files + 4 integration test files + 4 runners/benchmarks/visual capture scripts); 194 test cases currently passing on Windows headless.
+- **Blender Pipeline (`tools/blender/`):** `build_bridges.py`, `build_buildings.py`, `build_tunnels.py`, `build_utilities.py`, `decimate_boulder.py` (executed inside Podman `localhost/ultimaterally-blender:latest`, Blender `3.4.1`).
+- **Build & QA Scripts (`scripts/`):** 20 scripts covering testing, benchmarking, security audit, license/GLB validation, Windows export, profiling, and CI sync.
+- **CI/CD:** `.github/workflows/ci-release.yml` (5-platform build & artifact upload: Windows, Linux, Android, macOS, iOS).
+
+### Export Presets (`game/export_presets.cfg`)
+| Preset | Platform | Architecture | Texture Format | Output Path |
+| :--- | :--- | :--- | :--- | :--- |
+| `preset.0` | Windows Desktop | `x86_64` | `s3tc_bptc` | `../builds/release/windows/UltimateRally.exe` |
+| `preset.1` | Linux | `x86_64` | `s3tc_bptc` | `../builds/release/linux/UltimateRally.x86_64` |
+| `preset.2` | macOS | `universal` | `s3tc_bptc` | `../builds/release/macos/UltimateRally_macOS.zip` |
+| `preset.3` | Android | `armeabi-v7a`, `arm64-v8a` | `etc2_astc` | `../builds/release/android/UltimateRally.apk` |
+| `preset.4` | iOS | ARM64 | `etc2_astc` | `../builds/release/ios/UltimateRally.ipa` |
+
+### Early Defects Flagged for Upcoming Audit Subphases (Not Modified in 1.1.1)
+- **DEF-ROOF-001 (High, target `1.1.3` / `3.1.1`):** Inverted V-shaped roof observed on `bldg_nordic_cabin_01.glb` in user runtime screenshot (`media_1798480664271_82d20349.jpg`).
+- **DEF-SPEED-001 (High, target `2.2.1`):** User reports sluggish full-throttle acceleration / low speed (`68 km/h` at `01:26.6`, POS 4/4 in screenshot).
+- **DEF-GARAGE-001 (High, target `2.1.1`):** User reports garage selection always spawning default car — requires full end-to-end trace.

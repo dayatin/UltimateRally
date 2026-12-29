@@ -1,0 +1,231 @@
+# Ultimate Rally — Implementation Progress Tracker
+
+**Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
+**Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
+
+**Overall Summary:** `1 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `1.1.2`)** | Rollback baseline: `7d1a475`
+
+---
+
+## STAGE 1: Audit, Architecture & Baselines
+
+### Phase 1.1: Project Audit
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `1.1.1` | Inventory engine, frameworks, modules, dependencies, rendering, physics, platforms; validate architecture mapping | `COMPLETED` | 72 `src/*.gd`, 6 scenes, 1 shader, 35 test files, 27 `.glb`, 3 `.gltf`, 3 `.hdr`, 5 export presets verified against repo (`7d1a475`). See `docs/ULTIMATERALLY_MASTER_PLAN.md`. |
+| `1.1.2` | Audit garage, vehicles, tracks, AI, controls, modes, physics, graphics; classify working/partial/broken/untested | `NOT STARTED` | Next subphase |
+| `1.1.3` | Audit meshes, transforms, normals, UVs, textures, shaders, lighting, animations; document reproducible defects | `NOT STARTED` | Queued: inspect `DEF-ROOF-001` (`bldg_nordic_cabin_01.glb`) |
+
+### Phase 1.2: Performance Baseline
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `1.2.1` | Profile desktop FPS, frame times, CPU/GPU, memory, loading; record reproducible baseline | `NOT STARTED` | Prior headless bench exists in `docs/PERFORMANCE_BASELINE.md` |
+| `1.2.2` | Profile Android FPS, frame pacing, CPU/GPU, memory, thermals, including iQOO 10R where accessible | `NOT STARTED` | Requires attached Android device for live metrics |
+| `1.2.3` | Identify/rank shader, draw-call, physics, loading, allocation, sync, and rendering bottlenecks using evidence | `NOT STARTED` | |
+
+## STAGE 2: Vehicle Functionality & Physics
+
+### Phase 2.1: Garage Selection
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `2.1.1` | Trace selection -> persistence -> race initialization -> spawning; identify default-car root cause | `NOT STARTED` | |
+| `2.1.2` | Fix selection persistence across tracks, races, and modes; verify correct vehicle loads | `NOT STARTED` | |
+| `2.1.3` | Apply selected vehicle model, specs, physics, sounds, visuals, and performance; validate differences | `NOT STARTED` | |
+
+### Phase 2.2: Acceleration & Racing
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `2.2.1` | Diagnose throttle, torque, gears, drivetrain, drag, speed limits, and acceleration bottlenecks | `NOT STARTED` | Queued: `DEF-SPEED-001` |
+| `2.2.2` | Correct throttle response, acceleration, and top speed; verify vehicle-specific performance targets | `NOT STARTED` | |
+| `2.2.3` | Improve overtaking, AI speeds, passing opportunities, and collision behavior; verify competitive racing | `NOT STARTED` | |
+
+### Phase 2.3: Handling & Motion
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `2.3.1` | Improve steering, suspension, damping, stability; validate across speeds/surfaces | `NOT STARTED` | |
+| `2.3.2` | Improve tire grip, braking, traction, weight transfer, surface physics; verify predictable handling | `NOT STARTED` | |
+| `2.3.3` | Synchronize wheels, steering, suspension, body roll, and animations with actual physics | `NOT STARTED` | |
+
+## STAGE 3: Professional 3D Assets
+
+### Phase 3.1: Geometry
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `3.1.1` | Fix inverted roofs, normals, winding, transforms, orientation, clipping; verify all camera angles | `NOT STARTED` | Target for `DEF-ROOF-001` |
+| `3.1.2` | Fix malformed meshes, scaling, floating/intersecting props, and geometry defects | `NOT STARTED` | |
+| `3.1.3` | Implement automated mesh/import/transform/normal validation; reject invalid assets | `NOT STARTED` | |
+
+### Phase 3.2: Blender Asset Pipeline
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `3.2.1` | Establish Blender/equivalent modeling, UV, export/import, and validation pipeline | `NOT STARTED` | |
+| `3.2.2` | Improve detailed buildings, rooftops, windows, doors, balconies, facades, architecture | `NOT STARTED` | |
+| `3.2.3` | Improve streetlights, signs, barriers, fences, vegetation, rocks, roadside props, and micro-details | `NOT STARTED` | |
+
+### Phase 3.3: Materials & Textures
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `3.3.1` | Implement consistent PBR materials and realistic lighting response | `NOT STARTED` | |
+| `3.3.2` | Improve albedo, normals, roughness, metallic, AO, resolution, and texture clarity | `NOT STARTED` | |
+| `3.3.3` | Optimize compression, mipmaps, atlases, material reuse; measure memory/rendering savings | `NOT STARTED` | |
+
+## STAGE 4: Terrain, Roads & Environments
+
+### Phase 4.1: Terrain
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `4.1.1` | Improve terrain geometry, elevations, slopes, transitions, seams, collisions | `NOT STARTED` | |
+| `4.1.2` | Enhance rocks, grass, trees, vegetation, soil, landscape variation, natural detailing | `NOT STARTED` | |
+| `4.1.3` | Optimize terrain LOD, culling, material blending, visual transitions, rendering cost | `NOT STARTED` | |
+
+### Phase 4.2: Roads
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `4.2.1` | Improve road widths, curves, banking, intersections, elevation, high-speed drivability | `NOT STARTED` | |
+| `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `NOT STARTED` | |
+| `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `NOT STARTED` | |
+
+### Phase 4.3: Environmental Realism
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `4.3.1` | Improve sunlight, shadows, ambient illumination, lighting consistency | `NOT STARTED` | |
+| `4.3.2` | Enhance sky, clouds, fog, weather, atmosphere, environmental depth | `NOT STARTED` | |
+| `4.3.3` | Implement performant vegetation motion, particles, environmental animations | `NOT STARTED` | |
+
+## STAGE 5: Expansive New Tracks
+
+### Phase 5.1: New York City
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `5.1.1` | Build large drivable urban layout, wide roads, intersections, high-speed/overtaking sections | `NOT STARTED` | |
+| `5.1.2` | Model unique skyscrapers, massive buildings, storefronts, bridges, recognizable architecture | `NOT STARTED` | |
+| `5.1.3` | Detail sidewalks, traffic infrastructure, street furniture, lighting, urban props | `NOT STARTED` | |
+
+### Phase 5.2: Desert City
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `5.2.1` | Build expansive high-speed roads, curves, elevation changes, racing layout | `NOT STARTED` | |
+| `5.2.2` | Create distinctive large-scale desert-city architecture and unique buildings | `NOT STARTED` | |
+| `5.2.3` | Add dunes, sand, rocks, vegetation, roadside structures, atmospheric effects | `NOT STARTED` | |
+
+### Phase 5.3: Russian City
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `5.3.1` | Build wide avenues, intersections, high-speed sections, AI-compatible racing routes | `NOT STARTED` | |
+| `5.3.2` | Create distinctive large-scale Russian-inspired architecture and urban structures | `NOT STARTED` | |
+| `5.3.3` | Detail signage, street furniture, lighting, vegetation, seasonal environments | `NOT STARTED` | |
+
+### Phase 5.4: Integration
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `5.4.1` | Integrate all tracks into selection UI; verify launching and loading | `NOT STARTED` | |
+| `5.4.2` | Integrate AI navigation, checkpoints, spawning, overtaking, race completion | `NOT STARTED` | |
+| `5.4.3` | Optimize large-world asset streaming/loading/unloading; prevent memory spikes and stuttering | `NOT STARTED` | |
+
+## STAGE 6: Vehicle Visual Quality
+
+### Phase 6.1: Vehicle Modeling
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `6.1.1` | Improve body panels, wheels, lights, mirrors, windows, proportions, exterior micro-details | `NOT STARTED` | |
+| `6.1.2` | Improve paint, glass, rubber, metals, reflections, realistic vehicle materials | `NOT STARTED` | |
+| `6.1.3` | Implement optimized vehicle LODs with smooth transitions | `NOT STARTED` | |
+
+### Phase 6.2: Vehicle Animation
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `6.2.1` | Synchronize suspension compression/extension with physics | `NOT STARTED` | |
+| `6.2.2` | Correct wheel rotation, steering angles, tire-ground interaction | `NOT STARTED` | |
+| `6.2.3` | Improve smoke, dust, skid marks, particles, surface-specific vehicle effects | `NOT STARTED` | |
+
+## STAGE 7: Advanced Rendering & Graphics
+
+### Phase 7.1: Rendering
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `7.1.1` | Improve direct/ambient lighting, illumination, reflections | `NOT STARTED` | |
+| `7.1.2` | Optimize shadow resolution, filtering, distance, stability | `NOT STARTED` | |
+| `7.1.3` | Improve anti-aliasing, image clarity, resolution scaling/reconstruction | `NOT STARTED` | |
+
+### Phase 7.2: Effects & Presets
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `7.2.1` | Improve fog, haze, dust, atmospheric depth | `NOT STARTED` | |
+| `7.2.2` | Enhance vehicle reflections, motion effects, particles, speed perception | `NOT STARTED` | |
+| `7.2.3` | Implement persistent Low/Medium/High/Ultra platform-specific graphics presets | `NOT STARTED` | |
+
+## STAGE 8: Android Optimization
+
+### Phase 8.1: Stuttering
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `8.1.1` | Profile CPU/GPU frame spikes, shaders, allocations, loading, synchronization | `NOT STARTED` | |
+| `8.1.2` | Fix frame pacing, scheduling, rendering/physics synchronization | `NOT STARTED` | |
+| `8.1.3` | Reduce runtime allocations, garbage collection, asset-loading stalls | `NOT STARTED` | |
+
+### Phase 8.2: High Refresh Rates
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `8.2.1` | Optimize 60 FPS mode; target <= 16.67 ms/frame | `NOT STARTED` | |
+| `8.2.2` | Implement supported 90 FPS mode; target <= 11.11 ms/frame | `NOT STARTED` | |
+| `8.2.3` | Implement supported 120 FPS mode; target <= 8.33 ms/frame | `NOT STARTED` | |
+
+### Phase 8.3: Android Graphics
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `8.3.1` | Improve texture sharpness, compression, visual clarity within memory budgets | `NOT STARTED` | |
+| `8.3.2` | Improve mobile lighting, shadows, reflections, visual fidelity | `NOT STARTED` | |
+| `8.3.3` | Implement adaptive resolution/graphics scaling without disruptive quality fluctuations | `NOT STARTED` | |
+
+## STAGE 9: CPU/GPU/RAM Efficiency
+
+### Phase 9.1: CPU
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `9.1.1` | Optimize main-thread processing and per-frame workload | `NOT STARTED` | |
+| `9.1.2` | Optimize collision detection, physics frequency, simulation efficiency | `NOT STARTED` | |
+| `9.1.3` | Optimize AI navigation, decisions, update scheduling | `NOT STARTED` | |
+
+### Phase 9.2: GPU
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `9.2.1` | Reduce draw calls through batching, instancing, material consolidation | `NOT STARTED` | |
+| `9.2.2` | Optimize shaders and GPU execution costs | `NOT STARTED` | |
+| `9.2.3` | Implement frustum/occlusion culling and efficient LOD | `NOT STARTED` | |
+
+### Phase 9.3: RAM
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `9.3.1` | Profile allocations, retained assets, memory growth, resource lifetimes | `NOT STARTED` | |
+| `9.3.2` | Optimize mesh, texture, audio, and asset memory consumption | `NOT STARTED` | |
+| `9.3.3` | Eliminate memory leaks and unnecessary retention; validate repeated races/transitions | `NOT STARTED` | |
+
+### Phase 9.4: Performance per Resource
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `9.4.1` | Benchmark FPS, frame time, CPU/GPU, RAM, thermals, power using repeatable workloads | `NOT STARTED` | |
+| `9.4.2` | Measure visual-quality gains against CPU/GPU/memory costs; optimize quality-to-resource ratio | `NOT STARTED` | |
+| `9.4.3` | Implement adaptive resource management for sustained device-specific performance | `NOT STARTED` | |
+
+## STAGE 10: QA, Regression & Release
+
+### Phase 10.1: Functional QA
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `10.1.1` | Verify all garage selections, vehicle persistence, race spawning | `NOT STARTED` | |
+| `10.1.2` | Verify every track, collisions, navigation, geometry, gameplay | `NOT STARTED` | |
+| `10.1.3` | Verify acceleration, braking, handling, overtaking, AI, race completion | `NOT STARTED` | |
+
+### Phase 10.2: Visual QA
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `10.2.1` | Compare environments against approved references; eliminate critical defects | `NOT STARTED` | |
+| `10.2.2` | Validate vehicle models, materials, animation, consistency | `NOT STARTED` | |
+| `10.2.3` | Compare Android/desktop graphics using equivalent scenes and appropriate presets | `NOT STARTED` | |
+
+### Phase 10.3: Final Validation
+| ID | Description | Status | Notes / Evidence |
+| :--- | :--- | :--- | :--- |
+| `10.3.1` | Perform sustained gameplay, repeated transitions, crash/memory-leak testing | `NOT STARTED` | |
+| `10.3.2` | Validate low/mid/high-end Android and supported desktop configurations | `NOT STARTED` | |
+| `10.3.3` | Complete release checklist, test evidence, performance results, and defect review | `NOT STARTED` | |

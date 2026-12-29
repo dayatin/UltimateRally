@@ -1,0 +1,16 @@
+# Ultimate Rally — Quality Gates
+
+**Statuses:** `PASS` | `CONDITIONAL` | `FAIL` | `UNVERIFIED`
+
+| Gate | Requirement | Measurable Threshold | Current Status | Evidence / Blocker |
+| :--- | :--- | :--- | :--- | :--- |
+| `QG-01` | Architecture & Inventory Accuracy | All engine settings, modules, scenes, assets, and presets mapped to real files | `PASS` | Verified in Subphase `1.1.1` (`docs/ULTIMATERALLY_MASTER_PLAN.md`) |
+| `QG-02` | Automated Regression Suite | `0` failed unit/integration tests | `PASS` | `194 passed, 0 failed` (`7d1a475`) |
+| `QG-03` | Garage Selection Persistence | 100% selected vehicle -> spawn parity across tracks & modes | `UNVERIFIED` | Pending Stage `2.1` (`DEF-GARAGE-001`) |
+| `QG-04` | High-Speed Acceleration & Overtaking | Targets met per vehicle class; fair competitive overtaking | `UNVERIFIED` | Pending Stage `2.2` (`DEF-SPEED-001`) |
+| `QG-05` | 3D Geometry & Normal Integrity | 0 inverted roofs/normals, 0 floating/clipping props, automated GLB check | `FAIL` | `DEF-ROOF-001`: inverted roof visible on `bldg_nordic_cabin_01.glb` |
+| `QG-06` | Expansive Unique City Tracks | New York City, Desert City, and Russian City playable with unique assets | `UNVERIFIED` | Pending Stage `5` |
+| `QG-07` | Desktop Frame Budget | >= 60 FPS, P95 frame time <= 16.67 ms, chunk gen P95 <= 25 ms | `CONDITIONAL` | Headless chunk gen P95 `17.08 ms` PASS; GPU live FPS pending `1.2.1` |
+| `QG-08` | Android High Refresh Pacing | >= 95% frames within budget (16.67 / 11.11 / 8.33 ms for 60/90/120Hz) | `UNVERIFIED` | Pending live iQOO 10R / Android device profiling (`1.2.2`, Stage `8`) |
+| `QG-09` | Memory Stability | No sustained memory leaks across repeated transitions & 25 km soak | `PASS` | `soak_25km_mem_delta_mb = 0.43 MB`, peak static `132.17 MB` |
+| `QG-10` | Cross-Platform Builds | Reproducible exports for Windows, Linux, macOS, Android, iOS | `CONDITIONAL` | Windows `BOOT_OK` verified locally; Linux/Android/macOS/iOS via CI |
