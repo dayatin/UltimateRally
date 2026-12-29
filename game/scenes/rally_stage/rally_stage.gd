@@ -545,6 +545,7 @@ func _physics_process(delta: float) -> void:
 		_hud_update_accum = 0.0
 		if landmark_root != null:
 			TrackLandmarkLibrary.update_spatial_streaming(landmark_root, player_vehicle.global_position, 640.0)
+			TrackLandmarkLibrary.update_urban_animations(landmark_root, Time.get_ticks_msec() * 0.001)
 		var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
 		_last_rank = 1
 		for idx: int in range(standings.size()):

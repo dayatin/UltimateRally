@@ -17,5 +17,5 @@
 - **Russian City Mid-Avenue:** [russian_city_winter_gp_mid.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp_mid.png) — Twin-trunk frosted silver birches, golden-spired Sister Towers (0 Moiré noise), neoclassical colonnades, crimson cathedrals, snowy curbs.
 
 ## Honest Visual Polish Backlog (Caught by Live Inspection)
-- `UrbanParkedTraffic` (`BoxMesh` sedan silhouettes) reads as rectangular yellow/white/blue blocks along the sidewalk edge — queued to swap for real CC0 Kenney parked car GLB meshes (`car_ext_kenney_sedan_sports.glb`) in the next polish pass.
-- Ambient moving cross-traffic & walking pedestrian limb animations remain unimplemented beyond static/instanced sidewalk crowds.
+- **Fixed in Cycle 4:** Replaced boxy `UrbanParkedTraffic` rectangles with real CC0 Kenney parked sedan/SUV GLB models (`prop_parked_sedan_01`, `prop_parked_suv_01`) and verified clean mid-avenue views in all 3 cities.
+- Ambient moving cross-traffic & walking pedestrian limb animations remain unimplemented beyond static/instanced sidewalk crowds and animated green/amber/red traffic signals.

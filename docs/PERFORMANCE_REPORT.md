@@ -18,11 +18,11 @@
 ## Per-City Live GPU Profile (`scripts/profile_gpu.gd --preset=high`, Intel Arc 130T, `1280×720`)
 | City Event | `draw_calls` | `primitives` (budget `<= 1.0M`) | `objects_in_frame` | `vram_mb` | `texture_mem_mb` | `static_mem_mb` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `new_york_city_gp` | `2,382` | **`557,756`** (`PASS`) | `2,630` | `130.90 MB` | `117.25 MB` | `86.99 MB` |
-| `desert_city_mirage` | `2,176` | **`421,092`** (`PASS`) | `2,422` | `150.18 MB` | `136.83 MB` | `83.54 MB` |
-| `russian_city_winter_gp` | `2,319` | **`442,240`** (`PASS`) | `2,567` | `142.04 MB` | `128.67 MB` | `87.97 MB` |
+| `new_york_city_gp` | **`2,363`** (`-19`) | **`546,280`** (`PASS`) | `2,611` | `131.13 MB` | `117.25 MB` | `87.26 MB` |
+| `desert_city_mirage` | **`2,150`** (`-26`) | **`416,076`** (`PASS`) | `2,396` | `150.41 MB` | `136.83 MB` | `83.89 MB` |
+| `russian_city_winter_gp` | **`2,294`** (`-25`) | **`436,828`** (`PASS`) | `2,542` | `142.27 MB` | `128.67 MB` | `88.35 MB` |
 
-- **Note:** All 3 cities sit at **`421k–557k` primitives/frame** (44–58% below the 1.0M desktop cap) with spatial landmark streaming (`640 m` active window) enabled. Draw-call batching for individual GLB sub-meshes remains a further mobile optimization opportunity.
+- **Note:** All 3 cities sit at **`416k–546k` primitives/frame** (45–58% below the 1.0M desktop cap) with spatial landmark streaming (`640 m` active window) and outer-row (`|lat| >= 70 m`) shadow trimming active (`9.1.4`).
 
 ## External Hardware Status
 - **Live Android `iQOO 10R` (120 Hz FPS, thermals, power):** **`UNVERIFIED`** (`ADB_NOT_FOUND`).

@@ -52,6 +52,9 @@ const ASSET_PATHS: Dictionary = {
 	"prop_urban_traffic_light_01": "res://assets/models/urban_props/prop_urban_traffic_light_01/prop_urban_traffic_light_01.glb",
 	"prop_urban_bench_01": "res://assets/models/urban_props/prop_urban_bench_01/prop_urban_bench_01.glb",
 	"prop_urban_race_arch_01": "res://assets/models/urban_props/prop_urban_race_arch_01/prop_urban_race_arch_01.glb",
+	# Parked Urban Traffic (reusing verified CC0 Kenney vehicles)
+	"prop_parked_sedan_01": "res://assets/models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb",
+	"prop_parked_suv_01": "res://assets/models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb",
 }
 
 static var _scene_cache: Dictionary = {} # String -> PackedScene
@@ -164,6 +167,10 @@ static func build_stage_landmark_plan(
 			if b_idx < 24 and (b_idx % 3 == 1):
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": city_d + 8.0, "lat_m": 10.2, "yaw_off": PI, "y_off": -0.02})
 				plan.append({"id": "prop_urban_bench_01", "dist_m": city_d + 6.0, "lat_m": -11.2, "yaw_off": PI * 0.5, "y_off": -0.02})
+			if b_idx < 16 and (b_idx % 3 == 0):
+				var pk_id: String = "prop_parked_sedan_01" if (ch & 1) == 0 else "prop_parked_suv_01"
+				var pk_side: float = -1.0 if ((ch >> 2) & 1) == 0 else 1.0
+				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 13.8, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": -0.02})
 			city_d += 40.0 + float((ch >> 16) % 12)
 			b_idx += 1
 		return plan
@@ -210,6 +217,10 @@ static func build_stage_landmark_plan(
 			if dc_idx < 20 and (dc_idx % 3 == 1):
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": dc_d + 8.0, "lat_m": 9.8, "yaw_off": PI, "y_off": -0.02})
 				plan.append({"id": "prop_urban_bench_01", "dist_m": dc_d + 6.0, "lat_m": -10.8, "yaw_off": PI * 0.5, "y_off": -0.02})
+			if dc_idx < 14 and (dc_idx % 3 == 0):
+				var pk_dc: String = "prop_parked_suv_01" if (dh & 1) == 0 else "prop_parked_sedan_01"
+				var pk_dc_side: float = -1.0 if ((dh >> 2) & 1) == 0 else 1.0
+				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 13.6, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": -0.02})
 			dc_d += 46.0 + float((dh >> 16) % 14)
 			dc_idx += 1
 		return plan
@@ -254,6 +265,10 @@ static func build_stage_landmark_plan(
 			if ru_idx < 20 and (ru_idx % 3 == 1):
 				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": ru_d + 8.0, "lat_m": 10.0, "yaw_off": PI, "y_off": -0.02})
 				plan.append({"id": "prop_urban_bench_01", "dist_m": ru_d + 6.0, "lat_m": -11.0, "yaw_off": PI * 0.5, "y_off": -0.02})
+			if ru_idx < 14 and (ru_idx % 3 == 0):
+				var pk_ru: String = "prop_parked_sedan_01" if (rh & 1) == 0 else "prop_parked_suv_01"
+				var pk_ru_side: float = -1.0 if ((rh >> 2) & 1) == 0 else 1.0
+				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 13.8, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": -0.02})
 			ru_d += 44.0 + float((rh >> 16) % 14)
 			ru_idx += 1
 		return plan
@@ -387,6 +402,10 @@ static func spawn_landmarks_for_stage(
 			target_pos.y = min_y - 0.30
 		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
 		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
+		if aid.begins_with("prop_parked_"):
+			inst.scale = Vector3.ONE * 1.35
+		elif aid == "prop_urban_traffic_light_01":
+			inst.set_meta("is_traffic_signal", true)
 		PbrMaterialFactory.upgrade_glb_materials(inst, aid)
 		# Attach subterranean foundation plinth & solid StaticBody3D collider on urban buildings
 		if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
@@ -394,13 +413,14 @@ static func spawn_landmarks_for_stage(
 		elif aid == "prop_urban_race_arch_01" or aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
-		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary") or aid.begins_with("prop_urban_bench"):
+		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary") or aid.begins_with("prop_urban_bench") or aid.begins_with("prop_parked_"):
 			asset_vis_end = minf(vis_range_end, 240.0)
 		elif aid.begins_with("prop_tree_") or aid.begins_with("prop_urban_traffic_light"):
 			asset_vis_end = minf(vis_range_end, 340.0)
 		elif aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_") or aid.begins_with("bridge_nyc_"):
 			asset_vis_end = maxf(vis_range_end, 680.0)
-		_apply_visibility_range(inst, asset_vis_end)
+		var cast_shadows: bool = not (absf(lat_m) >= 70.0 or aid.begins_with("prop_urban_bench"))
+		_apply_visibility_range(inst, asset_vis_end, cast_shadows)
 		root.add_child(inst)
 
 	# Spawn lightweight MultiMesh urban avenue dressing (curbs, lane markings, crosswalks, regional trees)
@@ -586,27 +606,41 @@ static func _spawn_urban_avenue_details(
 		p_i += 1
 	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, true)
 
-	# 6. Parked / side-street ambient traffic silhouettes (outside curbs & racing corridor)
-	var car_mesh: BoxMesh = BoxMesh.new()
-	car_mesh.size = Vector3(1.85, 1.38, 4.35)
-	var car_mat: StandardMaterial3D = StandardMaterial3D.new()
-	car_mat.albedo_color = Color(0.86, 0.68, 0.10) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.86, 0.85, 0.82) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.28, 0.34, 0.42))
-	car_mat.roughness = 0.32
-	car_mat.metallic = 0.45
-	var car_xfs: Array[Transform3D] = []
-	var d_car: float = 48.0
-	var c_i: int = 0
-	while d_car < max_d and c_i < 64:
-		var scar: SplineSample = spline.sample_at_distance(d_car)
-		var fwdcar: Vector3 = Vector3(scar.forward.x, 0.0, scar.forward.z).normalized()
-		var rightcar: Vector3 = fwdcar.cross(Vector3.UP).normalized()
-		var side_c: float = 1.0 if (c_i % 2 == 0) else -1.0
-		var lat_c: float = side_c * (half_w + 5.8)
-		var b_car: Basis = Basis.looking_at(fwdcar, Vector3.UP)
-		car_xfs.append(Transform3D(b_car, scar.position + rightcar * lat_c + Vector3(0.0, 0.72, 0.0)))
-		d_car += 72.0
-		c_i += 1
-	_add_multimesh(parent, "UrbanParkedTraffic", car_mesh, car_mat, car_xfs, 0.0, true)
+
+## Cycles urban traffic signal lens emissions smoothly (green -> amber -> red) for living city avenues.
+static func update_urban_animations(landmark_root: Node3D, time_s: float) -> int:
+	if landmark_root == null:
+		return 0
+	var phase: int = int(floor(fmod(time_s, 9.0) / 3.0)) # 0=Green, 1=Amber, 2=Red
+	var updated: int = 0
+	for ch: Node in landmark_root.get_children():
+		if not ch.get_meta("is_traffic_signal", false):
+			continue
+		if ch is Node3D and not (ch as Node3D).visible:
+			continue
+		var r_mi: MeshInstance3D = ch.find_child("LensRed", true, false) as MeshInstance3D
+		var a_mi: MeshInstance3D = ch.find_child("LensAmber", true, false) as MeshInstance3D
+		var g_mi: MeshInstance3D = ch.find_child("LensGreen", true, false) as MeshInstance3D
+		_set_lens_lit(g_mi, phase == 0, Color(0.10, 0.92, 0.28))
+		_set_lens_lit(a_mi, phase == 1, Color(0.95, 0.65, 0.08))
+		_set_lens_lit(r_mi, phase == 2, Color(0.95, 0.12, 0.08))
+		updated += 1
+	return updated
+
+
+static func _set_lens_lit(mi: MeshInstance3D, lit: bool, col: Color) -> void:
+	if mi == null or mi.mesh == null:
+		return
+	var mat: StandardMaterial3D = mi.get_active_material(0) as StandardMaterial3D
+	if mat == null:
+		return
+	if not mi.has_meta("lens_mat_unique"):
+		mat = mat.duplicate() as StandardMaterial3D
+		mi.set_surface_override_material(0, mat)
+		mi.set_meta("lens_mat_unique", true)
+	mat.emission_enabled = lit
+	mat.emission = col
+	mat.emission_energy_multiplier = 2.2 if lit else 0.0
 
 
 ## Spatial streaming window: toggles visibility & collider processing on distant landmark nodes
@@ -659,10 +693,12 @@ static func _add_multimesh(
 	parent.add_child(mmi)
 
 
-static func _apply_visibility_range(node: Node, vis_end: float) -> void:
+static func _apply_visibility_range(node: Node, vis_end: float, cast_shadows: bool = true) -> void:
 	var g: GeometryInstance3D = node as GeometryInstance3D
 	if g != null:
 		g.visibility_range_end = vis_end
 		g.visibility_range_end_margin = 28.0
+		if not cast_shadows:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child: Node in node.get_children():
-		_apply_visibility_range(child, vis_end)
+		_apply_visibility_range(child, vis_end, cast_shadows)

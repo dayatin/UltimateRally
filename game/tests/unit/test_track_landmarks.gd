@@ -146,14 +146,16 @@ func test_urban_cities_zero_rural_scatter_3_laps_and_solid_colliders() -> String
 		var has_xwalk: bool = lm_root.get_node_or_null("UrbanCrosswalks") != null
 		var has_xroad: bool = lm_root.get_node_or_null("UrbanCrossStreets") != null
 		var has_peds: bool = lm_root.get_node_or_null("UrbanPedestrians") != null
-		var has_cars: bool = lm_root.get_node_or_null("UrbanParkedTraffic") != null
 		var active_near: int = TrackLandmarkLibrary.update_spatial_streaming(lm_root, Vector3.ZERO, 220.0)
 		var total_nodes: int = lm_root.get_child_count()
+		var sig_updated: int = TrackLandmarkLibrary.update_urban_animations(lm_root, 4.5)
 		holder.queue_free()
-		if bldg_colliders < 10 or pier_colliders < 1 or not (has_xwalk and has_xroad and has_peds and has_cars):
+		if bldg_colliders < 10 or pier_colliders < 1 or not (has_xwalk and has_xroad and has_peds):
 			return "Urban track %s missing colliders/cross-streets/population (bldg=%d, pier=%d)" % [String(eid), bldg_colliders, pier_colliders]
 		if active_near >= total_nodes:
 			return "Spatial streaming failed to cull distant landmarks in %s (%d/%d)" % [String(eid), active_near, total_nodes]
+		if sig_updated < 1:
+			return "Expected traffic signal animation to update >= 1 signal in %s" % String(eid)
 
 		var amb: UrbanAmbienceController = UrbanAmbienceController.new()
 		_get_tree().root.add_child(amb)
@@ -162,4 +164,50 @@ func test_urban_cities_zero_rural_scatter_3_laps_and_solid_colliders() -> String
 		amb.queue_free()
 		if not amb_ok:
 			return "UrbanAmbienceController failed to activate for %s" % String(eid)
+	return ""
+
+
+func test_urban_ground_contact_zero_overlap_and_3_lap_progression() -> String:
+	var city_events: Array[StringName] = [&"new_york_city_gp", &"desert_city_mirage", &"russian_city_winter_gp"]
+	for eid: StringName in city_events:
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(eid)
+		var spline: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+		spline.configure_closed_loop(true, tc.length_m)
+		var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(tc.world_seed)
+		var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc.biome, tc.world_seed, tc.length_m)
+		var front_positions: Array[Vector2] = []
+		for e: Dictionary in plan:
+			var aid: String = str(e["id"])
+			var lat_m: float = float(e["lat_m"])
+			if aid.begins_with("bldg_") and absf(lat_m) > 12.0 and absf(lat_m) < 40.0:
+				var d_m: float = float(e["dist_m"])
+				var s: SplineSample = spline.sample_at_distance(d_m)
+				var flat_fwd: Vector3 = Vector3(s.forward.x, 0.0, s.forward.z).normalized()
+				var flat_right: Vector3 = flat_fwd.cross(Vector3.UP).normalized()
+				var pos: Vector3 = s.position + flat_right * lat_m
+				var p2: Vector2 = Vector2(pos.x, pos.z)
+				for prev: Vector2 in front_positions:
+					if prev.distance_to(p2) < 12.0:
+						return "Front-row urban buildings overlap (<12m) in %s at d=%.1f" % [String(eid), d_m]
+				front_positions.append(p2)
+				var ground_y: float = builder.sample_blended_terrain_height(pos, lat_m, s.road_half_width, spline, d_m)
+				if absf(ground_y - (-0.02)) > 0.25:
+					return "Urban ground plane not flat under building in %s (y=%.3f)" % [String(eid), ground_y]
+
+		# Verify full 3-lap circuit progression -> FINISHED
+		var rc: RaceModeController = RaceModeController.new()
+		rc.configure_circuit(tc.length_m, tc.default_laps, tc.event_id, RaceModeController.RaceMode.STAGE_RALLY)
+		rc.start_countdown()
+		rc.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 3.5) # Complete countdown -> RACING
+		var step_m: float = tc.length_m * 0.25
+		var total_dist: float = 0.0
+		for _step: int in range(tc.default_laps * 4 + 2):
+			total_dist += step_m
+			rc.step_race(total_dist, Vector3.ZERO, 0.0, 0.0, 40.0, 1.0)
+			if rc.state == RallyEnums.RaceState.FINISHED:
+				break
+		var finished_ok: bool = (rc.state == RallyEnums.RaceState.FINISHED and rc.completed_laps >= tc.default_laps)
+		rc.free()
+		if not finished_ok:
+			return "3-lap circuit progression failed to finish on %s (state=%d, completed=%d/%d)" % [String(eid), int(rc.state), rc.completed_laps, tc.default_laps]
 	return ""
