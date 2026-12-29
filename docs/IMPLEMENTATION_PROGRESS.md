@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `36 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS — Phase 5.1 NYC COMPLETE**) | Active: **None (awaiting approval for `5.2.1` — Desert City Layout)** | Rollback baseline: `408e8fd`
+**Overall Summary:** `37 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.2.2` — Desert City Architecture)** | Rollback baseline: `7c08d92`
 
 ---
 
@@ -104,7 +104,7 @@
 ### Phase 5.2: Desert City
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `5.2.1` | Build expansive high-speed roads, curves, elevation changes, racing layout | `NOT STARTED` | |
+| `5.2.1` | Build expansive high-speed roads, curves, elevation changes, racing layout | `COMPLETED` | Verified `DESERT_CITY` (`16.0 m` wide tarmac/sand boulevard, `max_grade=0.07 rad`, `max_curvature=0.016`, `banking=0.6`, `elevation_scale=9.0 m`) and `NEW_YORK_CITY` inside `test_closed_loop_circuits.gd` (`pos_gap<=1mm`, `elev_gap<=1mm`, `tangent_dot>=0.9999`). **`197/197 PASS`**. |
 | `5.2.2` | Create distinctive large-scale desert-city architecture and unique buildings | `NOT STARTED` | |
 | `5.2.3` | Add dunes, sand, rocks, vegetation, roadside structures, atmospheric effects | `NOT STARTED` | |
 

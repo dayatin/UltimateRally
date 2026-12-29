@@ -11,6 +11,8 @@ func test_closed_loop_mathematical_continuity_across_biomes_and_seeds() -> Strin
 		RallyEnums.BiomeType.ALPINE_PASS,
 		RallyEnums.BiomeType.DESERT_CANYON,
 		RallyEnums.BiomeType.NORDIC_SNOW,
+		RallyEnums.BiomeType.NEW_YORK_CITY,
+		RallyEnums.BiomeType.DESERT_CITY,
 	]
 	var seeds: Array[int] = [1337, 2026, 4242]
 	var lengths: Array[float] = [2500.0, 3500.0, 4500.0]
