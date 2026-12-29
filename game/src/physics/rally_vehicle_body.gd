@@ -143,16 +143,19 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 				hit_norm = hit["normal"] as Vector3
 				hit_dist = maxf(world_origin.distance_to(hit_pt) - ray_lift_m, 0.0)
 				var resolved_surface: SurfaceSample = null
-				if surface_query_callback.is_valid():
+				var col: Object = hit.get("collider")
+				if col != null and col.has_meta(&"override_surface_type"):
+					var ov_st: RallyEnums.SurfaceType = int(col.get_meta(&"override_surface_type")) as RallyEnums.SurfaceType
+					var ov_wet: float = float(col.get_meta(&"wetness", 0.0))
+					resolved_surface = SurfacePhysicsTable.create_sample(ov_st, ov_wet)
+				elif surface_query_callback.is_valid():
 					resolved_surface = surface_query_callback.call(hit_pt) as SurfaceSample
 				if resolved_surface != null:
 					w.surface = resolved_surface
-				else:
-					var col: Object = hit.get("collider")
-					if col != null and col.has_meta(&"surface_type"):
-						var st: RallyEnums.SurfaceType = int(col.get_meta(&"surface_type")) as RallyEnums.SurfaceType
-						var wet: float = float(col.get_meta(&"wetness", 0.0))
-						w.surface = SurfacePhysicsTable.create_sample(st, wet)
+				elif col != null and col.has_meta(&"surface_type"):
+					var st: RallyEnums.SurfaceType = int(col.get_meta(&"surface_type")) as RallyEnums.SurfaceType
+					var wet: float = float(col.get_meta(&"wetness", 0.0))
+					w.surface = SurfacePhysicsTable.create_sample(st, wet)
 
 		var load_n: float = w.solve_suspension(hit_dist, hit_valid, hit_pt, hit_norm, prev_comps[opp_idx], dt, config)
 		if w.grounded:

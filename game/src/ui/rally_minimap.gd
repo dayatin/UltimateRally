@@ -153,11 +153,16 @@ func set_surface_type(s_type: RallyEnums.SurfaceType) -> void:
 static func _surface_to_label(s_type: RallyEnums.SurfaceType) -> String:
 	match s_type:
 		RallyEnums.SurfaceType.TARMAC: return "TARMAC"
+		RallyEnums.SurfaceType.WET_TARMAC: return "WET TARMAC"
 		RallyEnums.SurfaceType.GRAVEL: return "GRAVEL"
+		RallyEnums.SurfaceType.DIRT: return "DIRT"
 		RallyEnums.SurfaceType.MUD: return "MUD"
 		RallyEnums.SurfaceType.SNOW: return "SNOW"
+		RallyEnums.SurfaceType.SLUSH: return "SLUSH"
 		RallyEnums.SurfaceType.ICE: return "ICE"
 		RallyEnums.SurfaceType.GRASS: return "GRASS"
 		RallyEnums.SurfaceType.SAND: return "SAND"
 		RallyEnums.SurfaceType.VOLCANIC_ASH: return "ASH"
+		RallyEnums.SurfaceType.WOOD_BRIDGE: return "BRIDGE"
+		RallyEnums.SurfaceType.SHALLOW_WATER: return "WATER"
 		_: return "MIXED"

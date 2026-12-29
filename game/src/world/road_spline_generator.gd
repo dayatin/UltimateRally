@@ -242,8 +242,14 @@ func configure_closed_loop(
 		var curv_norm: float = clampf(absf(curv) / maxf(biome.max_curvature, 0.005), 0.0, 1.0)
 		s.road_half_width = maxf(3.8, biome.road_half_width_m - curv_norm * 0.35)
 		s.biome_id = biome.biome_type
+		# S2.2.1: Urban asphalt avenues (NYC, Desert City, Russian City) stay paved TARMAC across the entire roadbed
+		var is_urban_paved: bool = (
+			biome.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY
+			or biome.biome_type == RallyEnums.BiomeType.DESERT_CITY
+			or biome.biome_type == RallyEnums.BiomeType.RUSSIAN_CITY
+		)
 		var patch_wave: float = sin(TAU * float(i) / maxf(float(sample_count) * 0.25, 1.0) + float(world_seed % 17))
-		s.surface_type = biome.secondary_surface if patch_wave > 0.72 else biome.primary_surface
+		s.surface_type = biome.primary_surface if is_urban_paved else (biome.secondary_surface if patch_wave > 0.72 else biome.primary_surface)
 		_loop_samples[i] = s
 
 	_cursor_dist_m = loop_length_m

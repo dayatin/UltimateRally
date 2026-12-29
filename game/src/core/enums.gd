@@ -10,6 +10,11 @@ enum SurfaceType {
 	GRASS,
 	SAND,
 	VOLCANIC_ASH,
+	WET_TARMAC,
+	DIRT,
+	SLUSH,
+	WOOD_BRIDGE,
+	SHALLOW_WATER,
 }
 
 enum BiomeType {

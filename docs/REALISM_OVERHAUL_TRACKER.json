@@ -273,10 +273,10 @@
       "phase": "2.2",
       "agent": "vehicle-dynamics-engineer",
       "title": "Fix SurfacePhysicsTable per-wheel surface detection via physics raycast metadata + spline road half-width",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Expanded SurfaceType/SurfacePhysicsTable (WET_TARMAC, DIRT, SLUSH, WOOD_BRIDGE, SHALLOW_WATER + get_display_name), fixed urban paved tarmac surface truth in RoadSplineGenerator & TerrainChunkBuilder, prioritized collider override_surface_type in RallyVehicleBody, updated RallyMinimap labels; Desert & Russian City OpenGL3 verified hud=TARMAC; 218/218 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:01:51Z"
     },
     {
       "id": "S2.2.2",

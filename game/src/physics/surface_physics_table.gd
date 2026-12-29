@@ -100,7 +100,99 @@ const SURFACE_PARAMS: Dictionary = {
 		"viscous_drag": 0.0003,
 		"hydroplane_sens": 0.04,
 	},
+	RallyEnums.SurfaceType.WET_TARMAC: {
+		"mu_long": 1.14,
+		"mu_lat": 1.04,
+		"b_long": 9.8,
+		"b_lat": 8.2,
+		"c_shape": 1.48,
+		"e_curv": 0.30,
+		"rolling_res": 0.011,
+		"wet_penalty": 0.18,
+		"viscous_drag": 0.00015,
+		"hydroplane_sens": 0.22,
+	},
+	RallyEnums.SurfaceType.DIRT: {
+		"mu_long": 1.18,
+		"mu_lat": 1.06,
+		"b_long": 7.0,
+		"b_lat": 5.7,
+		"c_shape": 1.30,
+		"e_curv": -0.35,
+		"rolling_res": 0.013,
+		"wet_penalty": 0.20,
+		"viscous_drag": 0.00025,
+		"hydroplane_sens": 0.04,
+	},
+	RallyEnums.SurfaceType.SLUSH: {
+		"mu_long": 0.84,
+		"mu_lat": 0.74,
+		"b_long": 6.4,
+		"b_lat": 5.1,
+		"c_shape": 1.28,
+		"e_curv": -0.30,
+		"rolling_res": 0.017,
+		"wet_penalty": 0.12,
+		"viscous_drag": 0.0005,
+		"hydroplane_sens": 0.16,
+	},
+	RallyEnums.SurfaceType.WOOD_BRIDGE: {
+		"mu_long": 1.22,
+		"mu_lat": 1.10,
+		"b_long": 9.2,
+		"b_lat": 7.8,
+		"c_shape": 1.42,
+		"e_curv": 0.15,
+		"rolling_res": 0.011,
+		"wet_penalty": 0.36,
+		"viscous_drag": 0.0,
+		"hydroplane_sens": 0.12,
+	},
+	RallyEnums.SurfaceType.SHALLOW_WATER: {
+		"mu_long": 0.88,
+		"mu_lat": 0.78,
+		"b_long": 6.0,
+		"b_lat": 4.9,
+		"c_shape": 1.26,
+		"e_curv": -0.35,
+		"rolling_res": 0.028,
+		"wet_penalty": 0.10,
+		"viscous_drag": 0.0022,
+		"hydroplane_sens": 0.38,
+	},
 }
+
+
+static func get_display_name(surface_type: RallyEnums.SurfaceType, wetness: float = 0.0) -> String:
+	match surface_type:
+		RallyEnums.SurfaceType.TARMAC:
+			return "WET TARMAC" if wetness >= 0.35 else "TARMAC"
+		RallyEnums.SurfaceType.WET_TARMAC:
+			return "WET TARMAC"
+		RallyEnums.SurfaceType.GRAVEL:
+			return "GRAVEL"
+		RallyEnums.SurfaceType.DIRT:
+			return "DIRT"
+		RallyEnums.SurfaceType.MUD:
+			return "MUD"
+		RallyEnums.SurfaceType.SAND:
+			return "SAND"
+		RallyEnums.SurfaceType.SNOW:
+			return "SLUSH" if wetness >= 0.45 else "SNOW"
+		RallyEnums.SurfaceType.SLUSH:
+			return "SLUSH"
+		RallyEnums.SurfaceType.ICE:
+			return "ICE"
+		RallyEnums.SurfaceType.GRASS:
+			return "GRASS"
+		RallyEnums.SurfaceType.VOLCANIC_ASH:
+			return "VOLCANIC ASH"
+		RallyEnums.SurfaceType.WOOD_BRIDGE:
+			return "WOOD BRIDGE"
+		RallyEnums.SurfaceType.SHALLOW_WATER:
+			return "SHALLOW WATER"
+		_:
+			return "GRAVEL"
 
 
 static func get_params(surface_type: RallyEnums.SurfaceType) -> Dictionary:

@@ -435,14 +435,48 @@ static func query_surface_at_position(
 	var proj_d: float = spline.project_position_to_distance(world_pos, hint_dist_m)
 	var s: SplineSample = spline.sample_at_distance(proj_d)
 	var lat_dist: float = absf((world_pos - s.position).dot(s.right))
-	if lat_dist <= s.road_half_width:
-		return SurfacePhysicsTable.create_sample(s.surface_type, wetness)
-	if lat_dist <= s.road_half_width + SHOULDER_WIDTH_M:
-		var verge_surface: RallyEnums.SurfaceType = (
-			RallyEnums.SurfaceType.SNOW if s.biome_id == RallyEnums.BiomeType.NORDIC_SNOW else RallyEnums.SurfaceType.GRAVEL
-		)
-		return SurfacePhysicsTable.create_sample(verge_surface, wetness)
-	var offroad_surface: RallyEnums.SurfaceType = (
-		RallyEnums.SurfaceType.SNOW if s.biome_id == RallyEnums.BiomeType.NORDIC_SNOW else RallyEnums.SurfaceType.GRASS
+	var is_urban: bool = (
+		s.biome_id == RallyEnums.BiomeType.NEW_YORK_CITY
+		or s.biome_id == RallyEnums.BiomeType.DESERT_CITY
+		or s.biome_id == RallyEnums.BiomeType.RUSSIAN_CITY
 	)
+	if lat_dist <= s.road_half_width:
+		var road_st: RallyEnums.SurfaceType = RallyEnums.SurfaceType.TARMAC if is_urban else s.surface_type
+		if road_st == RallyEnums.SurfaceType.TARMAC and wetness >= 0.35:
+			road_st = RallyEnums.SurfaceType.WET_TARMAC
+		elif road_st == RallyEnums.SurfaceType.SNOW and wetness >= 0.45:
+			road_st = RallyEnums.SurfaceType.SLUSH
+		return SurfacePhysicsTable.create_sample(road_st, wetness)
+	if is_urban and lat_dist <= s.road_half_width + 4.6:
+		# Paved concrete/stone urban sidewalk (zero raw dirt/sand touching urban curbs)
+		return SurfacePhysicsTable.create_sample(
+			RallyEnums.SurfaceType.WET_TARMAC if wetness >= 0.35 else RallyEnums.SurfaceType.TARMAC,
+			wetness
+		)
+	if lat_dist <= s.road_half_width + SHOULDER_WIDTH_M:
+		var verge_surface: RallyEnums.SurfaceType = RallyEnums.SurfaceType.GRAVEL
+		match s.biome_id:
+			RallyEnums.BiomeType.NORDIC_SNOW, RallyEnums.BiomeType.RUSSIAN_CITY:
+				verge_surface = RallyEnums.SurfaceType.SNOW
+			RallyEnums.BiomeType.DESERT_CANYON, RallyEnums.BiomeType.DESERT_CITY:
+				verge_surface = RallyEnums.SurfaceType.SAND
+			RallyEnums.BiomeType.VOLCANIC_ASH:
+				verge_surface = RallyEnums.SurfaceType.VOLCANIC_ASH
+			RallyEnums.BiomeType.SAVANNAH_DIRT:
+				verge_surface = RallyEnums.SurfaceType.DIRT
+			RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+				verge_surface = RallyEnums.SurfaceType.MUD
+		return SurfacePhysicsTable.create_sample(verge_surface, wetness)
+	var offroad_surface: RallyEnums.SurfaceType = RallyEnums.SurfaceType.GRASS
+	match s.biome_id:
+		RallyEnums.BiomeType.NORDIC_SNOW, RallyEnums.BiomeType.RUSSIAN_CITY:
+			offroad_surface = RallyEnums.SurfaceType.SNOW
+		RallyEnums.BiomeType.DESERT_CANYON, RallyEnums.BiomeType.DESERT_CITY:
+			offroad_surface = RallyEnums.SurfaceType.SAND
+		RallyEnums.BiomeType.VOLCANIC_ASH:
+			offroad_surface = RallyEnums.SurfaceType.VOLCANIC_ASH
+		RallyEnums.BiomeType.SAVANNAH_DIRT:
+			offroad_surface = RallyEnums.SurfaceType.DIRT
+		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+			offroad_surface = RallyEnums.SurfaceType.MUD
 	return SurfacePhysicsTable.create_sample(offroad_surface, wetness)
