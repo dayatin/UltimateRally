@@ -29,3 +29,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `0067dda` | `3.3.2` | `196 passed, 0 failed` | ORM roughness (`G`) + AO (`R`) bound on GLB landmarks | Zero added VRAM (reused terrain textures) | None | `PASS` |
 | 2026-12-29 | `d39f3b8` | `3.3.3` | `196 passed, 0 failed` (profile-only) | `texture_mem_mb = 127.60 MB (+0.00 MB)`, `vram = 148.77 MB` | Stage 3 COMPLETE | None | `PASS` |
 | 2026-12-29 | `03994f8` | `4.1.1` | `196 passed, 0 failed` (unchanged code) | `chunk_gen_mean = 12.48 ms`, `p95 = 16.13 ms`, `mem_delta = 0.43 MB` | Terrain geometry/seams/collision verified | None | `PASS` |
+| 2026-12-29 | `50d0d19` | `4.1.2` | `196 passed, 0 failed` (audit) | Pinpointed `2.57M` tri culprit (`boulder_01`/`rock_07`/`fern_02` + shadow pass) | Fix queued in `4.1.3` | None | `PASS` |

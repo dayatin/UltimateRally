@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `25 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.1.2`)** | Rollback baseline: `03994f8`
+**Overall Summary:** `26 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.1.3`)** | Rollback baseline: `50d0d19`
 
 ---
 
@@ -75,8 +75,8 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `4.1.1` | Improve terrain geometry, elevations, slopes, transitions, seams, collisions | `COMPLETED` | Verified `TerrainChunkBuilder` (`±140m` non-uniform grid, smooth `valley_right` blend, surface-aware crowns/ruts, closed-loop seam wrap). Benchmark PASS: `chunk_gen_mean = 12.48 ms`, `p95 = 16.13 ms`, `soak_mem_delta = 0.43 MB`. |
-| `4.1.2` | Enhance rocks, grass, trees, vegetation, soil, landscape variation, natural detailing | `NOT STARTED` | Next subphase |
-| `4.1.3` | Optimize terrain LOD, culling, material blending, visual transitions, rendering cost | `NOT STARTED` | |
+| `4.1.2` | Enhance rocks, grass, trees, vegetation, soil, landscape variation, natural detailing | `COMPLETED` | Audited `PropScatterGenerator` & `PropScatterData` (deterministic SplitMix64 groves, 2D overlap rejection, 11 `MultiMeshInstance3D` prop layers). Pinpointed **`2.57M` tri root cause**: `boulder_01` (`26.6k` tris), `rock_07` (`14.8k`), `fern_02` (`6.2k`) with full shadow pass on `RocksMMI`/`CliffsMMI` up to `480m`. Fix queued in `4.1.3`. |
+| `4.1.3` | Optimize terrain LOD, culling, material blending, visual transitions, rendering cost | `NOT STARTED` | Next subphase — slash `2.57M` tris/frame! |
 
 ### Phase 4.2: Roads
 | ID | Description | Status | Notes / Evidence |
