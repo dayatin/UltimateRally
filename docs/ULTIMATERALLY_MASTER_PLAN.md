@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `1.1.1` (**COMPLETED**) -> Next: `1.1.2` (awaiting user approval)
+**Active Subphase:** `1.1.2` (**COMPLETED**) -> Next: `1.1.3` (awaiting user approval)
 
 ---
 
@@ -76,7 +76,34 @@
 | `preset.3` | Android | `armeabi-v7a`, `arm64-v8a` | `etc2_astc` | `../builds/release/android/UltimateRally.apk` |
 | `preset.4` | iOS | ARM64 | `etc2_astc` | `../builds/release/ios/UltimateRally.ipa` |
 
-### Early Defects Flagged for Upcoming Audit Subphases (Not Modified in 1.1.1)
+### Early Defects Flagged for Upcoming Audit Subphases (Not Modified in 1.1.1 / 1.1.2)
 - **DEF-ROOF-001 (High, target `1.1.3` / `3.1.1`):** Inverted V-shaped roof observed on `bldg_nordic_cabin_01.glb` in user runtime screenshot (`media_1798480664271_82d20349.jpg`).
 - **DEF-SPEED-001 (High, target `2.2.1`):** User reports sluggish full-throttle acceleration / low speed (`68 km/h` at `01:26.6`, POS 4/4 in screenshot).
-- **DEF-GARAGE-001 (High, target `2.1.1`):** User reports garage selection always spawning default car — requires full end-to-end trace.
+- **DEF-GARAGE-001 (High, target `2.1.1`):** Confirmed root-cause lead in `garage_menu.gd:716-719` & `save_profile_data.gd:12`: `save_current_setup()` only updates `profile.active_vehicle_id` if `selected_vehicle_id in profile.unlocked_vehicles`. Fresh profiles only unlock `rally_fwd_junior`; clicking a free `0 Cr` CC0 car and pressing `RACE NOW` silently leaves `active_vehicle_id = &"rally_fwd_junior"`.
+
+---
+
+## Subphase 1.1.2 — Feature & System Classification Audit
+
+Classification legend: **`working`** (verified in code + tests) | **`partial`** (functional with documented gaps/defects) | **`broken`** (confirmed defect blocking expected behavior) | **`untested`** (requires live hardware/runtime verification).
+
+| System | Feature | Status | Evidence / Root Cause Notes |
+| :--- | :--- | :--- | :--- |
+| **Garage** | 3D turntable, liveries, wheel/tyre/aero & tuning persistence | `working` | Covered by `test_garage_menu.gd` + `SaveManager` atomic SHA-256 JSON saves |
+| **Garage** | Clicking car -> `RACE NOW` spawning selected car | `broken` | **`DEF-GARAGE-001`:** `garage_menu.gd:717` silently ignores `selected_vehicle_id` unless already in `profile.unlocked_vehicles` |
+| **Garage** | Career vehicle dropdown selection | `partial` | `career_menu.gd` disables unowned cars (`set_item_disabled(i, not owned)`); free `0 Cr` cars not auto-unlocked |
+| **Vehicles** | 23-car roster (14 procedural + 9 CC0 external GLBs) | `working` | `VehicleRoster.get_all_vehicles()`, `GlbVehicleAdapter.update_from_telemetry()` wired in `rally_stage.gd:459,487` |
+| **Vehicles** | Vehicle audio & animations (wheels/steering/lights/wipers) | `working` | Covered by `test_vehicle_rig_animation.gd` & `test_spatial_audio.gd` |
+| **Tracks** | 10 Career closed-loop circuits & biome separation | `working` | Covered by `test_closed_loop_circuits.gd` & `test_full_rally_stage_and_ui.gd` |
+| **Tracks** | New York City / Desert City / Russian City tracks | `untested` | Not yet implemented (scheduled for Stage `5`) |
+| **Tracks** | Landmark buildings & roofs (`bldg_nordic_cabin_01.glb`) | `broken` | **`DEF-ROOF-001`:** Inverted roof visible in Nordic Snow runtime screenshot |
+| **AI** | Spline following, overtaking, hazard avoidance, recovery | `working` | Covered by `test_ai_overtaking_and_recovery.gd` & `test_racing_ai.gd` |
+| **AI** | Live competitive overtaking parity vs player at high speed | `partial` | Tuned in `1a45f38`, pending live validation in `2.2.3` |
+| **Controls** | Keyboard/gamepad/touch/tilt abstraction & smoothing | `working` | Covered by `test_input_abstraction.gd` |
+| **Controls** | Full-screen Android touch zones (L/Center/R + BRK/HB) | `untested` | Implemented in `871392d`; requires live Android device test |
+| **Modes** | Endless, Stage Rally, Time Trial, Drift, Hill Climb, Free Roam | `working` | Covered by `test_racing_modes.gd` & `StageLaunchConfig` |
+| **Physics** | Fixed-timestep suspension, Pacejka-style tyre, LSD, AWD/RWD/FWD | `working` | Covered by `test_vehicle_physics_core.gd` & `test_physics_proving_ground.gd` |
+| **Physics** | Full-throttle acceleration & 300 km/h real-world pacing | `partial` | **`DEF-SPEED-001`:** Overdrive `0.72` ratio pushed in `871392d`; live runtime speed curve audit pending `2.2.1` |
+| **Graphics** | HDRI sky IBL, PBR materials, day/night/weather, foliage wind | `working` | Covered by `test_day_night_weather.gd` & `test_rendering_pipeline.gd` |
+| **Graphics** | Responsive desktop/mobile UI (Main, Career, Garage) | `working` | Fixed in `7d1a475` (`194/194 PASS`, Windows `BOOT_OK`) |
+| **Graphics** | Android 120Hz frame pacing & adaptive visual clarity | `untested` | Pending live iQOO 10R profiling (`1.2.2` / Stage `8`) |
