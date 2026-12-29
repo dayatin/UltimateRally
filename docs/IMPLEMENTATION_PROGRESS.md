@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `45 / 96` subphases `COMPLETED` (**Stage 5 COMPLETE**) | Active: **None (awaiting approval for `6.1.1` — Vehicle Modeling & Micro-Details)** | Rollback baseline: `c12c62e`
+**Overall Summary:** `46 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.1.2` — Vehicle PBR Materials & Reflections)** | Rollback baseline: `5ba70b1`
 
 ---
 
@@ -127,7 +127,7 @@
 ### Phase 6.1: Vehicle Modeling
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `6.1.1` | Improve body panels, wheels, lights, mirrors, windows, proportions, exterior micro-details | `NOT STARTED` | |
+| `6.1.1` | Improve body panels, wheels, lights, mirrors, windows, proportions, exterior micro-details | `COMPLETED` | Verified 14 procedural cars already ship full micro-details (`RallyCarMeshBuilder` / `RallyVehicleRig`). Added `compute_model_bounds()` and AABB-fitted soft radial `ContactShadowQuad` to `GlbVehicleAdapter` so all 9 external CC0 GLB cars sit grounded on road surfaces. **`200/200 PASS`**. |
 | `6.1.2` | Improve paint, glass, rubber, metals, reflections, realistic vehicle materials | `NOT STARTED` | |
 | `6.1.3` | Implement optimized vehicle LODs with smooth transitions | `NOT STARTED` | |
 

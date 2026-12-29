@@ -15,6 +15,7 @@ const WHEEL_PATTERNS: Dictionary = {
 var glb_path: String = ""
 var _model_root: Node3D = null
 var _body_pivot: Node3D = null
+var _contact_shadow: MeshInstance3D = null
 var _wheel_nodes: Array[Node3D] = [null, null, null, null]
 var _wheel_rest_y: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _wheel_spin_rad: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -48,6 +49,7 @@ func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_de
 	_body_pivot.add_child(_model_root)
 
 	_discover_wheels(_model_root)
+	_build_contact_shadow(_model_root)
 	_is_loaded = true
 	return true
 
@@ -65,6 +67,9 @@ func get_bound_wheel_count() -> int:
 
 
 func clear_model() -> void:
+	if _contact_shadow != null and is_instance_valid(_contact_shadow):
+		_contact_shadow.queue_free()
+	_contact_shadow = null
 	if _body_pivot != null and is_instance_valid(_body_pivot):
 		_body_pivot.queue_free()
 	_body_pivot = null
@@ -120,3 +125,60 @@ func _discover_wheels(node: Node) -> void:
 						_wheel_rest_y[idx] = c3d.position.y
 						break
 		_discover_wheels(child)
+
+
+func compute_model_bounds() -> AABB:
+	if _model_root == null:
+		return AABB(Vector3(-0.9, 0.0, -2.0), Vector3(1.8, 1.4, 4.0))
+	var found: bool = false
+	var combined: AABB = AABB()
+	var stack: Array[Node] = [_model_root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		var mi: MeshInstance3D = cur as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			var aabb: AABB = mi.mesh.get_aabb()
+			var rel_xf: Transform3D = _model_root.global_transform.affine_inverse() * mi.global_transform if _model_root.is_inside_tree() and mi.is_inside_tree() else mi.transform
+			var xformed: AABB = rel_xf * aabb
+			combined = xformed if not found else combined.merge(xformed)
+			found = true
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	return combined if found else AABB(Vector3(-0.9, 0.0, -2.0), Vector3(1.8, 1.4, 4.0))
+
+
+func _build_contact_shadow(root3d: Node3D) -> void:
+	if root3d == null:
+		return
+	var bounds: AABB = compute_model_bounds()
+	var sx: float = clampf(bounds.size.x * 1.18, 1.6, 3.2)
+	var sz: float = clampf(bounds.size.z * 1.12, 3.2, 6.2)
+
+	var quad: PlaneMesh = PlaneMesh.new()
+	quad.size = Vector2(sx, sz)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_color = Color(0.0, 0.0, 0.0, 0.42)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var grad: Gradient = Gradient.new()
+	grad.colors = PackedColorArray([Color(0.0, 0.0, 0.0, 0.68), Color(0.0, 0.0, 0.0, 0.0)])
+	grad.offsets = PackedFloat32Array([0.32, 1.0])
+	var gtex: GradientTexture2D = GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill = GradientTexture2D.FILL_RADIAL
+	gtex.fill_from = Vector2(0.5, 0.5)
+	gtex.fill_to = Vector2(0.5, 0.0)
+	gtex.width = 64
+	gtex.height = 64
+	mat.albedo_texture = gtex
+
+	_contact_shadow = MeshInstance3D.new()
+	_contact_shadow.name = "ContactShadowQuad"
+	_contact_shadow.mesh = quad
+	_contact_shadow.material_override = mat
+	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_contact_shadow.position = Vector3(0.0, 0.03, 0.0)
+	add_child(_contact_shadow)
