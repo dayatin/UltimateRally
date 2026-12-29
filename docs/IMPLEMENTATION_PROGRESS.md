@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `17 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `3.1.3`)** | Rollback baseline: `0deb7cf`
+**Overall Summary:** `18 / 96` subphases `COMPLETED` (**Phase 3.1 COMPLETE**) | Active: **None (awaiting approval for `3.2.1`)** | Rollback baseline: `5173599`
 
 ---
 
@@ -53,7 +53,7 @@
 | :--- | :--- | :--- | :--- |
 | `3.1.1` | Fix inverted roofs, normals, winding, transforms, orientation, clipping; verify all camera angles | `COMPLETED` | Fixed `DEF-ROOF-001/002/003/004` in `tools/blender/build_buildings.py` + added watertight gable wall prisms, ridge caps & `recalc_face_normals`. Re-exported via Blender 3.4.1 & vertex-verified: Nordic `ridge_y=6.30 > eave=4.04` (`A_FRAME=True`), Chalet `ridge_y=7.89 > eave=5.30` (`A_FRAME=True`). `6/6` buildings pass `validate_glb.py`. |
 | `3.1.2` | Fix malformed meshes, scaling, floating/intersecting props, and geometry defects | `COMPLETED` | Audited `30/30` GLB ground pivots via `validate_glb.py --check-ground` (all buildings & vehicles cleanly at `y=0`). Fixed floating/sinking roadside buildings in `track_landmark_library.gd` by seating `|lat_m|>8m` landmarks on `sample_blended_terrain_height() - 0.25m`. **`196/196 PASS`**. |
-| `3.1.3` | Implement automated mesh/import/transform/normal validation; reject invalid assets | `NOT STARTED` | Next subphase |
+| `3.1.3` | Implement automated mesh/import/transform/normal validation; reject invalid assets | `COMPLETED` | Upgraded `scripts/validate_glb.py` with binary `BIN` chunk parsing, finite/non-degenerate `NORMAL` validation, and automated A-frame inverted-roof rejection (`GableRoof`/`SnowRoof`). **`30/30` assets PASS, `0` failed**. |
 
 ### Phase 3.2: Blender Asset Pipeline
 | ID | Description | Status | Notes / Evidence |
