@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `12 / 96` subphases `COMPLETED` (**Phase 2.2 COMPLETE**) | Active: **None (awaiting approval for `2.3.1`)** | Rollback baseline: `2fe2eba`
+**Overall Summary:** `13 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.3.2`)** | Rollback baseline: `76d9276`
 
 ---
 
@@ -42,8 +42,8 @@
 ### Phase 2.3: Handling & Motion
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `2.3.1` | Improve steering, suspension, damping, stability; validate across speeds/surfaces | `NOT STARTED` | |
-| `2.3.2` | Improve tire grip, braking, traction, weight transfer, surface physics; verify predictable handling | `NOT STARTED` | |
+| `2.3.1` | Improve steering, suspension, damping, stability; validate across speeds/surfaces | `COMPLETED` | Audited `suspension_wheel.gd` (digressive dual-slope dampers, bump-stop, touchdown seeding intact). Tuned `input_profile.gd` high-speed steering damping (`speed_sensitivity: 0.22->0.34`, `ref: 60->65 m/s`) for 200+ km/h stability. **`196/196 PASS`**. |
+| `2.3.2` | Improve tire grip, braking, traction, weight transfer, surface physics; verify predictable handling | `NOT STARTED` | Next subphase |
 | `2.3.3` | Synchronize wheels, steering, suspension, body roll, and animations with actual physics | `NOT STARTED` | |
 
 ## STAGE 3: Professional 3D Assets

@@ -13,8 +13,8 @@ enum ControlScheme {
 @export_range(0.0, 0.4, 0.01) var steer_deadzone: float = 0.08
 @export_range(0.0, 0.3, 0.01) var trigger_deadzone: float = 0.05
 @export_range(0.5, 3.0, 0.05) var steer_gamma: float = 1.05
-@export_range(0.0, 1.0, 0.05) var speed_sensitivity: float = 0.22
-@export var speed_sensitivity_ref_mps: float = 60.0
+@export_range(0.0, 1.0, 0.05) var speed_sensitivity: float = 0.34
+@export var speed_sensitivity_ref_mps: float = 65.0
 @export var keyboard_steer_rise_rate: float = 15.0
 @export var keyboard_steer_return_rate: float = 22.0
 @export var keyboard_pedal_rise_rate: float = 28.0
