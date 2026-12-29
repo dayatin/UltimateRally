@@ -58,8 +58,10 @@ func _ready() -> void:
 
 	var is_mobile: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
-	# Unlock 120Hz display refresh & smooth interpolated 60Hz physics on mobile (120Hz on desktop)
-	Engine.max_fps = 120
+	# Respect display refresh rate (60 / 90 / 120 Hz) and smooth interpolated physics
+	var supported_modes: Array[int] = AdaptiveResolutionController.get_supported_refresh_modes()
+	var max_hz: int = supported_modes[supported_modes.size() - 1]
+	AdaptiveResolutionController.apply_frame_pacing(max_hz)
 	Engine.physics_ticks_per_second = 60 if is_mobile else 120
 	quality_mgr = LightingAndQualityManager.new()
 	add_child(quality_mgr)

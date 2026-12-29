@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `60 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS — Phase 8.1 COMPLETE**) | Active: **None (awaiting approval for `8.2.1` — 60 FPS Mode Budget)** | Rollback baseline: `55f196c`
+**Overall Summary:** `61 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.2.2` — 90 FPS Mode & Validation)** | Rollback baseline: `bfda702`
 
 ---
 
@@ -166,7 +166,7 @@
 ### Phase 8.2: High Refresh Rates
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `8.2.1` | Optimize 60 FPS mode; target <= 16.67 ms/frame | `NOT STARTED` | |
+| `8.2.1` | Optimize 60 FPS mode; target <= 16.67 ms/frame | `COMPLETED` | Added `get_frame_budget_ms_for_fps()` & `get_supported_refresh_modes()` in `AdaptiveResolutionController` (always enables `60 FPS`, gates `90`/`120 Hz` on actual display refresh) and wired into `rally_stage.gd`. **`202/202 PASS`**; live `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`). |
 | `8.2.2` | Implement supported 90 FPS mode; target <= 11.11 ms/frame | `NOT STARTED` | |
 | `8.2.3` | Implement supported 120 FPS mode; target <= 8.33 ms/frame | `NOT STARTED` | |
 

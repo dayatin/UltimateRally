@@ -101,6 +101,20 @@ static func apply_frame_pacing(target_max_fps: int) -> void:
 	Engine.max_fps = max(0, target_max_fps)
 
 
+static func get_frame_budget_ms_for_fps(fps: int) -> float:
+	return 1000.0 / float(maxi(fps, 30))
+
+
+static func get_supported_refresh_modes(display_hz: float = -1.0) -> Array[int]:
+	var hz: float = display_hz if display_hz > 0.0 else DisplayServer.screen_get_refresh_rate()
+	var modes: Array[int] = [60]
+	if hz >= 89.0:
+		modes.append(90)
+	if hz >= 119.0:
+		modes.append(120)
+	return modes
+
+
 func get_status() -> Dictionary:
 	return {
 		"enabled": enabled,
