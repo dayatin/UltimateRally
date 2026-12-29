@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `37 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.2.2` — Desert City Architecture)** | Rollback baseline: `7c08d92`
+**Overall Summary:** `38 / 96` subphases `COMPLETED` (**Stage 5 IN PROGRESS**) | Active: **None (awaiting approval for `5.2.3` — Desert City Atmosphere & Props)** | Rollback baseline: `fe5477b`
 
 ---
 
@@ -105,7 +105,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `5.2.1` | Build expansive high-speed roads, curves, elevation changes, racing layout | `COMPLETED` | Verified `DESERT_CITY` (`16.0 m` wide tarmac/sand boulevard, `max_grade=0.07 rad`, `max_curvature=0.016`, `banking=0.6`, `elevation_scale=9.0 m`) and `NEW_YORK_CITY` inside `test_closed_loop_circuits.gd` (`pos_gap<=1mm`, `elev_gap<=1mm`, `tangent_dot>=0.9999`). **`197/197 PASS`**. |
-| `5.2.2` | Create distinctive large-scale desert-city architecture and unique buildings | `NOT STARTED` | |
+| `5.2.2` | Create distinctive large-scale desert-city architecture and unique buildings | `COMPLETED` | Built `tools/blender/build_desert_city_architecture.py` and exported **4** bespoke Desert City GLBs via Podman Blender 3.4.1 (`validate_glb.py --check-ground` **`4/4 PASS`**): `bldg_desert_spire_01` (`548` tris, `87.25 m` tall), `bldg_desert_windtower_01` (`932` tris, `30.2 m`), `bldg_desert_souk_arcade_01` (`628` tris, `16.1 m`), `bldg_desert_arch_gate_01` (`448` tris, `23.6 m` clear span). |
 | `5.2.3` | Add dunes, sand, rocks, vegetation, roadside structures, atmospheric effects | `NOT STARTED` | |
 
 ### Phase 5.3: Russian City

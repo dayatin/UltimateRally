@@ -41,3 +41,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `d2e4ed1` | `5.1.2` | `validate_glb.py --check-ground`: `5/5 PASS` (assets-only) | 5 bespoke NYC GLBs (`1,040–3,348` tris; towers up to `81.25 m`, suspension bridge `24.4 m` span) | Runtime placement in `5.1.3` | None | `PASS` |
 | 2026-12-29 | `408e8fd` | `5.1.3` | `197 passed, 0 failed` | `23/23` GLBs load; NYC towers `|lat_m|>=23m`, lamps `±9.6m`, suspension bridge wired | Phase 5.1 New York City COMPLETE | None | `PASS` |
 | 2026-12-29 | `7c08d92` | `5.2.1` | `197 passed, 0 failed` | `NEW_YORK_CITY` + `DESERT_CITY` pass closed-loop continuity (`gap<=1mm`, `dot>=0.9999`) | Multi-seed loop verified | None | `PASS` |
+| 2026-12-29 | `fe5477b` | `5.2.2` | `validate_glb.py --check-ground`: `4/4 PASS` (assets-only) | 4 bespoke Desert City GLBs (`448–932` tris; spire `87.25 m`, arch gate `23.6 m` span) | Runtime placement in `5.2.3` | None | `PASS` |
