@@ -253,3 +253,25 @@ func test_urban_solid_collider_blocks_physics_raycast_and_leaves_road_clear() ->
 	if not lane_hit.is_empty():
 		return "Active urban center racing lane obstructed by collider: %s" % str(lane_hit.get("collider"))
 	return ""
+
+
+func test_urban_facade_atlas_mipmaps_and_anisotropic_filtering_tiers() -> String:
+	var atlas: ImageTexture = PbrMaterialFactory.get_urban_facade_atlas()
+	if atlas == null or atlas.get_width() != 512 or atlas.get_height() != 512:
+		return "Expected 512x512 consolidated urban facade atlas"
+	var img: Image = atlas.get_image()
+	if img == null or not img.has_mipmaps():
+		return "Urban facade atlas missing generated mipmap chain"
+	var vp: SubViewport = SubViewport.new()
+	var lqm: LightingAndQualityManager = LightingAndQualityManager.new()
+	lqm.apply_quality_tier(RallyEnums.QualityTier.LOW, null, null, vp)
+	var low_aniso: Viewport.AnisotropicFiltering = vp.anisotropic_filtering_level
+	lqm.apply_quality_tier(RallyEnums.QualityTier.HIGH, null, null, vp)
+	var high_aniso: Viewport.AnisotropicFiltering = vp.anisotropic_filtering_level
+	lqm.apply_quality_tier(RallyEnums.QualityTier.ULTRA, null, null, vp)
+	var ultra_aniso: Viewport.AnisotropicFiltering = vp.anisotropic_filtering_level
+	lqm.free()
+	vp.free()
+	if low_aniso != Viewport.ANISOTROPY_4X or high_aniso != Viewport.ANISOTROPY_8X or ultra_aniso != Viewport.ANISOTROPY_16X:
+		return "Unexpected anisotropic filtering tiers (low=%d, high=%d, ultra=%d)" % [int(low_aniso), int(high_aniso), int(ultra_aniso)]
+	return ""

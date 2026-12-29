@@ -40,6 +40,13 @@ func apply_profile(
 		viewport.msaa_3d = active_profile.msaa_3d
 		viewport.use_debanding = active_profile.use_debanding
 		viewport.texture_mipmap_bias = active_profile.texture_mip_bias
+		match active_profile.tier:
+			RallyEnums.QualityTier.LOW, RallyEnums.QualityTier.MEDIUM:
+				viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_4X
+			RallyEnums.QualityTier.HIGH:
+				viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
+			_:
+				viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
 		if render_method == "gl_compatibility":
 			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			viewport.use_taa = false

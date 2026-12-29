@@ -590,6 +590,65 @@ static func _get_urban_facade_texture(palette_key: String, base_col: Color) -> T
 	return tex
 
 
+## Consolidated 512x512 mipmapped urban facade & prop atlas (S1.1.2):
+## Quadrants: [0,0] curtain-wall glass, [1,0] ashlar masonry, [0,1] brushed steel trim, [1,1] architectural concrete.
+static func get_urban_facade_atlas() -> ImageTexture:
+	var cache_key: String = "__urban_facade_atlas_512"
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var sz: int = 512
+	var half: int = 256
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var qx: int = 0 if x < half else 1
+			var qy: int = 0 if y < half else 1
+			var lx: int = x % half
+			var ly: int = y % half
+			var col: Color
+			if qx == 0 and qy == 0:
+				# Quadrant 0,0: Curtain-wall glass panes with crisp mullions
+				var cw: int = 32
+				var ch: int = 44
+				var rx: int = lx % cw
+				var ry: int = ly % ch
+				if rx < 3 or ry < 4:
+					col = Color(0.24, 0.27, 0.32)
+				else:
+					var grad: float = clampf(float(ry) / float(ch), 0.0, 1.0)
+					var cell_v: float = float(((lx / cw) * 7 + (ly / ch) * 13) % 5) * 0.025
+					col = Color(0.56 + cell_v, 0.66 + cell_v, 0.78 + cell_v).lerp(Color(0.36, 0.44, 0.56), grad * 0.45)
+			elif qx == 1 and qy == 0:
+				# Quadrant 1,0: Architectural masonry / ashlar cladding courses
+				var bw: int = 48
+				var bh: int = 24
+				var row_i: int = ly / bh
+				var rx2: int = (lx + (row_i % 2) * (bw / 2)) % bw
+				var ry2: int = ly % bh
+				if ry2 < 2 or rx2 < 2:
+					col = Color(0.58, 0.58, 0.58)
+				else:
+					var tone: float = 0.84 + float(((lx / bw) * 11 + row_i * 5) % 4) * 0.03
+					col = Color(tone, tone, tone)
+			elif qx == 0 and qy == 1:
+				# Quadrant 0,1: Brushed dark architectural metal & mullions
+				var streak: float = 0.72 + float((ly * 17 + (lx / 8) * 3) % 7) * 0.02
+				col = Color(streak, streak * 1.01, streak * 1.03)
+			else:
+				# Quadrant 1,1: Precast architectural concrete / limestone trim
+				var seam: bool = (lx % 64 < 2) or (ly % 64 < 2)
+				if seam:
+					col = Color(0.62, 0.62, 0.61)
+				else:
+					var grain: float = 0.86 + float((lx * 13 + ly * 29) % 5) * 0.015
+					col = Color(grain, grain, grain * 0.99)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
 static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 	var is_urban_asset: bool = (
 		asset_id.begins_with("bldg_nyc_")
@@ -621,30 +680,37 @@ static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 				up.metallic = 0.88
 				up.metallic_specular = 0.85
 			elif lname.contains("glass") or lname.contains("window"):
-				# Crisp mipmapped curtain-wall glass — zero Moire stipple, realistic sky specular
+				# Crisp mipmapped curtain-wall glass from consolidated atlas — zero Moire stipple
 				up.emission_enabled = false
 				up.roughness = 0.14
 				up.metallic = 0.68
 				up.metallic_specular = 0.88
-				up.albedo_color = up.albedo_color.lerp(Color(0.18, 0.28, 0.40), 0.45)
+				up.albedo_color = up.albedo_color.lerp(Color(0.24, 0.34, 0.48), 0.45)
 				if is_urban_asset:
-					up.albedo_texture = _get_urban_facade_texture("glass", up.albedo_color)
+					up.albedo_texture = get_urban_facade_atlas()
 					up.uv1_triplanar = true
-					up.uv1_scale = Vector3(0.16, 0.16, 0.16)
+					up.uv1_scale = Vector3(0.08, 0.08, 0.08)
+					up.uv1_offset = Vector3(0.0, 0.0, 0.0)
 			elif lname.contains("steel") or lname.contains("metal") or lname.contains("hardware") or lname.contains("crossarm"):
 				up.roughness = clampf(up.roughness, 0.30, 0.48)
 				up.metallic = maxf(up.metallic, 0.80)
+				if is_urban_asset:
+					up.albedo_texture = get_urban_facade_atlas()
+					up.uv1_triplanar = true
+					up.uv1_scale = Vector3(0.08, 0.08, 0.08)
+					up.uv1_offset = Vector3(0.0, 0.5, 0.0)
 			elif is_urban_asset:
 				# ADR-004: NEVER apply noisy gravel/rock normal maps to tall city skyscrapers!
-				# Use crisp mipmapped architectural masonry/cladding panels instead.
+				# Use consolidated mipmapped architectural masonry atlas with per-building tint.
 				up.roughness = clampf(up.roughness, 0.68, 0.88)
 				up.metallic = 0.04
 				up.metallic_specular = 0.36
 				up.normal_enabled = false
 				up.ao_enabled = false
-				up.albedo_texture = _get_urban_facade_texture("masonry", up.albedo_color)
+				up.albedo_texture = get_urban_facade_atlas()
 				up.uv1_triplanar = true
-				up.uv1_scale = Vector3(0.14, 0.14, 0.14)
+				up.uv1_scale = Vector3(0.07, 0.07, 0.07)
+				up.uv1_offset = Vector3(0.5, 0.0, 0.0)
 			elif lname.contains("snow"):
 				var sn_nrm: Texture2D = _load_pbr_tex("snow", "normal")
 				var sn_orm: Texture2D = _load_pbr_tex("snow", "orm")

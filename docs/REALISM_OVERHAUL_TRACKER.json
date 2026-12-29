@@ -189,10 +189,10 @@
       "phase": "1.1",
       "agent": "blender-microdetail-artist",
       "title": "Consolidate urban/prop textures into mipmapped anisotropic atlases (2-3 material slots/building)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Shared 512x512 mipmapped urban facade atlas in PbrMaterialFactory + 4x/8x/16x anisotropic filtering in project.godot and LightingAndQualityManager + consolidate_scene_materials(max_slots=3) in tools/blender/blender_pipeline.py + unit test; 213/213 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:31:57Z"
     },
     {
       "id": "S1.2.1",

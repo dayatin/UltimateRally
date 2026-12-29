@@ -114,11 +114,71 @@ def finalize_mesh_obj(
     return obj
 
 
-def export_asset_glb(category: str, asset_id: str) -> Path:
+MAX_BUILDING_MATERIAL_SLOTS = 3
+
+
+def consolidate_scene_materials(max_slots: int = MAX_BUILDING_MATERIAL_SLOTS) -> int:
+    """Consolidate excess scene materials so every building stays within 2-3 material slots (S1.1.2).
+
+    Groups materials into canonical semantic buckets (glass/window, metal/trim, masonry/facade)
+    when the unique material count across scene meshes exceeds `max_slots`.
+    """
+    mesh_objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    used_mats: list[bpy.types.Material] = []
+    for obj in mesh_objs:
+        for slot in obj.material_slots:
+            if slot.material is not None and slot.material not in used_mats:
+                used_mats.append(slot.material)
+    if len(used_mats) <= max_slots:
+        return len(used_mats)
+
+    buckets: dict[str, bpy.types.Material] = {}
+    for mat in used_mats:
+        lname = mat.name.lower()
+        if any(k in lname for k in ("glass", "window", "pane")):
+            key = "glass"
+        elif any(k in lname for k in ("metal", "steel", "gold", "brass", "spire", "dome", "trim", "dark")):
+            key = "trim"
+        else:
+            key = "facade"
+        if key not in buckets:
+            buckets[key] = mat
+
+    remap: dict[bpy.types.Material, bpy.types.Material] = {}
+    fallback = next(iter(buckets.values()))
+    for mat in used_mats:
+        lname = mat.name.lower()
+        if any(k in lname for k in ("glass", "window", "pane")):
+            remap[mat] = buckets.get("glass", fallback)
+        elif any(k in lname for k in ("metal", "steel", "gold", "brass", "spire", "dome", "trim", "dark")):
+            remap[mat] = buckets.get("trim", fallback)
+        else:
+            remap[mat] = buckets.get("facade", fallback)
+
+    for obj in mesh_objs:
+        for slot in obj.material_slots:
+            if slot.material in remap:
+                slot.material = remap[slot.material]
+
+    final_mats = {
+        slot.material
+        for obj in mesh_objs
+        for slot in obj.material_slots
+        if slot.material is not None
+    }
+    return len(final_mats)
+
+
+def export_asset_glb(category: str, asset_id: str, max_material_slots: int = MAX_BUILDING_MATERIAL_SLOTS) -> Path:
     src_dir = SRC_BLENDER_DIR / category
     out_dir = GAME_MODELS_DIR / category / asset_id
     src_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
+    slot_count = (
+        consolidate_scene_materials(max_material_slots)
+        if category.startswith("buildings")
+        else len({s.material for o in bpy.context.scene.objects if o.type == "MESH" for s in o.material_slots if s.material})
+    )
     blend_path = src_dir / f"{asset_id}.blend"
     glb_path = out_dir / f"{asset_id}.glb"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
@@ -131,5 +191,5 @@ def export_asset_glb(category: str, asset_id: str) -> Path:
         export_texcoords=True,
         export_materials="EXPORT",
     )
-    print(f"EXPORTED: {glb_path}")
+    print(f"EXPORTED: {glb_path} (MATERIAL_SLOTS={slot_count})")
     return glb_path
