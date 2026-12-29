@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `59 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.1.3` — Runtime Allocations, GC & Streaming Stalls)** | Rollback baseline: `d0e91dd`
+**Overall Summary:** `60 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS — Phase 8.1 COMPLETE**) | Active: **None (awaiting approval for `8.2.1` — 60 FPS Mode Budget)** | Rollback baseline: `55f196c`
 
 ---
 
@@ -161,7 +161,7 @@
 | :--- | :--- | :--- | :--- |
 | `8.1.1` | Profile CPU/GPU frame spikes, shaders, allocations, loading, synchronization | `COMPLETED` | Pinpointed **3 exact root causes of `DEF-MOB-001`** in `rally_stage.gd`: (1) lines `60–61` ignore saved `graphics_tier` & never call `create_mobile_preset()`, (2) `TrackLandmarkLibrary` always uses `vis_range_end=420m`, (3) `GlbVehicleAdapter.apply_lod_policy()` never called on live cars. `adb`: **`ADB_NOT_FOUND`** (live `iQOO 10R` `UNVERIFIED`). |
 | `8.1.2` | Fix frame pacing, scheduling, rendering/physics synchronization | `COMPLETED` | Fixed all 4 root causes of `DEF-MOB-001` in `rally_stage.gd`: (1) loads saved `graphics_tier` & applies `create_mobile_preset()` on mobile, (2) drives `chunks_ahead` from `active_profile.chunk_view_ahead`, (3) scales landmark visibility (`220/300/420/520 m`), (4) applies `apply_lod_policy()` to player & AI `GlbVehicleAdapter`s. **`202/202 PASS`**. |
-| `8.1.3` | Reduce runtime allocations, garbage collection, asset-loading stalls | `NOT STARTED` | |
+| `8.1.3` | Reduce runtime allocations, garbage collection, asset-loading stalls | `COMPLETED` | Eliminated 60–120 Hz per-frame allocations in `rally_stage.gd` (`_opp_positions_buf`, `_ai_hold_input`, `_empty_hazards`), throttled `weather_ctrl.apply_to_scene()` to `20 Hz`, and gated `adaptive_res.apply_to_viewport()` on scale delta. **`202/202 PASS`**. |
 
 ### Phase 8.2: High Refresh Rates
 | ID | Description | Status | Notes / Evidence |

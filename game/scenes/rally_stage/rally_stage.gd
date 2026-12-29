@@ -36,6 +36,11 @@ var _reference_ghost: GhostRecorder
 var _finish_overlay: Control
 var _finish_handled: bool = false
 var _last_rank: int = 1
+var _opp_positions_buf: Array[Vector3] = []
+var _ai_hold_input: InputState = null
+var _empty_hazards: Array[Vector3] = []
+var _weather_apply_accum: float = 0.0
+var _last_applied_res_scale: float = -1.0
 
 
 func _ready() -> void:
@@ -428,7 +433,10 @@ func _physics_process(delta: float) -> void:
 		horizon_mountains.global_position = Vector3(player_vehicle.global_position.x, player_vehicle.global_position.y - 18.0, player_vehicle.global_position.z)
 	_enforce_terrain_containment(player_vehicle, streamer.current_distance_m)
 	weather_ctrl.step_simulation(delta)
-	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
+	_weather_apply_accum += delta
+	if _weather_apply_accum >= 0.05:
+		_weather_apply_accum = 0.0
+		weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
 	EnvironmentPropMeshBuilder.update_foliage_interactions(
 		weather_ctrl.current_weather.wind_vector,
 		player_vehicle.global_position,
@@ -446,13 +454,16 @@ func _physics_process(delta: float) -> void:
 		damage_ctrl.apply_visual_damage(player_rig)
 		player_vehicle.set_damage_modifiers(damage_ctrl.compute_mechanical_modifiers())
 
-	# Step live AI opponents & collect world-space positions for minimap and race standings
+	# Step live AI opponents & collect world-space positions (reusing buffers to eliminate 60–120Hz GC churn)
 	var origin_off: Vector3 = streamer._accumulated_origin_offset
-	var opp_positions: Array[Vector3] = []
+	_opp_positions_buf.clear()
+	if _ai_hold_input == null:
+		_ai_hold_input = InputState.new()
+		_ai_hold_input.brake = 1.0
 	var can_drive: bool = race_ctrl.state == RallyEnums.RaceState.RACING
 	for i: int in range(ai_vehicles.size()):
 		var ai_v: RallyVehicleBody = ai_vehicles[i]
-		var ai_in: InputState = InputState.new()
+		var ai_in: InputState = _ai_hold_input
 		if can_drive:
 			ai_in = ai_coordinator.step_agent_input(
 				i,
@@ -461,18 +472,16 @@ func _physics_process(delta: float) -> void:
 				ai_v.global_transform.basis.x,
 				ai_v.telemetry.speed_mps,
 				streamer.current_distance_m,
-				[],
+				_empty_hazards,
 				weather_ctrl.current_weather.surface_wetness,
 				delta
 			)
-		else:
-			ai_in.brake = 1.0
 		ai_v.set_input_state(ai_in)
 		_enforce_terrain_containment(ai_v, streamer.current_distance_m)
 		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
 		if i < ai_glb_adapters.size() and ai_glb_adapters[i] != null:
 			ai_glb_adapters[i].update_from_telemetry(ai_v.telemetry, ai_v.config, delta)
-		opp_positions.append(ai_v.global_position + origin_off)
+		_opp_positions_buf.append(ai_v.global_position + origin_off)
 
 	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)
 	if ghost_rig != null and _reference_ghost != null and not _reference_ghost.samples.is_empty():
@@ -485,8 +494,10 @@ func _physics_process(delta: float) -> void:
 		ghost_rig.visible = false
 
 	if adaptive_res != null:
-		adaptive_res.record_frame(delta)
-		adaptive_res.apply_to_viewport(get_viewport())
+		var next_scale: float = adaptive_res.record_frame(delta)
+		if not is_equal_approx(next_scale, _last_applied_res_scale):
+			_last_applied_res_scale = next_scale
+			adaptive_res.apply_to_viewport(get_viewport())
 
 	# Compute live standings rank
 	var total_racers: int = 1 + ai_vehicles.size()
@@ -510,7 +521,7 @@ func _physics_process(delta: float) -> void:
 	codriver_speech.step_queue(delta)
 	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position + origin_off, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
 	hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
-	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, opp_positions)
+	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, _opp_positions_buf)
 
 	if race_ctrl.state == RallyEnums.RaceState.FINISHED and not _finish_handled:
 		_handle_stage_finished()

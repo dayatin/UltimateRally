@@ -63,3 +63,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `add230e` | `7.2.3` | `202 passed, 0 failed` | All 4 graphics presets persist & clamp `[LOW..ULTRA]` across desktop/mobile | **Stage 7 COMPLETE (`57/96`)** | None | `PASS` |
 | 2026-12-29 | `5d5292e` | `8.1.1` | Diagnostic-only (`202/202` baseline) | `DEF-MOB-001` 3 root causes pinpointed in `rally_stage.gd`; `ADB_NOT_FOUND` | Fix queued in `8.1.2` | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `d0e91dd` | `8.1.2` | `202 passed, 0 failed` | Fixed all 4 `DEF-MOB-001` root causes in `rally_stage.gd` | Mobile presets, chunk & GLB LODs now wired | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
+| 2026-12-29 | `55f196c` | `8.1.3` | `202 passed, 0 failed` | 60–120 Hz GC buffer reuse + `20 Hz` weather apply + gated res apply | Phase 8.1 COMPLETE (`60/96`) | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
