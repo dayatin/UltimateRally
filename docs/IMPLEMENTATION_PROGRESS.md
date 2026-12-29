@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `6 / 96` subphases `COMPLETED` (**Stage 1 COMPLETE**) | Active: **None (awaiting approval for `2.1.1`)** | Rollback baseline: `3f379cb`
+**Overall Summary:** `7 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `2.1.2`)** | Rollback baseline: `0a95022`
 
 ---
 
@@ -28,8 +28,8 @@
 ### Phase 2.1: Garage Selection
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `2.1.1` | Trace selection -> persistence -> race initialization -> spawning; identify default-car root cause | `NOT STARTED` | |
-| `2.1.2` | Fix selection persistence across tracks, races, and modes; verify correct vehicle loads | `NOT STARTED` | |
+| `2.1.1` | Trace selection -> persistence -> race initialization -> spawning; identify default-car root cause | `COMPLETED` | Confirmed 5-step trace in `docs/ULTIMATERALLY_MASTER_PLAN.md`: `SaveProfileData` omits 9 free `0 Cr` CC0 cars from `unlocked_vehicles`; `garage_menu.gd:717` silently skips updating `active_vehicle_id` on `RACE NOW`/`BACK`; `career_menu.gd` disables them. |
+| `2.1.2` | Fix selection persistence across tracks, races, and modes; verify correct vehicle loads | `NOT STARTED` | Next subphase |
 | `2.1.3` | Apply selected vehicle model, specs, physics, sounds, visuals, and performance; validate differences | `NOT STARTED` | |
 
 ### Phase 2.2: Acceleration & Racing

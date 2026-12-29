@@ -3,7 +3,7 @@
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` / OpenGL 3.3 / OpenGL ES 3.0)  
 **Baseline Commit (Rollback Point):** `7d1a475` (`main`)  
 **Execution Contract:** Strictly `Stage -> Phase -> ONE Subphase -> Inspect -> Root Cause -> Baseline -> Implement -> Test -> Measure -> Regression Check -> Document -> PASS -> Next Subphase`  
-**Active Subphase:** `1.2.3` (**COMPLETED** — **STAGE 1 COMPLETE**) -> Next: `2.1.1` (awaiting user approval)
+**Active Subphase:** `2.1.1` (**COMPLETED**) -> Next: `2.1.2` (awaiting user approval)
 
 ---
 
@@ -124,3 +124,15 @@ Classification legend: **`working`** (verified in code + tests) | **`partial`** 
 | **`DEF-ROOF-004`** | `bldg_grandstand_01.glb` (`tools/blender/build_buildings.py:199`) | **Medium** | Canopy roof pitch vs strut heights (`z=6.2`, front `y=0.2` vs back `y=5.6`) requires visual cross-check and sign verification in Blender (`3.1.1`). | `3.1.1` |
 | **`DEF-VAL-001`** | `scripts/validate_glb.py` | **Medium** | Validator checks triangle budget and basic glTF structure (`30/30 PASS`), but does **not** detect inverted roof slopes, missing winding/normal checks, or UV stretch. | `3.1.3` |
 | **`DEF-MAT-001`** | `tools/blender/build_buildings.py:26-44` | **Medium** | Bespoke buildings use flat scalar Principled BSDF colors with procedural box UVs (`co * 0.25`) rather than textured albedo/normal/roughness PBR maps. | `3.2.2` / `3.3.2` |
+
+---
+
+## Subphase 2.1.1 — Garage Selection -> Spawn End-to-End Trace (`DEF-GARAGE-001`)
+
+1. **`SaveProfileData` (`game/src/gameplay/save_profile_data.gd:12`):** Initializes `unlocked_vehicles = [&"rally_fwd_junior"]` only. The 9 free CC0 GLB cars (`cost == 0` in `vehicle_roster.gd:35-43`) are **not** unlocked by default.
+2. **`GarageMenu.select_vehicle_preview()` (`game/scenes/garage/garage_menu.gd:638`):** Updates in-memory `selected_vehicle_id` and displays the 3D preview, but does **not** persist `profile.active_vehicle_id`.
+3. **`GarageMenu.save_current_setup()` (`game/scenes/garage/garage_menu.gd:716-719`):** Guards `profile.active_vehicle_id = selected_vehicle_id` behind `if selected_vehicle_id in profile.unlocked_vehicles:`. Clicking any free `0 Cr` CC0 car (or any non-owned car) and clicking `RACE NOW` or `BACK TO MENU` **silently drops the selection** and saves the old `active_vehicle_id` (`&"rally_fwd_junior"`).
+4. **`CareerMenu.vehicle_picker` (`game/scenes/career/career_menu.gd:96-103`):** Disables every car not in `profile.unlocked_vehicles`, blocking all 9 free `0 Cr` CC0 cars in Career until manually bought.
+5. **`RallyStage._ready()` (`game/scenes/rally_stage/rally_stage.gd:105-106`):** Reads `SaveManager.load_profile()["profile"].active_vehicle_id` — which is still `&"rally_fwd_junior"`, faithfully spawning the default car.
+
+**Fix Plan (Subphase `2.1.2`):** Ensure all `cost <= 0` vehicles are auto-unlocked on profile creation/load, persist `active_vehicle_id` immediately when selecting an owned/free vehicle in Garage & `RACE NOW`, and add automated persistence tests across Career/Garage/Stage.
