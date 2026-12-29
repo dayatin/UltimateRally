@@ -54,3 +54,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `0089ab8` | `6.1.3` | `200 passed, 0 failed` | Tier-aware `GlbVehicleAdapter.apply_lod_policy()` (`140–340m`, fade margin `18m`) | Phase 6.1 Vehicle Modeling COMPLETE (`48/96` = 50%) | None | `PASS` |
 | 2026-12-29 | `2cafe29` | `6.2.1` | `200 passed, 0 failed` | GLB centered suspension compression/extension + airborne droop (`wt.grounded`) | 0 script errors | None | `PASS` |
 | 2026-12-29 | `0ffe5e8` | `6.2.2` | `201 passed, 0 failed` | Front-axle steer isolation, shadow fade, Quaternius `BackWheels` fix (`50/96` done) | 0 script errors | None | `PASS` |
+| 2026-12-29 | `79086c5` | `6.2.3` | `201 passed, 0 failed` | Tier-scaled `SkidMarksMMI` visibility range + full surface VFX audit | **Stage 6 COMPLETE (`51/96`)** | None | `PASS` |
