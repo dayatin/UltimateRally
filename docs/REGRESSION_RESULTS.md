@@ -22,3 +22,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `dec1cbb` | `3.1.1` | `196 passed, 0 failed` (rebuilding) | Blender 3.4.1 re-export; Nordic `6.30 > 4.04`, Chalet `7.89 > 5.30` (`A_FRAME=True`) | `6/6` buildings `validate_glb.py` PASS | None | `PASS` |
 | 2026-12-29 | `0deb7cf` | `3.1.2` | `196 passed, 0 failed` | `30/30` GLB ground-pivot audit; roadside buildings seated on terrain | Windows `BOOT_OK` (`0deb7cf`) | None | `PASS` |
 | 2026-12-29 | `5173599` | `3.1.3` | `196 passed, 0 failed` (validator-only) | `validate_glb.py`: `30/30` PASS (normals + A-frame roof checks) | Phase 3.1 COMPLETE, `QG-05` PASS | None | `PASS` |
+| 2026-12-29 | `cbeb7fc` | `3.2.1` | `196 passed, 0 failed` (tooling-only) | `run_blender_pipeline.py`: `6/6` buildings export + validate PASS | Shared Blender pipeline established | None | `PASS` |
