@@ -67,3 +67,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `bfda702` | `8.2.1` | `202 passed, 0 failed` | Display-refresh-gated `60/90/120 Hz` modes wired in `rally_stage.gd` | `60 FPS` = `16.67 ms` baseline | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `29c874d` | `8.2.2` | `203 passed, 0 failed` | `60/90/120 Hz` mode gating + `90 FPS` (`11.11 ms`) pacing verified | Unsupported modes disabled | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `461755b` | `8.2.3` | `203 passed, 0 failed` | `120 FPS` (`8.33 ms`) target wired into `adaptive_res` + pacing test | Phase 8.2 COMPLETE (`63/96`) | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
+| 2026-12-29 | `3324d33` | `8.3.1` | `203 passed, 0 failed` | ETC2/ASTC & S3TC/BPTC verified; Mobile Balanced `mip_bias 0.35 -> 0.15` | +0 MB VRAM | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
