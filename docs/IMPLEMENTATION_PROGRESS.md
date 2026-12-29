@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `78 / 96` subphases `COMPLETED` (**Stage 9 COMPLETE — Entering Final Stage 10!**) | Active: **None (awaiting approval for `10.1.1` — Garage, Persistence & Spawn QA)** | Rollback baseline: `d850f43`
+**Overall Summary:** `79 / 96` subphases `COMPLETED` (**Stage 10 — Final QA & Release IN PROGRESS**) | Active: **None (awaiting approval for `10.1.2` — All 13 Tracks & Collision QA)** | Rollback baseline: `5d8532a`
 
 ---
 
@@ -212,7 +212,7 @@
 ### Phase 10.1: Functional QA
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `10.1.1` | Verify all garage selections, vehicle persistence, race spawning | `NOT STARTED` | |
+| `10.1.1` | Verify all garage selections, vehicle persistence, race spawning | `COMPLETED` | Verified **`9/9`** external CC0 vehicle GLBs via `validate_glb.py --check-ground` (all `PASS`; Quaternius solid-color UV warnings benign). Verified `test_garage_menu_3d_turntable_livery_and_tuning_persistence`, `test_free_glb_vehicle_selection_persists_without_buy_click` (`DEF-GARAGE-001`), and `test_distinct_vehicles_apply_unique_specs_and_models` (**`204/204 PASS`**). |
 | `10.1.2` | Verify every track, collisions, navigation, geometry, gameplay | `NOT STARTED` | |
 | `10.1.3` | Verify acceleration, braking, handling, overtaking, AI, race completion | `NOT STARTED` | |
 
