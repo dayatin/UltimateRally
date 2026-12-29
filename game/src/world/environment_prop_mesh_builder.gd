@@ -768,70 +768,52 @@ static func _build_cliff_outcrop_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
 
 
 static func _build_shrub_cluster_mesh(profile: BiomeVisualProfile) -> ArrayMesh:
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.38, 0.44, 0.24)
-	mat.roughness = 0.96
-	if profile.biome_type == RallyEnums.BiomeType.DESERT_CANYON:
-		mat.albedo_color = Color(0.56, 0.48, 0.30)
-		mat.roughness = 0.94
-	elif profile.biome_type == RallyEnums.BiomeType.NORDIC_SNOW:
-		mat.albedo_color = Color(0.82, 0.87, 0.92)
-		mat.roughness = 0.88
-	elif profile.biome_type == RallyEnums.BiomeType.ALPINE_PASS:
-		mat.albedo_color = Color(0.34, 0.38, 0.25)
-	mat.metallic = 0.0
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(1.6, 1.6, 1.6)
-	var grass_alb: String = "res://assets/textures/pbr/grass/grass_albedo.png"
-	var grass_nrm: String = "res://assets/textures/pbr/grass/grass_normal.png"
-	if ResourceLoader.exists(grass_alb):
-		mat.albedo_texture = load(grass_alb) as Texture2D
-	if ResourceLoader.exists(grass_nrm):
-		mat.normal_enabled = true
-		mat.normal_texture = load(grass_nrm) as Texture2D
-		mat.normal_scale = 1.6
+	# S4.2.2: Replace solid moss-pillow dome blobs with fanned alpha-scissor ground vegetation cards
+	# (grass tufts, meadow wildflowers, desert scrub, autumn fallen leaves, frost-tipped snow scrub).
+	var kind: StringName = &"grass_wildflower"
+	var tint: Color = Color(0.86, 0.92, 0.78)
+	match profile.biome_type:
+		RallyEnums.BiomeType.DESERT_CANYON, RallyEnums.BiomeType.SAVANNAH_DIRT:
+			kind = &"desert_scrub"
+			tint = Color(0.92, 0.86, 0.72)
+		RallyEnums.BiomeType.AUTUMN_HIGHLAND:
+			kind = &"autumn_leaves"
+			tint = Color(0.96, 0.84, 0.70)
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			kind = &"snow_scrub"
+			tint = Color(0.76, 0.80, 0.86)
+		RallyEnums.BiomeType.ALPINE_PASS:
+			kind = &"grass_wildflower"
+			tint = Color(0.80, 0.88, 0.74)
+
+	var mat: ShaderMaterial = PbrMaterialFactory.create_ground_foliage_card_material(tint, kind)
+	_foliage_materials.append(mat)
+	mat.set_meta(&"base_wind_strength", 0.16)
 
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 5 overlapping sculpted organic bush-dome lobes rooted -0.22m below y=0 (zero stripe artifacts)
-	var puffs: Array[Array] = [
-		[Vector3( 0.00, 0.26,  0.00), 0.56, 0.46],
-		[Vector3( 0.42, 0.16,  0.18), 0.42, 0.34],
-		[Vector3(-0.38, 0.14,  0.22), 0.40, 0.32],
-		[Vector3( 0.14, 0.12, -0.40), 0.38, 0.30],
-		[Vector3(-0.24, 0.15, -0.28), 0.36, 0.30],
+	# 6 intersecting fanned alpha-scissor cards (12 tris total — 23x lighter than sphere blobs)
+	var card_specs: Array[Array] = [
+		[Vector3(0.0, 0.0, 0.0), 0.0, 1.15, 0.82],
+		[Vector3(0.0, 0.0, 0.0), PI / 3.0, 1.15, 0.80],
+		[Vector3(0.0, 0.0, 0.0), 2.0 * PI / 3.0, 1.10, 0.78],
+		[Vector3(0.28, 0.0, 0.18), 0.45, 0.88, 0.62],
+		[Vector3(-0.26, 0.0, 0.22), 1.65, 0.85, 0.60],
+		[Vector3(0.05, 0.0, -0.30), 2.65, 0.86, 0.64],
 	]
-	var lat_segs: int = 4
-	var lon_segs: int = 7
-	for pf: Array in puffs:
-		var center: Vector3 = pf[0] as Vector3
-		var rad_xz: float = float(pf[1])
-		var rad_y: float = float(pf[2])
-		var grid: Array[Array] = []
-		for la: int in range(lat_segs + 1):
-			var phi: float = float(la) / float(lat_segs) * PI
-			var row: Array[Vector3] = []
-			for lo: int in range(lon_segs + 1):
-				var theta: float = float(lo) / float(lon_segs) * TAU
-				var jitter: float = 0.86 + 0.18 * sin(theta * 3.0 + center.x * 5.0) * cos(phi * 2.0)
-				var pt: Vector3 = center + Vector3(
-					sin(phi) * cos(theta) * rad_xz * jitter,
-					cos(phi) * rad_y * jitter,
-					sin(phi) * sin(theta) * rad_xz * jitter
-				)
-				if pt.y < -0.22:
-					pt.y = -0.22
-				row.append(pt)
-			grid.append(row)
-		for la: int in range(lat_segs):
-			for lo: int in range(lon_segs):
-				var p00: Vector3 = grid[la][lo] as Vector3
-				var p01: Vector3 = grid[la][lo + 1] as Vector3
-				var p10: Vector3 = grid[la + 1][lo] as Vector3
-				var p11: Vector3 = grid[la + 1][lo + 1] as Vector3
-				_add_tri_uv(st, p00, p10, p01, Vector2(0, 0), Vector2(0, 1), Vector2(1, 0))
-				_add_tri_uv(st, p01, p10, p11, Vector2(1, 0), Vector2(0, 1), Vector2(1, 1))
+	for spec: Array in card_specs:
+		var c: Vector3 = spec[0] as Vector3
+		var yaw: float = float(spec[1])
+		var hw: float = float(spec[2]) * 0.5
+		var h: float = float(spec[3])
+		var dir: Vector3 = Vector3(cos(yaw), 0.0, sin(yaw))
+		var p0: Vector3 = c - dir * hw + Vector3(0.0, -0.04, 0.0)
+		var p1: Vector3 = c + dir * hw + Vector3(0.0, -0.04, 0.0)
+		var p2: Vector3 = c + dir * hw + Vector3(0.0, h, 0.0)
+		var p3: Vector3 = c - dir * hw + Vector3(0.0, h, 0.0)
+		_add_tri_uv(st, p0, p3, p1, Vector2(0.0, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 1.0))
+		_add_tri_uv(st, p1, p3, p2, Vector2(1.0, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 0.0))
 
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()

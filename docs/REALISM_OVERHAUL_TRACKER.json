@@ -429,10 +429,10 @@
       "phase": "4.2",
       "agent": "blender-microdetail-artist",
       "title": "Replace moss pillow blobs with MultiMesh grass tufts, shrubs, ferns, wildflowers, desert scrub & scree",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Replaced 5-dome moss pillow blobs in EnvironmentPropMeshBuilder._build_shrub_cluster_mesh() with 6 intersecting fanned alpha-scissor ground-vegetation cards (12 tris, 23x lighter) shaded by foliage_wind.gdshader with biome-matched mipmapped RGBA8 card textures (grass_wildflower, desert_scrub, autumn_leaves, snow_scrub) in PbrMaterialFactory alongside MultiMesh ferns & rock scree; 228/228 PASS, 82/82 live OpenGL3 frames 0 shader errors (club_forest dc=547, visually confirmed grass tufts), security_audit PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T17:18:24Z"
     },
     {
       "id": "S4.3.1",

@@ -154,9 +154,16 @@ func test_biome_specific_vegetation_meshes_and_ferns() -> String:
 	if desert_tree.get_surface_count() != 1:
 		return "Expected 1-surface desert cactus mesh in DESERT_CANYON, got %d" % desert_tree.get_surface_count()
 
-	var snow_shrub_mat: StandardMaterial3D = EnvironmentPropMeshBuilder.get_shrub_mesh(snow).surface_get_material(0) as StandardMaterial3D
-	if snow_shrub_mat == null or snow_shrub_mat.albedo_color.r < 0.75:
-		return "Expected frost-tinted shrub material in NORDIC_SNOW"
+	var snow_shrub: ArrayMesh = EnvironmentPropMeshBuilder.get_shrub_mesh(snow)
+	var snow_shrub_mat: ShaderMaterial = snow_shrub.surface_get_material(0) as ShaderMaterial
+	if snow_shrub_mat == null or snow_shrub_mat.shader == null or not snow_shrub_mat.shader.resource_path.ends_with("foliage_wind.gdshader"):
+		return "Expected foliage_wind.gdshader alpha-scissor ground vegetation cards in NORDIC_SNOW"
+	var snow_tint: Color = snow_shrub_mat.get_shader_parameter("albedo_tint") as Color
+	if snow_tint.b < 0.75:
+		return "Expected frost-tinted shrub card albedo_tint in NORDIC_SNOW"
+	var snow_verts: int = (snow_shrub.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if snow_verts > 48:
+		return "Expected lightweight alpha-scissor grass/scrub cards (<=48 verts, zero moss pillow blobs), got %d" % snow_verts
 
 	var spline: RoadSplineGenerator = RoadSplineGenerator.new(2026)
 	var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(2026)

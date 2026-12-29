@@ -840,6 +840,85 @@ static func create_foliage_card_material(tint: Color, kind: StringName = &"maple
 	return mat
 
 
+static func get_ground_foliage_card_texture(kind: StringName = &"grass_wildflower") -> ImageTexture:
+	var cache_key: String = "__ground_foliage_%s" % String(kind)
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var is_desert: bool = (kind == &"desert_scrub")
+	var is_autumn: bool = (kind == &"autumn_leaves")
+	var is_snow: bool = (kind == &"snow_scrub")
+
+	# Draw 11 organic fanning grass/scrub blades + optional meadow wildflowers / autumn leaves
+	var blade_count: int = 9 if is_desert else 13
+	for bi: int in range(blade_count):
+		var frac: float = float(bi) / float(blade_count - 1)
+		var base_x: float = 0.16 + frac * 0.68
+		var lean: float = (frac - 0.5) * (0.42 if is_desert else 0.34)
+		var max_h: float = 0.58 + 0.34 * sin(frac * PI + float(bi % 3) * 0.4)
+		var half_w_base: float = 0.022 if is_desert else 0.032
+		for py: int in range(sz):
+			var v: float = 1.0 - float(py) / float(sz - 1) # 0 at bottom, 1 at top
+			if v > max_h:
+				continue
+			var t: float = v / maxf(max_h, 0.01)
+			var cx: float = base_x + lean * t * t
+			var hw: float = half_w_base * (1.0 - t * 0.85)
+			var x_min: int = maxi(int(floor((cx - hw) * float(sz - 1))), 0)
+			var x_max: int = mini(int(ceil((cx + hw) * float(sz - 1))), sz - 1)
+			var shade: float = clampf(0.46 + 0.50 * t, 0.35, 1.0)
+			var col: Color
+			if is_desert:
+				col = Color(shade * 0.78, shade * 0.72, shade * 0.46, 1.0)
+			elif is_autumn:
+				col = Color(shade * 0.92, shade * 0.54, shade * 0.24, 1.0) if (bi % 2 == 0) else Color(shade * 0.76, shade * 0.32, shade * 0.18, 1.0)
+			elif is_snow:
+				col = Color(shade * 0.68, shade * 0.74, shade * 0.76, 1.0)
+			else:
+				col = Color(shade * 0.66, shade * 0.88, shade * 0.44, 1.0)
+			for px: int in range(x_min, x_max + 1):
+				img.set_pixel(px, py, col)
+
+	# Scatter tiny wildflower blossoms on meadow grass / fallen leaves on autumn tufts
+	if not is_desert and not is_snow:
+		var dots: Array[Vector2] = [Vector2(0.28, 0.62), Vector2(0.52, 0.76), Vector2(0.70, 0.58), Vector2(0.40, 0.48)]
+		for di: int in range(dots.size()):
+			var dc: Vector2 = dots[di]
+			var fcol: Color = Color(0.95, 0.78, 0.22, 1.0) if (di % 2 == 0) else Color(0.92, 0.90, 0.86, 1.0)
+			if is_autumn:
+				fcol = Color(0.86, 0.34, 0.14, 1.0)
+			var cx_i: int = int(dc.x * float(sz - 1))
+			var cy_i: int = int((1.0 - dc.y) * float(sz - 1))
+			for oy: int in range(-3, 4):
+				for ox: int in range(-3, 4):
+					if ox * ox + oy * oy <= 9:
+						var px2: int = clampi(cx_i + ox, 0, sz - 1)
+						var py2: int = clampi(cy_i + oy, 0, sz - 1)
+						img.set_pixel(px2, py2, fcol)
+
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+static func create_ground_foliage_card_material(tint: Color, kind: StringName = &"grass_wildflower") -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://src/rendering/shaders/foliage_wind.gdshader") as Shader
+	var safe_tint: Color = clamp_snow_albedo(tint) if kind == &"snow_scrub" else clamp_pbr_albedo(tint)
+	mat.set_shader_parameter("albedo_tex", get_ground_foliage_card_texture(kind))
+	mat.set_shader_parameter("albedo_tint", safe_tint)
+	mat.set_shader_parameter("alpha_scissor", 0.38)
+	mat.set_shader_parameter("roughness_val", 0.88)
+	mat.set_shader_parameter("wind_strength", 0.16)
+	mat.set_shader_parameter("wind_speed", 1.75)
+	mat.set_shader_parameter("sway_base_y", 0.0)
+	mat.set_shader_parameter("sway_height", 0.85)
+	return mat
+
+
 static func clamp_snow_albedo(c: Color) -> Color:
 	# S1.2.1: Enforce snow albedo <= 0.78 linear with cool blue sky fill so white-clip stays < 3%
 	var lin: Color = c.srgb_to_linear()
