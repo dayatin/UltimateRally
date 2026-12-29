@@ -23,20 +23,33 @@ const ASSET_PATHS: Dictionary = {
 	"bldg_alpine_chalet_01": "res://assets/models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
 	"bldg_desert_outpost_01": "res://assets/models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
 	"bldg_nordic_cabin_01": "res://assets/models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+	# Buildings (8 New York City)
 	"bldg_nyc_artdeco_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_artdeco_tower_01/bldg_nyc_artdeco_tower_01.glb",
 	"bldg_nyc_glass_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
 	"bldg_nyc_brownstone_block_01": "res://assets/models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
 	"bldg_nyc_corner_plaza_01": "res://assets/models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
-	# Buildings (4 Desert City)
+	"bldg_nyc_soho_loft_01": "res://assets/models/buildings_nyc/bldg_nyc_soho_loft_01/bldg_nyc_soho_loft_01.glb",
+	"bldg_nyc_tenement_01": "res://assets/models/buildings_nyc/bldg_nyc_tenement_01/bldg_nyc_tenement_01.glb",
+	"bldg_nyc_flatiron_01": "res://assets/models/buildings_nyc/bldg_nyc_flatiron_01/bldg_nyc_flatiron_01.glb",
+	"bldg_nyc_financial_01": "res://assets/models/buildings_nyc/bldg_nyc_financial_01/bldg_nyc_financial_01.glb",
+	# Buildings (8 Desert City)
 	"bldg_desert_spire_01": "res://assets/models/buildings_desert_city/bldg_desert_spire_01/bldg_desert_spire_01.glb",
 	"bldg_desert_windtower_01": "res://assets/models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
 	"bldg_desert_souk_arcade_01": "res://assets/models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
 	"bldg_desert_arch_gate_01": "res://assets/models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
-	# Buildings (4 Russian City)
+	"bldg_desert_mashrabiya_01": "res://assets/models/buildings_desert_city/bldg_desert_mashrabiya_01/bldg_desert_mashrabiya_01.glb",
+	"bldg_desert_courtyard_villa_01": "res://assets/models/buildings_desert_city/bldg_desert_courtyard_villa_01/bldg_desert_courtyard_villa_01.glb",
+	"bldg_desert_hotel_01": "res://assets/models/buildings_desert_city/bldg_desert_hotel_01/bldg_desert_hotel_01.glb",
+	"bldg_desert_emirate_tower_01": "res://assets/models/buildings_desert_city/bldg_desert_emirate_tower_01/bldg_desert_emirate_tower_01.glb",
+	# Buildings (8 Russian City)
 	"bldg_russian_sister_tower_01": "res://assets/models/buildings_russian_city/bldg_russian_sister_tower_01/bldg_russian_sister_tower_01.glb",
 	"bldg_russian_neoclassical_01": "res://assets/models/buildings_russian_city/bldg_russian_neoclassical_01/bldg_russian_neoclassical_01.glb",
 	"bldg_russian_cathedral_01": "res://assets/models/buildings_russian_city/bldg_russian_cathedral_01/bldg_russian_cathedral_01.glb",
 	"bldg_russian_avenue_gate_01": "res://assets/models/buildings_russian_city/bldg_russian_avenue_gate_01/bldg_russian_avenue_gate_01.glb",
+	"bldg_russian_winter_palace_01": "res://assets/models/buildings_russian_city/bldg_russian_winter_palace_01/bldg_russian_winter_palace_01.glb",
+	"bldg_russian_imperial_arcade_01": "res://assets/models/buildings_russian_city/bldg_russian_imperial_arcade_01/bldg_russian_imperial_arcade_01.glb",
+	"bldg_russian_constructivist_01": "res://assets/models/buildings_russian_city/bldg_russian_constructivist_01/bldg_russian_constructivist_01.glb",
+	"bldg_russian_moscow_tower_01": "res://assets/models/buildings_russian_city/bldg_russian_moscow_tower_01/bldg_russian_moscow_tower_01.glb",
 	# Bridges (5)
 	"bridge_nyc_suspension_01": "res://assets/models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
 	# Utilities (5)
@@ -233,19 +246,24 @@ static func build_stage_landmark_plan(
 			"bldg_nyc_glass_tower_01",
 			"bldg_nyc_brownstone_block_01",
 			"bldg_nyc_corner_plaza_01",
+			"bldg_nyc_soho_loft_01",
+			"bldg_nyc_tenement_01",
+			"bldg_nyc_flatiron_01",
+			"bldg_nyc_financial_01",
 		]
 		var nyc_skyline: Array[String] = [
 			"bldg_nyc_artdeco_tower_01",
 			"bldg_nyc_glass_tower_01",
-			"bldg_nyc_corner_plaza_01",
+			"bldg_nyc_flatiron_01",
+			"bldg_nyc_financial_01",
 		]
 		var nyc_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var bridge_d: float = nyc_max_d * 0.34
 		plan.append({"id": "bridge_nyc_suspension_01", "dist_m": bridge_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var city_d: float = 54.0
 		var b_idx: int = 0
-		var nyc_midtown: Array[String] = ["bldg_nyc_glass_tower_01", "bldg_nyc_artdeco_tower_01", "bldg_nyc_corner_plaza_01"]
-		var nyc_historic: Array[String] = ["bldg_nyc_brownstone_block_01", "bldg_nyc_corner_plaza_01", "bldg_nyc_brownstone_block_01", "bldg_nyc_artdeco_tower_01"]
+		var nyc_midtown: Array[String] = ["bldg_nyc_glass_tower_01", "bldg_nyc_artdeco_tower_01", "bldg_nyc_flatiron_01", "bldg_nyc_financial_01"]
+		var nyc_historic: Array[String] = ["bldg_nyc_brownstone_block_01", "bldg_nyc_soho_loft_01", "bldg_nyc_tenement_01", "bldg_nyc_corner_plaza_01"]
 		while city_d < nyc_max_d:
 			var ch: int = PropScatterGenerator.derive_chunk_seed(world_seed, b_idx, 9413)
 			var zone_t: float = city_d / nyc_max_d
@@ -295,6 +313,10 @@ static func build_stage_landmark_plan(
 			"bldg_desert_spire_01",
 			"bldg_desert_windtower_01",
 			"bldg_desert_souk_arcade_01",
+			"bldg_desert_mashrabiya_01",
+			"bldg_desert_courtyard_villa_01",
+			"bldg_desert_hotel_01",
+			"bldg_desert_emirate_tower_01",
 		]
 		var dc_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var gate_1_d: float = dc_max_d * 0.28
@@ -303,8 +325,8 @@ static func build_stage_landmark_plan(
 		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var dc_d: float = 64.0
 		var dc_idx: int = 0
-		var dc_downtown: Array[String] = ["bldg_desert_spire_01", "bldg_desert_spire_01", "bldg_desert_windtower_01"]
-		var dc_souk: Array[String] = ["bldg_desert_souk_arcade_01", "bldg_desert_windtower_01", "bldg_desert_souk_arcade_01"]
+		var dc_downtown: Array[String] = ["bldg_desert_spire_01", "bldg_desert_emirate_tower_01", "bldg_desert_hotel_01", "bldg_desert_mashrabiya_01"]
+		var dc_souk: Array[String] = ["bldg_desert_souk_arcade_01", "bldg_desert_windtower_01", "bldg_desert_courtyard_villa_01", "bldg_desert_mashrabiya_01"]
 		while dc_d < dc_max_d:
 			var dh: int = PropScatterGenerator.derive_chunk_seed(world_seed, dc_idx, 9721)
 			var dc_zone_t: float = dc_d / dc_max_d
@@ -350,6 +372,10 @@ static func build_stage_landmark_plan(
 			"bldg_russian_sister_tower_01",
 			"bldg_russian_neoclassical_01",
 			"bldg_russian_cathedral_01",
+			"bldg_russian_winter_palace_01",
+			"bldg_russian_imperial_arcade_01",
+			"bldg_russian_constructivist_01",
+			"bldg_russian_moscow_tower_01",
 		]
 		var ru_max_d: float = maxf(stage_length_m - 12.0, 600.0)
 		var ru_gate_1_d: float = ru_max_d * 0.32
@@ -358,8 +384,8 @@ static func build_stage_landmark_plan(
 		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
 		var ru_d: float = 60.0
 		var ru_idx: int = 0
-		var ru_square: Array[String] = ["bldg_russian_cathedral_01", "bldg_russian_neoclassical_01", "bldg_russian_sister_tower_01"]
-		var ru_boulevard: Array[String] = ["bldg_russian_sister_tower_01", "bldg_russian_sister_tower_01", "bldg_russian_neoclassical_01"]
+		var ru_square: Array[String] = ["bldg_russian_cathedral_01", "bldg_russian_winter_palace_01", "bldg_russian_imperial_arcade_01", "bldg_russian_neoclassical_01"]
+		var ru_boulevard: Array[String] = ["bldg_russian_sister_tower_01", "bldg_russian_moscow_tower_01", "bldg_russian_constructivist_01", "bldg_russian_neoclassical_01"]
 		while ru_d < ru_max_d:
 			var rh: int = PropScatterGenerator.derive_chunk_seed(world_seed, ru_idx, 9857)
 			var ru_zone_t: float = ru_d / ru_max_d
@@ -529,12 +555,13 @@ static func spawn_landmarks_for_stage(
 		if aid.begins_with("prop_parked_"):
 			world_basis = world_basis.scaled(Vector3.ONE * 1.35)
 		var world_xf: Transform3D = Transform3D(world_basis, target_pos + Vector3(0.0, y_off, 0.0))
-		var cast_shadows: bool = not (absf(lat_m) >= 44.0 or aid.begins_with("prop_urban_bench") or aid.begins_with("util_") or aid.begins_with("prop_parked_"))
+		var cast_shadows: bool = not (absf(lat_m) >= 44.0 or aid.begins_with("prop_urban_bench") or aid.begins_with("util_") or aid.begins_with("prop_parked_") or aid.begins_with("prop_tree_") or aid == "prop_urban_race_arch_01")
 
 		if _is_multimesh_batchable(aid):
 			var parts: Array[Dictionary] = _get_glb_mesh_parts(aid)
 			if not parts.is_empty():
-				var bkey: String = "%s|%d" % [aid, 1 if cast_shadows else 0]
+				# Merge all rows of each building archetype into ONE MultiMesh bucket (halving draw calls)
+				var bkey: String = ("%s|1" % aid) if aid.begins_with("bldg_") else ("%s|%d" % [aid, 1 if cast_shadows else 0])
 				if not batch_buckets.has(bkey):
 					batch_buckets[bkey] = []
 				(batch_buckets[bkey] as Array).append(world_xf)
@@ -584,7 +611,7 @@ static func spawn_landmarks_for_stage(
 			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
 		if aid == "prop_urban_traffic_light_01":
-			asset_vis_end = minf(vis_range_end, 260.0)
+			asset_vis_end = minf(vis_range_end, 150.0)
 		elif aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			asset_vis_end = maxf(vis_range_end, 680.0)
 		_apply_visibility_range(inst, asset_vis_end, cast_shadows)
@@ -606,8 +633,12 @@ static func spawn_landmarks_for_stage(
 			part_xfs.resize(inst_xfs.size())
 			for ii: int in range(inst_xfs.size()):
 				part_xfs[ii] = (inst_xfs[ii] as Transform3D) * rel_xf
-			var mm_node_name: String = "Batch_%s_%d_%s" % [aid, pi, "sh" if do_shadow else "nosh"]
-			_add_multimesh(root, mm_node_name, part_mesh, null, part_xfs, 0.0, do_shadow)
+			# Only main structural body (pi == 0) casts directional shadows on tall hero buildings;
+			# flush window panes, trim strips & mid-rise infill skip shadow cascades to stay <= 650 DC.
+			var is_midrise_infill: bool = (aid == "bldg_nyc_tenement_01" or aid == "bldg_nyc_soho_loft_01" or aid == "bldg_nyc_corner_plaza_01")
+			var part_shadow: bool = do_shadow and (not aid.begins_with("bldg_") or (pi == 0 and not is_midrise_infill))
+			var mm_node_name: String = "Batch_%s_%d_%s" % [aid, pi, "sh" if part_shadow else "nosh"]
+			_add_multimesh(root, mm_node_name, part_mesh, null, part_xfs, 0.0, part_shadow)
 
 	if not plinth_xfs.is_empty():
 		var p_box: BoxMesh = BoxMesh.new()
@@ -957,10 +988,19 @@ static func _add_multimesh(
 		return
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var use_tint: bool = mm_name.begins_with("Batch_bldg_")
+	if use_tint:
+		mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
 	for i: int in range(xfs.size()):
 		mm.set_instance_transform(i, xfs[i])
+		if use_tint:
+			var h: int = (i * 2654435761) & 0xFFFF
+			var dr: float = 0.90 + float(h % 15) * 0.01
+			var dg: float = 0.90 + float((h >> 4) % 15) * 0.01
+			var db: float = 0.90 + float((h >> 8) % 15) * 0.01
+			mm.set_instance_color(i, Color(dr, dg, db, 1.0))
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = mm_name
 	mmi.multimesh = mm

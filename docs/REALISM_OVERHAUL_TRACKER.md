@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`33 / 56` (58.9%)**  
-**Status Breakdown:** `VERIFIED`: 33 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 23  
-**Active Subphase:** `NONE` | **Next Queued:** `S4.1.2`
+**Verified Progress:** **`34 / 56` (60.7%)**  
+**Status Breakdown:** `VERIFIED`: 34 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 22  
+**Active Subphase:** `NONE` | **Next Queued:** `S4.2.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -12,7 +12,7 @@
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 6 | 6 | 100.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 7 | 7 | 100.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 5 | 5 | 100.0% |
-| `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 1 | 7 | 14.3% |
+| `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 2 | 7 | 28.6% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 0 | 5 | 0.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 0 | 5 | 0.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 0 | 4 | 0.0% |
@@ -54,7 +54,7 @@
 | `S3.3.1` | `S3` | `3.3` | `shader-compat-architect` | `VERIFIED` | Build gl_compatibility Gerstner wave + Fresnel + vertex-depth shoreline foam water_surface.gdshader | gl_compatibility Gerstner wave + Schlick Fresnel + vertex-depth shoreline foam water shader (water_surface.gdshader, 0 texture samplers, 0 depth/screen texture assumptions, 5 presets in PbrMaterialFactory, ShadersPrewarmed: 6); 224/224 PASS, live OpenGL3 BOOT_OK 0 shader errors, security_audit & validate_assets PASS |
 | `S3.3.2` | `S3` | `3.3` | `shader-compat-architect` | `VERIFIED` | Integrate ocean coastline, rivers beneath bridges, oasis lagoons, frozen riverbanks & fordable water crossings | WaterFeatureBuilder wired into TrackLandmarkLibrary: Coastal Cliff ocean surf ribbon, bridge rivers (NYC/Alpine/Forest/Autumn/Tropical), desert oasis lagoons, frozen Russian/Nordic riverbanks, fordable shallow water crossings with SHALLOW_WATER surface-truth physics/splash pads; 225/225 PASS, 82/82 live OpenGL3 frames 0 shader errors (coastal dc=545 <= 650), security_audit & validate_assets PASS |
 | `S4.1.1` | `S4` | `4.1` | `shader-compat-architect` | `VERIFIED` | Implement building_window_parallax.gdshader (3D recessed rooms, blinds, sky reflections, night lighting) | gl_compatibility building_window_parallax.gdshader (3D ray-box recessed rooms, Venetian blinds, mullions/spandrels, Schlick Fresnel sky reflection, warm/cool dusk-night lighting, 0 texture samplers) auto-wired into urban GLB glass slots in PbrMaterialFactory; 226/226 PASS, 82/82 live OpenGL3 frames 0 shader errors (NYC dc=631<=650, visually confirmed 3D recessed rooms), security_audit PASS |
-| `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `TODO` | Rebuild NYC/Desert/Russian buildings with shopfronts, cornices, fire escapes, mashrabiya, onion domes (>=8/city) | — |
+| `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | Rebuild NYC/Desert/Russian buildings with shopfronts, cornices, fire escapes, mashrabiya, onion domes (>=8/city) | 12 new ground-validated Blender 3.4.1 building GLBs (<=3 mats, baked vertex AO) via tools/blender/build_city_microdetail_archetypes.py expanding NYC/Desert/Russian to 8 distinct archetypes each + MultiMesh.use_colors per-instance tint; 12/12 validate_glb PASS, 125/125 validate_assets PASS, 227/227 tests PASS, live OpenGL3 NYC dc=617 / Desert dc=625 / Russian dc=640 (all <=650) |
 | `S4.2.1` | `S4` | `4.2` | `blender-microdetail-artist` | `TODO` | Eliminate icosphere trees; rebuild birch, maple, palm, pine, oak & tropical trees with alpha-scissor leaf cards | — |
 | `S4.2.2` | `S4` | `4.2` | `blender-microdetail-artist` | `TODO` | Replace moss pillow blobs with MultiMesh grass tufts, shrubs, ferns, wildflowers, desert scrub & scree | — |
 | `S4.3.1` | `S4` | `4.3` | `racing-ai-gameplay-engineer` | `TODO` | Populate 0%-100% of all tracks with regional street furniture, rally chevrons & cables + test_urban_lap_wrap_density.gd | — |

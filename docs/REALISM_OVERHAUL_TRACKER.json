@@ -405,10 +405,10 @@
       "phase": "4.1",
       "agent": "blender-microdetail-artist",
       "title": "Rebuild NYC/Desert/Russian buildings with shopfronts, cornices, fire escapes, mashrabiya, onion domes (>=8/city)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "12 new ground-validated Blender 3.4.1 building GLBs (<=3 mats, baked vertex AO) via tools/blender/build_city_microdetail_archetypes.py expanding NYC/Desert/Russian to 8 distinct archetypes each + MultiMesh.use_colors per-instance tint; 12/12 validate_glb PASS, 125/125 validate_assets PASS, 227/227 tests PASS, live OpenGL3 NYC dc=617 / Desert dc=625 / Russian dc=640 (all <=650)",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T17:08:52Z"
     },
     {
       "id": "S4.2.1",

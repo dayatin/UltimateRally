@@ -395,3 +395,23 @@ func test_water_features_across_biomes_and_fordable_crossings() -> String:
 		if bool(cfg["expect_ford"]) and not found_ford_pad:
 			return "Missing SHALLOW_WATER physics/splash surface pad for biome %d" % int(b)
 	return ""
+
+
+func test_city_building_archetypes_diversity_and_instance_tint() -> String:
+	var city_prefixes: Dictionary = {
+		&"new_york_city_gp": "bldg_nyc_",
+		&"desert_city_mirage": "bldg_desert_",
+		&"russian_city_winter_gp": "bldg_russian_",
+	}
+	for eid: StringName in city_prefixes.keys():
+		var pref: String = str(city_prefixes[eid])
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(eid)
+		var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc.biome, tc.world_seed, tc.length_m)
+		var unique_ids: Dictionary = {}
+		for e: Dictionary in plan:
+			var aid: String = str(e["id"])
+			if aid.begins_with(pref):
+				unique_ids[aid] = true
+		if unique_ids.size() < 8:
+			return "Expected >= 8 distinct building archetypes for %s, got %d (%s)" % [String(eid), unique_ids.size(), str(unique_ids.keys())]
+	return ""

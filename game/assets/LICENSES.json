@@ -903,6 +903,114 @@
       "source_url": "tools/blender/build_urban_props.py",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_soho_loft_01/bldg_nyc_soho_loft_01.glb",
+      "title": "New York City SoHo cast-iron loft (bldg_nyc_soho_loft_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_tenement_01/bldg_nyc_tenement_01.glb",
+      "title": "New York City brick tenement w/ water tower (bldg_nyc_tenement_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_flatiron_01/bldg_nyc_flatiron_01.glb",
+      "title": "New York City Midtown limestone tower (bldg_nyc_flatiron_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_financial_01/bldg_nyc_financial_01.glb",
+      "title": "New York City financial curtain-wall tower (bldg_nyc_financial_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_mashrabiya_01/bldg_desert_mashrabiya_01.glb",
+      "title": "Desert City mashrabiya lattice tower (bldg_desert_mashrabiya_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_courtyard_villa_01/bldg_desert_courtyard_villa_01.glb",
+      "title": "Desert City sandstone courtyard villa (bldg_desert_courtyard_villa_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_hotel_01/bldg_desert_hotel_01.glb",
+      "title": "Desert City terraced luxury hotel (bldg_desert_hotel_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_emirate_tower_01/bldg_desert_emirate_tower_01.glb",
+      "title": "Desert City Emirate financial tower (bldg_desert_emirate_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_winter_palace_01/bldg_russian_winter_palace_01.glb",
+      "title": "Russian City Baroque winter palace (bldg_russian_winter_palace_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_imperial_arcade_01/bldg_russian_imperial_arcade_01.glb",
+      "title": "Russian City imperial shopping arcade (bldg_russian_imperial_arcade_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_constructivist_01/bldg_russian_constructivist_01.glb",
+      "title": "Russian City Constructivist corner block (bldg_russian_constructivist_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_moscow_tower_01/bldg_russian_moscow_tower_01.glb",
+      "title": "Russian City Moscow faceted glass tower (bldg_russian_moscow_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_city_microdetail_archetypes.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }
