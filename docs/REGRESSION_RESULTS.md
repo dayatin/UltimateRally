@@ -84,3 +84,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `d850f43` | `9.4.3` | `204 passed, 0 failed` | `NOTIFICATION_OS_MEMORY_WARNING` cache shedding wired in `rally_stage.gd` | **Stage 9 COMPLETE (`78/96`)** | Live Android thermals `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `5d8532a` | `10.1.1` | QA verified (`204/204` + `9/9` GLB) | All garage/persistence/spawn tests + 9 CC0 vehicle GLBs PASS | `DEF-GARAGE-001` permanently guarded | None | `PASS` |
 | 2026-12-29 | `504453c` | `10.1.2` | `43/43` GLB/GLTF PASS + `204/204` | All 13 tracks, closed-loop collisions, 0 bad normals / 0 inverted roofs | Full geometry audit clean (`80/96`) | None | `PASS` |
+| 2026-12-29 | `3b64a2c` | `10.1.3` | `204 passed, 0 failed` | Accel, brake, steer, AI overtaking, city/rural race completion verified | **Phase 10.1 COMPLETE (`81/96`)** | None | `PASS` |
