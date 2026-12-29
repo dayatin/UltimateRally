@@ -3,6 +3,7 @@ extends Node
 
 var spline: RoadSplineGenerator
 var agents: Array[Dictionary] = [] # [{id, driver, planner, pos, forward, right, speed_mps, spline_dist}]
+var _opponents_buf: Array[Dictionary] = []
 
 
 func setup(road_spline: RoadSplineGenerator) -> void:
@@ -50,17 +51,17 @@ func step_agent_input(
 	entry["right"] = right
 	entry["speed_mps"] = speed_mps
 
-	var opponents: Array[Dictionary] = []
+	_opponents_buf.clear()
 	for i: int in range(agents.size()):
 		if i != agent_index:
-			opponents.append(agents[i])
+			_opponents_buf.append(agents[i])
 
 	var lat_offset: float = planner.evaluate_lateral_offset(
 		pos,
 		driver.current_spline_distance_m,
 		speed_mps,
 		spline,
-		opponents,
+		_opponents_buf,
 		hazards,
 		delta
 	)

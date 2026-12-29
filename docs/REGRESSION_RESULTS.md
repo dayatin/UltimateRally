@@ -72,3 +72,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `4488cc4` | `8.3.3` | `204 passed, 0 failed` | Adaptive res hysteresis verified (0 oscillation over 120 borderline frames) | **Stage 8 COMPLETE (`66/96`)**; `QG-08` -> `CONDITIONAL` | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `be29e81` | `9.1.1` | `204 passed, 0 failed` | `30 Hz` HUD/minimap/standings throttle + skip hidden GLB-backed rigs | Cuts ~75% UI/sort CPU at 120 Hz | None | `PASS` |
 | 2026-12-29 | `11ead51` | `9.1.2` | Benchmark PASS (`204/204` code unchanged) | `physics_mean=103.3us`, `p95=116.0us` (`-9.4%`), `p99=168.0us` (`-13.4%`), `chunk_p95=17.07ms` | `1.2%` of 120 Hz frame budget | None | `PASS` |
+| 2026-12-29 | `b9bceee` | `9.1.3` | `204 passed, 0 failed` | `AiRaceCoordinator` reuses `_opponents_buf` (`-180..360` allocs/sec) | Phase 9.1 COMPLETE (`69/96`) | None | `PASS` |
