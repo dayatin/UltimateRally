@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `24 / 96` subphases `COMPLETED` (**Stage 3 COMPLETE**) | Active: **None (awaiting approval for `4.1.1`)** | Rollback baseline: `d39f3b8`
+**Overall Summary:** `25 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.1.2`)** | Rollback baseline: `03994f8`
 
 ---
 
@@ -74,8 +74,8 @@
 ### Phase 4.1: Terrain
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `4.1.1` | Improve terrain geometry, elevations, slopes, transitions, seams, collisions | `NOT STARTED` | |
-| `4.1.2` | Enhance rocks, grass, trees, vegetation, soil, landscape variation, natural detailing | `NOT STARTED` | |
+| `4.1.1` | Improve terrain geometry, elevations, slopes, transitions, seams, collisions | `COMPLETED` | Verified `TerrainChunkBuilder` (`±140m` non-uniform grid, smooth `valley_right` blend, surface-aware crowns/ruts, closed-loop seam wrap). Benchmark PASS: `chunk_gen_mean = 12.48 ms`, `p95 = 16.13 ms`, `soak_mem_delta = 0.43 MB`. |
+| `4.1.2` | Enhance rocks, grass, trees, vegetation, soil, landscape variation, natural detailing | `NOT STARTED` | Next subphase |
 | `4.1.3` | Optimize terrain LOD, culling, material blending, visual transitions, rendering cost | `NOT STARTED` | |
 
 ### Phase 4.2: Roads
