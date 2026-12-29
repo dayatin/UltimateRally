@@ -65,3 +65,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `d0e91dd` | `8.1.2` | `202 passed, 0 failed` | Fixed all 4 `DEF-MOB-001` root causes in `rally_stage.gd` | Mobile presets, chunk & GLB LODs now wired | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `55f196c` | `8.1.3` | `202 passed, 0 failed` | 60–120 Hz GC buffer reuse + `20 Hz` weather apply + gated res apply | Phase 8.1 COMPLETE (`60/96`) | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `bfda702` | `8.2.1` | `202 passed, 0 failed` | Display-refresh-gated `60/90/120 Hz` modes wired in `rally_stage.gd` | `60 FPS` = `16.67 ms` baseline | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
+| 2026-12-29 | `29c874d` | `8.2.2` | `203 passed, 0 failed` | `60/90/120 Hz` mode gating + `90 FPS` (`11.11 ms`) pacing verified | Unsupported modes disabled | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
