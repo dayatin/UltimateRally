@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `64 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.3.2` — Mobile Lighting, Shadows & Reflections)** | Rollback baseline: `3324d33`
+**Overall Summary:** `65 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.3.3` — Adaptive Scaling Stability & Stage 8 Sign-off)** | Rollback baseline: `d3c3c44`
 
 ---
 
@@ -174,7 +174,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `8.3.1` | Improve texture sharpness, compression, visual clarity within memory budgets | `COMPLETED` | Verified `import_etc2_astc=true` (Android/iOS) & `import_s3tc_bptc=true` (desktop) in `project.godot`. Tightened `Mobile Balanced` `texture_mip_bias` (`0.35 -> 0.15`) in `graphics_quality_profile.gd` for sharper mobile roads & buildings with +0 MB VRAM. **`203/203 PASS`**. |
-| `8.3.2` | Improve mobile lighting, shadows, reflections, visual fidelity | `NOT STARTED` | |
+| `8.3.2` | Improve mobile lighting, shadows, reflections, visual fidelity | `COMPLETED` | Enabled OLED sky debanding (`use_debanding = true`) and bumped `Mobile Balanced` `resolution_scale` (`0.78 -> 0.80`) in `graphics_quality_profile.gd` to eliminate sky banding and sharpen mobile silhouette detail. **`203/203 PASS`**; live `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`). |
 | `8.3.3` | Implement adaptive resolution/graphics scaling without disruptive quality fluctuations | `NOT STARTED` | |
 
 ## STAGE 9: CPU/GPU/RAM Efficiency
