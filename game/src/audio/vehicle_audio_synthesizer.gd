@@ -40,8 +40,12 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	for p: AudioStreamPlayer3D in [engine_player, surface_player, ambience_player]:
 		if p != null:
+			p.stream_paused = true
 			p.stop()
 			p.stream = null
+	engine_player = null
+	surface_player = null
+	ambience_player = null
 
 
 func start_playback() -> void:

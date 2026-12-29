@@ -1,6 +1,6 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v4.0.44",
+    "generator": "Khronos glTF Blender I/O v3.4.50",
     "version": "2.0"
   },
   "scene": 0,
@@ -43,8 +43,8 @@
         {
           "attributes": {
             "POSITION": 0,
-            "NORMAL": 1,
-            "TEXCOORD_0": 2
+            "TEXCOORD_0": 1,
+            "NORMAL": 2
           },
           "indices": 3,
           "material": 0
@@ -69,17 +69,17 @@
   "images": [
     {
       "mimeType": "image/jpeg",
-      "name": "boulder_01_nor_gl",
+      "name": "boulder_01_nor_gl_1k",
       "uri": "textures/boulder_01_nor_gl_1k.jpg"
     },
     {
       "mimeType": "image/jpeg",
-      "name": "boulder_01_diff",
+      "name": "boulder_01_diff_1k",
       "uri": "textures/boulder_01_diff_1k.jpg"
     },
     {
       "mimeType": "image/jpeg",
-      "name": "boulder_01_rough",
+      "name": "boulder_01_arm_1k",
       "uri": "textures/boulder_01_arm_1k.jpg"
     }
   ],
@@ -87,61 +87,61 @@
     {
       "bufferView": 0,
       "componentType": 5126,
-      "count": 67042,
+      "count": 57000,
       "max": [
         0.5239759087562561,
-        0.9301872253417969,
-        0.8818937540054321
+        0.9320645332336426,
+        0.8893348574638367
       ],
       "min": [
-        -0.7481597065925598,
-        -0.07364296913146973,
-        -0.9484404921531677
+        -0.7671957015991211,
+        -0.07774113118648529,
+        -0.9483399987220764
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 1,
       "componentType": 5126,
-      "count": 67042,
-      "type": "VEC3"
+      "count": 57000,
+      "type": "VEC2"
     },
     {
       "bufferView": 2,
       "componentType": 5126,
-      "count": 67042,
-      "type": "VEC2"
+      "count": 57000,
+      "type": "VEC3"
     },
     {
       "bufferView": 3,
-      "componentType": 5125,
-      "count": 198366,
+      "componentType": 5123,
+      "count": 79842,
       "type": "SCALAR"
     }
   ],
   "bufferViews": [
     {
       "buffer": 0,
-      "byteLength": 804504,
+      "byteLength": 684000,
       "byteOffset": 0,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 804504,
-      "byteOffset": 804504,
+      "byteLength": 456000,
+      "byteOffset": 684000,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 536336,
-      "byteOffset": 1609008,
+      "byteLength": 684000,
+      "byteOffset": 1140000,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 793464,
-      "byteOffset": 2145344,
+      "byteLength": 159684,
+      "byteOffset": 1824000,
       "target": 34963
     }
   ],
@@ -153,8 +153,8 @@
   ],
   "buffers": [
     {
-      "byteLength": 2938808,
-      "uri": "boulder_01.bin"
+      "byteLength": 1983684,
+      "uri": "boulder_01_1k.bin"
     }
   ]
 }

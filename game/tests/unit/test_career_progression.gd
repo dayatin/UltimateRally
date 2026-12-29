@@ -85,8 +85,8 @@ func test_achievements_unlock_idempotently_and_persist() -> String:
 
 func test_track_config_registry_and_roundtrip() -> String:
 	var tracks: Array[TrackConfig] = TrackConfig.get_all_tracks()
-	if tracks.size() != 10:
-		return "Expected 10 total TrackConfigs, got %d" % tracks.size()
+	if tracks.size() != 13:
+		return "Expected 13 total TrackConfigs, got %d" % tracks.size()
 
 	var event_ids: Dictionary = {}
 	var track_ids: Dictionary = {}

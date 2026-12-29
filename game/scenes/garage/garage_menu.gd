@@ -7,6 +7,7 @@ var current_tuning: VehicleTuningSetup = VehicleTuningSetup.new()
 
 var turntable: Node3D
 var preview_rig: RallyVehicleRig
+var preview_glb_adapter: GlbVehicleAdapter = null
 var camera: Camera3D
 
 var credits_label: Label
@@ -25,6 +26,10 @@ var _upgrade_buttons: Dictionary = {}
 var _roster_buttons: Dictionary = {}
 var _stat_bars: Dictionary = {}
 var _stat_values: Dictionary = {}
+var _ui_root: Control
+var _left_panel: PanelContainer
+var _center_dock: PanelContainer
+var _right_panel: PanelContainer
 
 const ACCENT_ORANGE: Color = Color(0.96, 0.44, 0.12)
 const ACCENT_CYAN: Color = Color(0.20, 0.78, 0.96)
@@ -179,7 +184,11 @@ func _build_garage_ui() -> void:
 
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.clip_contents = true
 	layer.add_child(root)
+	_ui_root = root
+	_ui_root.resized.connect(_apply_responsive_layout)
+	call_deferred("_apply_responsive_layout")
 
 	# --- TOP HEADER BAR ---
 	var header: PanelContainer = PanelContainer.new()
@@ -228,21 +237,21 @@ func _build_garage_ui() -> void:
 	top_bar.add_child(back_btn)
 	root.add_child(header)
 
-	# --- LEFT PANEL: 14-CAR SCROLLABLE ROSTER ---
-	var left_panel: PanelContainer = PanelContainer.new()
-	left_panel.anchor_top = 0.0
-	left_panel.anchor_bottom = 1.0
-	left_panel.offset_left = 20.0
-	left_panel.offset_right = 330.0
-	left_panel.offset_top = 78.0
-	left_panel.offset_bottom = -20.0
-	left_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	# --- LEFT PANEL: SCROLLABLE ROSTER ---
+	_left_panel = PanelContainer.new()
+	_left_panel.anchor_top = 0.0
+	_left_panel.anchor_bottom = 1.0
+	_left_panel.offset_left = 20.0
+	_left_panel.offset_right = 330.0
+	_left_panel.offset_top = 78.0
+	_left_panel.offset_bottom = -20.0
+	_left_panel.add_theme_stylebox_override("panel", _make_glass_panel())
 	var left_box: VBoxContainer = VBoxContainer.new()
 	left_box.add_theme_constant_override("separation", 8)
-	left_panel.add_child(left_box)
+	_left_panel.add_child(left_box)
 
 	var roster_hdr: Label = Label.new()
-	roster_hdr.text = "VEHICLE ROSTER (14)"
+	roster_hdr.text = "VEHICLE ROSTER (%d)" % VehicleRoster.get_all_vehicles().size()
 	roster_hdr.add_theme_font_size_override("font_size", 14)
 	roster_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
 	left_box.add_child(roster_hdr)
@@ -262,7 +271,9 @@ func _build_garage_ui() -> void:
 		var dt_tag: String = "AWD" if cfg.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if cfg.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
 		var b: Button = Button.new()
 		b.name = "Roster_" + String(vid)
-		b.custom_minimum_size = Vector2(264.0, 48.0)
+		b.custom_minimum_size = Vector2(180.0, 46.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.text = "%s\n%s  •  %s  •  %.0f Nm" % [cfg.display_name, str(entry["class_name"]), dt_tag, cfg.peak_torque_nm]
 		b.add_theme_font_size_override("font_size", 12)
@@ -270,22 +281,22 @@ func _build_garage_ui() -> void:
 		roster_list.add_child(b)
 		_roster_buttons[String(vid)] = b
 
-	root.add_child(left_panel)
+	root.add_child(_left_panel)
 
 	# --- BOTTOM CENTER: CAR SPECS & STAT BARS DOCK ---
-	var center_dock: PanelContainer = PanelContainer.new()
-	center_dock.anchor_left = 0.0
-	center_dock.anchor_right = 1.0
-	center_dock.anchor_top = 1.0
-	center_dock.anchor_bottom = 1.0
-	center_dock.offset_left = 346.0
-	center_dock.offset_right = -402.0
-	center_dock.offset_top = -194.0
-	center_dock.offset_bottom = -20.0
-	center_dock.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.88), Color(0.24, 0.30, 0.38, 0.65), 10))
+	_center_dock = PanelContainer.new()
+	_center_dock.anchor_left = 0.0
+	_center_dock.anchor_right = 1.0
+	_center_dock.anchor_top = 1.0
+	_center_dock.anchor_bottom = 1.0
+	_center_dock.offset_left = 346.0
+	_center_dock.offset_right = -402.0
+	_center_dock.offset_top = -194.0
+	_center_dock.offset_bottom = -20.0
+	_center_dock.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.88), Color(0.24, 0.30, 0.38, 0.65), 10))
 	var dock_box: VBoxContainer = VBoxContainer.new()
 	dock_box.add_theme_constant_override("separation", 6)
-	center_dock.add_child(dock_box)
+	_center_dock.add_child(dock_box)
 
 	car_title_label = Label.new()
 	car_title_label.add_theme_font_size_override("font_size", 20)
@@ -337,26 +348,26 @@ func _build_garage_ui() -> void:
 	status_label.add_theme_font_size_override("font_size", 12)
 	status_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	dock_box.add_child(status_label)
-	root.add_child(center_dock)
+	root.add_child(_center_dock)
 
 	# --- RIGHT PANEL: LIVERY, UPGRADES & MECHANICAL TUNING ---
-	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.anchor_left = 1.0
-	right_panel.anchor_right = 1.0
-	right_panel.anchor_top = 0.0
-	right_panel.anchor_bottom = 1.0
-	right_panel.offset_left = -386.0
-	right_panel.offset_right = -20.0
-	right_panel.offset_top = 78.0
-	right_panel.offset_bottom = -20.0
-	right_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	_right_panel = PanelContainer.new()
+	_right_panel.anchor_left = 1.0
+	_right_panel.anchor_right = 1.0
+	_right_panel.anchor_top = 0.0
+	_right_panel.anchor_bottom = 1.0
+	_right_panel.offset_left = -386.0
+	_right_panel.offset_right = -20.0
+	_right_panel.offset_top = 78.0
+	_right_panel.offset_bottom = -20.0
+	_right_panel.add_theme_stylebox_override("panel", _make_glass_panel())
 	var right_scroll: ScrollContainer = ScrollContainer.new()
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var right_box: VBoxContainer = VBoxContainer.new()
 	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_box.add_theme_constant_override("separation", 8)
 	right_scroll.add_child(right_box)
-	right_panel.add_child(right_scroll)
+	_right_panel.add_child(right_scroll)
 
 	var liv_hdr: Label = Label.new()
 	liv_hdr.text = "LIVERY & AERO"
@@ -521,7 +532,23 @@ func _build_garage_ui() -> void:
 	)
 	btn_row.add_child(save_btn)
 	right_box.add_child(btn_row)
-	root.add_child(right_panel)
+	root.add_child(_right_panel)
+
+
+func _apply_responsive_layout() -> void:
+	if _ui_root == null or _left_panel == null or _right_panel == null or _center_dock == null:
+		return
+	var vw: float = _ui_root.size.x if _ui_root.size.x > 0.0 else get_viewport().get_visible_rect().size.x
+	var margin_x: float = 12.0 if vw < 1000.0 else 20.0
+	var gap: float = 10.0 if vw < 1000.0 else 16.0
+	var left_w: float = clampf(vw * 0.23, 190.0, 310.0)
+	var right_w: float = clampf(vw * 0.27, 240.0, 366.0)
+	_left_panel.offset_left = margin_x
+	_left_panel.offset_right = margin_x + left_w
+	_right_panel.offset_right = -margin_x
+	_right_panel.offset_left = -(margin_x + right_w)
+	_center_dock.offset_left = margin_x + left_w + gap
+	_center_dock.offset_right = -(margin_x + right_w + gap)
 
 
 func _add_stat_bar(parent: GridContainer, key: String, title_txt: String, col: Color, max_v: float) -> void:
@@ -626,6 +653,10 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 	if preview_rig != null:
 		turntable.remove_child(preview_rig)
 		preview_rig.free()
+	if preview_glb_adapter != null:
+		turntable.remove_child(preview_glb_adapter)
+		preview_glb_adapter.free()
+		preview_glb_adapter = null
 	var tuned_cfg: VehicleConfig = current_tuning.apply_to_config(cfg)
 	preview_rig = RallyVehicleRig.new(tuned_cfg)
 	# Realistic showroom stance (tight wheel-arch fitment instead of fully drooped suspension)
@@ -637,8 +668,25 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 	var static_drop: float = tuned_cfg.suspension_rest_length_m - preview_comp * tuned_cfg.suspension_travel_m
 	preview_rig.position = Vector3(0.0, tuned_cfg.wheel_radius_m + static_drop, 0.0)
 	turntable.add_child(preview_rig)
+	if entry.has("external_glb_path"):
+		preview_glb_adapter = GlbVehicleAdapter.new()
+		preview_glb_adapter.position = Vector3(0.0, 0.06, 0.0)
+		var g_ok: bool = preview_glb_adapter.load_glb_vehicle(
+			str(entry["external_glb_path"]),
+			float(entry.get("glb_scale", 1.0)),
+			float(entry.get("glb_yaw_offset_deg", 180.0))
+		)
+		if g_ok:
+			turntable.add_child(preview_glb_adapter)
+			preview_rig.visible = false
+		else:
+			preview_glb_adapter.free()
+			preview_glb_adapter = null
 
 	status_label.text = ""
+	SaveManager.ensure_free_vehicles_unlocked(profile)
+	if selected_vehicle_id in profile.unlocked_vehicles:
+		profile.active_vehicle_id = selected_vehicle_id
 	_sync_ui_from_state(entry, cfg)
 	_refresh_rig_visuals()
 
@@ -668,6 +716,7 @@ func apply_tyre_compound(compound_id: StringName, label_txt: String) -> void:
 
 
 func save_current_setup() -> bool:
+	SaveManager.ensure_free_vehicles_unlocked(profile)
 	profile.vehicle_tunings[String(selected_vehicle_id)] = current_tuning.to_dict()
 	if selected_vehicle_id in profile.unlocked_vehicles:
 		profile.active_vehicle_id = selected_vehicle_id

@@ -23,6 +23,9 @@ enum BiomeType {
 	AUTUMN_HIGHLAND,
 	NIGHT_MOUNTAIN,
 	SAVANNAH_DIRT,
+	NEW_YORK_CITY,
+	DESERT_CITY,
+	RUSSIAN_CITY,
 }
 
 enum QualityTier {

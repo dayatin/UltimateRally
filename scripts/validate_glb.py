@@ -27,12 +27,12 @@ GLB_CHUNK_JSON = 0x4E4F534A  # b"JSON"
 GLB_CHUNK_BIN = 0x004E4942  # b"BIN\0"
 
 
-def _load_gltf_json(path: Path) -> tuple[dict[str, Any], int]:
+def _load_gltf_json(path: Path) -> tuple[dict[str, Any], int, bytes]:
     suffix = path.suffix.lower()
     raw = path.read_bytes()
     if suffix == ".gltf":
         doc = json.loads(raw.decode("utf-8"))
-        return doc, len(raw)
+        return doc, len(raw), b""
 
     if suffix != ".glb":
         raise ValueError(f"Unsupported extension '{suffix}' (expected .glb or .gltf)")
@@ -48,6 +48,7 @@ def _load_gltf_json(path: Path) -> tuple[dict[str, Any], int]:
 
     offset = 12
     json_doc: dict[str, Any] | None = None
+    bin_blob: bytes = b""
     while offset < len(raw):
         if offset + 8 > len(raw):
             raise ValueError("Truncated GLB chunk header")
@@ -60,11 +61,30 @@ def _load_gltf_json(path: Path) -> tuple[dict[str, Any], int]:
         if chunk_type == GLB_CHUNK_JSON:
             json_doc = json.loads(payload.decode("utf-8"))
         elif chunk_type == GLB_CHUNK_BIN:
-            continue
+            bin_blob = payload
 
     if json_doc is None:
         raise ValueError("GLB missing required JSON chunk")
-    return json_doc, len(raw)
+    return json_doc, len(raw), bin_blob
+
+
+def _read_vec3_accessor(doc: dict[str, Any], blob: bytes, acc_idx: int) -> list[tuple[float, float, float]]:
+    if not blob or acc_idx < 0 or acc_idx >= len(doc.get("accessors", [])):
+        return []
+    acc = doc["accessors"][acc_idx]
+    bv_idx = acc.get("bufferView")
+    if bv_idx is None or acc.get("componentType") != 5126 or acc.get("type") != "VEC3":
+        return []
+    bv = doc["bufferViews"][bv_idx]
+    base = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+    stride = int(bv.get("byteStride", 12)) or 12
+    count = int(acc.get("count", 0))
+    pts: list[tuple[float, float, float]] = []
+    for i in range(count):
+        off = base + i * stride
+        if off + 12 <= len(blob):
+            pts.append(struct.unpack_from("<3f", blob, off))
+    return pts
 
 
 def _compute_bounds_and_tris(doc: dict[str, Any]) -> tuple[int, int, tuple[float, float, float] | None, tuple[float, float, float] | None]:
@@ -113,7 +133,7 @@ def validate_asset(path: Path, max_tris: int = 60000, check_ground: bool = False
         return {"path": str(path), "status": "FAIL", "errors": ["File does not exist"], "warnings": []}
 
     try:
-        doc, file_bytes = _load_gltf_json(path)
+        doc, file_bytes, bin_blob = _load_gltf_json(path)
     except Exception as exc:
         return {"path": str(path), "status": "FAIL", "errors": [str(exc)], "warnings": []}
 
@@ -138,6 +158,33 @@ def validate_asset(path: Path, max_tris: int = 60000, check_ground: bool = False
                 warnings.append(f"mesh[{m_idx}].prim[{p_idx}] missing NORMAL")
             if "TEXCOORD_0" not in attrs:
                 warnings.append(f"mesh[{m_idx}].prim[{p_idx}] missing TEXCOORD_0")
+
+            # Verify normal vectors are finite and non-degenerate (GLB binary payload)
+            if bin_blob and "NORMAL" in attrs:
+                norms = _read_vec3_accessor(doc, bin_blob, int(attrs["NORMAL"]))
+                bad_n = 0
+                for nx, ny, nz in norms:
+                    mag2 = nx * nx + ny * ny + nz * nz
+                    if not (0.25 <= mag2 <= 4.0):
+                        bad_n += 1
+                if bad_n > 0:
+                    errors.append(f"mesh[{m_idx}].prim[{p_idx}] has {bad_n} invalid/degenerate NORMAL vectors")
+
+            # Reject inverted gable/pitched roofs (ridge near z=0 must be higher than outer eaves |z|>2.5)
+            m_name = str(mesh.get("name", ""))
+            if bin_blob and ("GableRoof" in m_name or "SnowRoof" in m_name) and "POSITION" in attrs:
+                pts = _read_vec3_accessor(doc, bin_blob, int(attrs["POSITION"]))
+                ridge_pts = [y for _x, y, z in pts if abs(z) < 0.8 and y > 3.0]
+                eave_front = [y for _x, y, z in pts if z > 2.5]
+                eave_back = [y for _x, y, z in pts if z < -2.5]
+                if ridge_pts and eave_front and eave_back:
+                    ry = max(ridge_pts)
+                    ef = max(eave_front)
+                    eb = max(eave_back)
+                    if ry <= ef or ry <= eb:
+                        errors.append(
+                            f"Inverted roof detected on '{m_name}': ridge_y={ry:.2f}m must exceed eaves (front={ef:.2f}m, back={eb:.2f}m)"
+                        )
 
     # Check external buffer / image URIs exist on disk
     for buf in doc.get("buffers", []):

@@ -435,6 +435,420 @@
       "author": "Ultimate Rally Project",
       "license": "CC0-1.0",
       "source": "Generated in-engine via scripts/capture_track_previews.gd"
+    },
+    {
+      "path": "models/bridges/bridge_alpine_truss_01/bridge_alpine_truss_01.glb",
+      "title": "bridge_alpine_truss_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_forest_timber_01/bridge_forest_timber_01.glb",
+      "title": "bridge_forest_timber_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_coastal_viaduct_01/bridge_coastal_viaduct_01.glb",
+      "title": "bridge_coastal_viaduct_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_nordic_concrete_01/bridge_nordic_concrete_01.glb",
+      "title": "bridge_nordic_concrete_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
+      "title": "tunnel_alpine_concrete_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
+      "title": "tunnel_nordic_snowshed_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
+      "title": "tunnel_rockcut_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_service_garage_01/bldg_service_garage_01.glb",
+      "title": "bldg_service_garage_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_timing_tower_01/bldg_timing_tower_01.glb",
+      "title": "bldg_timing_tower_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_grandstand_01/bldg_grandstand_01.glb",
+      "title": "bldg_grandstand_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
+      "title": "bldg_alpine_chalet_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
+      "title": "bldg_desert_outpost_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+      "title": "bldg_nordic_cabin_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/utilities/util_wood_pole_01/util_wood_pole_01.glb",
+      "title": "util_wood_pole_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/utilities/util_concrete_pole_01/util_concrete_pole_01.glb",
+      "title": "util_concrete_pole_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/utilities/util_street_lamp_01/util_street_lamp_01.glb",
+      "title": "util_street_lamp_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/utilities/util_catenary_cable_01/util_catenary_cable_01.glb",
+      "title": "util_catenary_cable_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/utilities/util_sign_gantry_01/util_sign_gantry_01.glb",
+      "title": "util_sign_gantry_01",
+      "author": "Ultimate Rally Project (Blender bpy)",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/dayatin/UltimateRally",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_hatchback_sports/car_ext_kenney_hatchback_sports.glb",
+      "title": "car_ext_kenney_hatchback_sports",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb",
+      "title": "car_ext_kenney_sedan_sports",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race/car_ext_kenney_race.glb",
+      "title": "car_ext_kenney_race",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race_future/car_ext_kenney_race_future.glb",
+      "title": "car_ext_kenney_race_future",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb",
+      "title": "car_ext_kenney_suv",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_truck/car_ext_kenney_truck.glb",
+      "title": "car_ext_kenney_truck",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb",
+      "title": "car_ext_quaternius_sportscar",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_sportscar2/car_ext_quaternius_sportscar2.glb",
+      "title": "car_ext_quaternius_sportscar2",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_quaternius_suv/car_ext_quaternius_suv.glb",
+      "title": "car_ext_quaternius_suv",
+      "author": "Quaternius (Cars Pack)",
+      "license": "CC0-1.0",
+      "source_url": "https://quaternius.com",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_hatchback_sports/Textures/colormap.png",
+      "title": "car_ext_kenney_hatchback_sports colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_sedan_sports/Textures/colormap.png",
+      "title": "car_ext_kenney_sedan_sports colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race/Textures/colormap.png",
+      "title": "car_ext_kenney_race colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_race_future/Textures/colormap.png",
+      "title": "car_ext_kenney_race_future colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_suv/Textures/colormap.png",
+      "title": "car_ext_kenney_suv colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles/car_ext_kenney_truck/Textures/colormap.png",
+      "title": "car_ext_kenney_truck colormap texture",
+      "author": "Kenney (Car Kit 3.1)",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
+      "title": "New York City suspension bridge (bridge_nyc_suspension_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_artdeco_tower_01/bldg_nyc_artdeco_tower_01.glb",
+      "title": "New York City Art Deco tower (bldg_nyc_artdeco_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
+      "title": "New York City brownstone block (bldg_nyc_brownstone_block_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
+      "title": "New York City corner plaza (bldg_nyc_corner_plaza_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
+      "title": "New York City glass tower (bldg_nyc_glass_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_nyc_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
+      "title": "Desert City arch gate (bldg_desert_arch_gate_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
+      "title": "Desert City souk arcade (bldg_desert_souk_arcade_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_spire_01/bldg_desert_spire_01.glb",
+      "title": "Desert City spire tower (bldg_desert_spire_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
+      "title": "Desert City windtower (bldg_desert_windtower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_desert_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_avenue_gate_01/bldg_russian_avenue_gate_01.glb",
+      "title": "Russian City avenue gate (bldg_russian_avenue_gate_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_cathedral_01/bldg_russian_cathedral_01.glb",
+      "title": "Russian City cathedral (bldg_russian_cathedral_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_neoclassical_01/bldg_russian_neoclassical_01.glb",
+      "title": "Russian City neoclassical block (bldg_russian_neoclassical_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/buildings_russian_city/bldg_russian_sister_tower_01/bldg_russian_sister_tower_01.glb",
+      "title": "Russian City Seven-Sisters tower (bldg_russian_sister_tower_01)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_russian_city_architecture.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }

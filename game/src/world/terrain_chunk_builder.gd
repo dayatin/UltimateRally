@@ -68,6 +68,24 @@ func sample_terrain_height(
 	elevation_scale_override: float = -1.0
 ) -> float:
 	var abs_lat: float = absf(lat)
+	# Flat engineered urban ground plane for NYC, Desert City & Russian City (ADR-001)
+	if (
+		biome_def.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome_def.biome_type == RallyEnums.BiomeType.DESERT_CITY
+		or biome_def.biome_type == RallyEnums.BiomeType.RUSSIAN_CITY
+	):
+		# Roadbed at -0.18 m, crisp raised concrete sidewalk curb (+0.16 m) outside road half-width
+		var curb_t: float = clampf((abs_lat - (half_w + 0.35)) / 0.45, 0.0, 1.0)
+		var curb_h: float = lerpf(-0.18, -0.02, curb_t * curb_t * (3.0 - 2.0 * curb_t))
+		if abs_lat <= 96.0:
+			return curb_h
+		var outer_city_t: float = clampf((abs_lat - 96.0) / 44.0, 0.0, 1.0)
+		var outer_smooth: float = outer_city_t * outer_city_t * (3.0 - 2.0 * outer_city_t)
+		if biome_def.biome_type == RallyEnums.BiomeType.DESERT_CITY:
+			var dune_n: float = _macro_noise.get_noise_2d(world_pos.x * 0.45, world_pos.z * 0.45)
+			return lerpf(curb_h, (absf(dune_n) * 0.65 + 0.25) * 14.0, outer_smooth)
+		return curb_h
+
 	var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
 	var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
 
@@ -152,15 +170,27 @@ func sample_blended_terrain_height(
 	dist_m: float,
 	elevation_scale_override: float = -1.0
 ) -> float:
-	# Smoothly blend adjacent biome geological profiles over +-120m to prevent relief cliffs at biome borders
+	# Smoothly blend adjacent biome geological profiles over +-120m to prevent relief cliffs at biome borders.
+	# Fast path: when all 5 lookahead samples share the same biome (95%+ of chunks & all single-biome tracks),
+	# evaluate sample_terrain_height() ONCE instead of 5x — ~3x faster chunk generation on CPU & Android.
 	var offsets: Array[float] = [-120.0, -60.0, 0.0, 60.0, 120.0]
 	var weights: Array[float] = [0.12, 0.22, 0.32, 0.22, 0.12]
+	var b0: RallyEnums.BiomeType = spline.sample_at_distance((dist_m + offsets[0]) if spline.closed_loop else maxf(dist_m + offsets[0], 0.0)).biome_id
+	var all_same: bool = true
+	var b_ids: Array[RallyEnums.BiomeType] = [b0]
+	for i: int in range(1, offsets.size()):
+		var sd: float = (dist_m + offsets[i]) if spline.closed_loop else maxf(dist_m + offsets[i], 0.0)
+		var bi: RallyEnums.BiomeType = spline.sample_at_distance(sd).biome_id
+		b_ids.append(bi)
+		if bi != b0:
+			all_same = false
+	if all_same:
+		return sample_terrain_height(world_pos, lat, half_w, BiomeDefinition.create_default(b0), elevation_scale_override)
+
 	var h_sum: float = 0.0
 	var w_sum: float = 0.0
 	for i: int in range(offsets.size()):
-		var sd: float = (dist_m + offsets[i]) if spline.closed_loop else maxf(dist_m + offsets[i], 0.0)
-		var b_id: RallyEnums.BiomeType = spline.sample_at_distance(sd).biome_id
-		var b_def: BiomeDefinition = BiomeDefinition.create_default(b_id)
+		var b_def: BiomeDefinition = BiomeDefinition.create_default(b_ids[i])
 		h_sum += sample_terrain_height(world_pos, lat, half_w, b_def, elevation_scale_override) * weights[i]
 		w_sum += weights[i]
 	return h_sum / maxf(w_sum, 0.001)

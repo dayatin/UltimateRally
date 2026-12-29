@@ -171,16 +171,17 @@ void fragment() {
 	float erosion_mask = mid_slope * smoothstep(0.48, 0.76, n_erosion) * 0.62;
 	col_terrain = mix(col_terrain, col_rock * 0.84, erosion_mask);
 
-	// Authentic rally roadbed wear: compacted dual tyre tracks (+-1.15m), eroded pothole wear, jittered edge berm & drainage ditch
+	// Authentic rally roadbed wear: compacted dual tyre tracks (+-1.25m), eroded pothole wear, edge berm & drainage ditch
+	// Aligned to 4.2.1 widened road half-widths (5.2–6.0m)
 	float edge_jitter = (n_edge - 0.17) * 1.15;
-	float abs_lat = abs(v_road_uv.x) + edge_jitter * (1.0 - smoothstep(0.0, 2.2, abs(v_road_uv.x)));
-	float rut_track = exp(-pow((abs_lat - 1.15) / 0.52, 2.0)) * w_road;
-	float center_loose = exp(-pow(abs_lat / 0.52, 2.0)) * w_road;
-	float edge_berm = exp(-pow((abs_lat - 4.35) / 0.65, 2.0));
-	float ditch_drain = exp(-pow((abs_lat - 5.65) / 0.90, 2.0)) * w_verge;
+	float abs_lat = abs(v_road_uv.x) + edge_jitter * (1.0 - smoothstep(0.0, 2.4, abs(v_road_uv.x)));
+	float rut_track = exp(-pow((abs_lat - 1.25) / 0.56, 2.0)) * w_road;
+	float center_loose = exp(-pow(abs_lat / 0.55, 2.0)) * w_road;
+	float edge_berm = exp(-pow((abs_lat - 5.15) / 0.68, 2.0));
+	float ditch_drain = exp(-pow((abs_lat - 6.45) / 0.92, 2.0)) * w_verge;
 	float n_pebble = value_noise(v_world_pos.xz * 2.4);
 	// Organic loose gravel/dust spill transitioning roadbed into inner shoulder verge
-	float shoulder_spill = exp(-pow((abs(v_road_uv.x) - 4.8) / 1.35, 2.0)) * w_verge * smoothstep(0.28, 0.72, n_mid + n_edge * 0.4);
+	float shoulder_spill = exp(-pow((abs(v_road_uv.x) - 5.60) / 1.40, 2.0)) * w_verge * smoothstep(0.28, 0.72, n_mid + n_edge * 0.4);
 	col_verge = mix(col_verge, col_road * 0.96, shoulder_spill * 0.48);
 	// Localized surface wear & eroded depression patches along compacted tyre lines
 	float wear_patch = smoothstep(0.54, 0.80, value_noise(vec2(v_road_uv.x * 0.85, v_road_uv.y * 0.19 + 4.2))) * rut_track;

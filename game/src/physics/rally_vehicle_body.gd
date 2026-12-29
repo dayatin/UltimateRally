@@ -300,9 +300,9 @@ func compute_assisted_torques(
 	# ABS: modulate service brake torque when wheel slip indicates imminent lock-up
 	if cfg.abs_enabled and input.brake > 0.15 and absf(v_long) > 3.5 and prev_slip_ratio < -0.22:
 		eff_brake *= 0.35
-	# Traction Control: lightly feather extreme wheelspin while preserving strong acceleration on snow/gravel
-	if cfg.traction_control_enabled and input.throttle > 0.2 and input.handbrake < 0.1 and v_long > 2.5 and prev_slip_ratio > 0.48:
-		eff_drive *= 0.84
+	# Traction Control: only intervene on extreme wheelspin while preserving strong acceleration
+	if cfg.traction_control_enabled and input.throttle > 0.2 and input.handbrake < 0.1 and v_long > 2.5 and prev_slip_ratio > 0.50:
+		eff_drive *= 0.88
 	return Vector2(eff_drive, eff_brake)
 
 

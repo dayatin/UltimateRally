@@ -56,19 +56,37 @@ static func save_profile(profile: SaveProfileData, save_path: String = DEFAULT_S
 	return DirAccess.rename_absolute(abs_tmp, abs_save) == OK
 
 
+static func ensure_free_vehicles_unlocked(profile: SaveProfileData) -> void:
+	if profile == null:
+		return
+	for entry: Dictionary in VehicleRoster.get_all_vehicles():
+		if int(entry.get("cost", 0)) <= 0:
+			var vid: StringName = entry["id"] as StringName
+			if not (vid in profile.unlocked_vehicles):
+				profile.unlocked_vehicles.append(vid)
+
+
 static func load_profile(save_path: String = DEFAULT_SAVE_PATH) -> Dictionary:
 	if not FileAccess.file_exists(save_path) and not FileAccess.file_exists(save_path + ".bak"):
-		return {"status": "NEW_PROFILE", "profile": SaveProfileData.new()}
+		var fresh: SaveProfileData = SaveProfileData.new()
+		ensure_free_vehicles_unlocked(fresh)
+		return {"status": "NEW_PROFILE", "profile": fresh}
 
 	var primary: Dictionary = _try_read_verified(save_path)
 	if bool(primary["ok"]):
-		return {"status": "OK", "profile": primary["profile"]}
+		var p_prof: SaveProfileData = primary["profile"] as SaveProfileData
+		ensure_free_vehicles_unlocked(p_prof)
+		return {"status": "OK", "profile": p_prof}
 
 	var backup: Dictionary = _try_read_verified(save_path + ".bak")
 	if bool(backup["ok"]):
-		return {"status": "RECOVERED_FROM_BACKUP", "profile": backup["profile"]}
+		var b_prof: SaveProfileData = backup["profile"] as SaveProfileData
+		ensure_free_vehicles_unlocked(b_prof)
+		return {"status": "RECOVERED_FROM_BACKUP", "profile": b_prof}
 
-	return {"status": "RESET_CORRUPTED", "profile": SaveProfileData.new()}
+	var fallback: SaveProfileData = SaveProfileData.new()
+	ensure_free_vehicles_unlocked(fallback)
+	return {"status": "RESET_CORRUPTED", "profile": fallback}
 
 
 static func _try_read_verified(path: String) -> Dictionary:

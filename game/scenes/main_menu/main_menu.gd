@@ -4,6 +4,11 @@ var profile: SaveProfileData
 var credits_label: Label
 var status_label: Label
 var _hero_turntable: Node3D
+var _brand_label: Label
+var _sub_pill: Label
+var _launch_panel: PanelContainer
+var _car_card: PanelContainer
+var _btn_grid: GridContainer
 
 const ACCENT_ORANGE: Color = Color(0.96, 0.44, 0.12)
 const ACCENT_CYAN: Color = Color(0.20, 0.78, 0.96)
@@ -14,6 +19,31 @@ func _ready() -> void:
 	var loaded: Dictionary = SaveManager.load_profile()
 	profile = loaded["profile"] as SaveProfileData
 	_build_landscape_menu()
+	resized.connect(_apply_responsive_layout)
+	call_deferred("_apply_responsive_layout")
+
+
+func _apply_responsive_layout() -> void:
+	var vw: float = size.x if size.x > 0.0 else get_viewport_rect().size.x
+	var compact: bool = vw < 980.0
+	if _brand_label != null:
+		_brand_label.add_theme_font_size_override("font_size", 22 if compact else 28)
+	if _sub_pill != null:
+		_sub_pill.visible = vw >= 900.0
+	if credits_label != null:
+		credits_label.add_theme_font_size_override("font_size", 12 if compact else 15)
+		credits_label.clip_text = true
+	if _launch_panel != null:
+		var panel_w: float = clampf(vw * 0.36, 280.0, 428.0)
+		_launch_panel.offset_left = 20.0 if compact else 28.0
+		_launch_panel.offset_right = _launch_panel.offset_left + panel_w
+	if _btn_grid != null:
+		var panel_w2: float = clampf(vw * 0.36, 280.0, 428.0)
+		_btn_grid.columns = 1 if panel_w2 < 340.0 else 2
+	if _car_card != null:
+		var card_w: float = clampf(vw * 0.28, 220.0, 352.0)
+		_car_card.offset_right = -20.0 if compact else -28.0
+		_car_card.offset_left = _car_card.offset_right - card_w
 
 
 func _process(delta: float) -> void:
@@ -82,18 +112,18 @@ func _build_landscape_menu() -> void:
 	top_row.add_theme_constant_override("separation", 18)
 	top_bar.add_child(top_row)
 
-	var brand: Label = Label.new()
-	brand.text = "ULTIMATE RALLY"
-	brand.add_theme_font_size_override("font_size", 28)
-	brand.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
-	top_row.add_child(brand)
+	_brand_label = Label.new()
+	_brand_label.text = "ULTIMATE RALLY"
+	_brand_label.add_theme_font_size_override("font_size", 28)
+	_brand_label.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+	top_row.add_child(_brand_label)
 
-	var sub_pill: Label = Label.new()
-	sub_pill.text = "INFINITE HORIZONS"
-	sub_pill.add_theme_font_size_override("font_size", 12)
-	sub_pill.add_theme_color_override("font_color", ACCENT_ORANGE)
-	sub_pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top_row.add_child(sub_pill)
+	_sub_pill = Label.new()
+	_sub_pill.text = "INFINITE HORIZONS"
+	_sub_pill.add_theme_font_size_override("font_size", 12)
+	_sub_pill.add_theme_color_override("font_color", ACCENT_ORANGE)
+	_sub_pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top_row.add_child(_sub_pill)
 
 	var top_spacer: Control = Control.new()
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -112,17 +142,23 @@ func _build_landscape_menu() -> void:
 	add_child(top_bar)
 
 	# 3. Left Hero Launch Dashboard Panel
-	var launch_panel: PanelContainer = PanelContainer.new()
-	launch_panel.anchor_top = 0.0
-	launch_panel.anchor_bottom = 1.0
-	launch_panel.offset_left = 28.0
-	launch_panel.offset_right = 456.0
-	launch_panel.offset_top = 98.0
-	launch_panel.offset_bottom = -28.0
-	launch_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	_launch_panel = PanelContainer.new()
+	_launch_panel.anchor_top = 0.0
+	_launch_panel.anchor_bottom = 1.0
+	_launch_panel.offset_left = 28.0
+	_launch_panel.offset_right = 456.0
+	_launch_panel.offset_top = 98.0
+	_launch_panel.offset_bottom = -28.0
+	_launch_panel.add_theme_stylebox_override("panel", _make_glass_panel())
+	var launch_scroll: ScrollContainer = ScrollContainer.new()
+	launch_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	launch_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	launch_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var launch_box: VBoxContainer = VBoxContainer.new()
-	launch_box.add_theme_constant_override("separation", 12)
-	launch_panel.add_child(launch_box)
+	launch_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	launch_box.add_theme_constant_override("separation", 10)
+	launch_scroll.add_child(launch_box)
+	_launch_panel.add_child(launch_scroll)
 
 	var hero_hdr: Label = Label.new()
 	hero_hdr.text = "LAUNCH DASHBOARD"
@@ -130,54 +166,54 @@ func _build_landscape_menu() -> void:
 	hero_hdr.add_theme_color_override("font_color", Color(0.62, 0.72, 0.84))
 	launch_box.add_child(hero_hdr)
 
-	var btn_grid: GridContainer = GridContainer.new()
-	btn_grid.name = "MenuButtonGrid"
-	btn_grid.columns = 2
-	btn_grid.add_theme_constant_override("h_separation", 10)
-	btn_grid.add_theme_constant_override("v_separation", 10)
-	launch_box.add_child(btn_grid)
+	_btn_grid = GridContainer.new()
+	_btn_grid.name = "MenuButtonGrid"
+	_btn_grid.columns = 2
+	_btn_grid.add_theme_constant_override("h_separation", 10)
+	_btn_grid.add_theme_constant_override("v_separation", 10)
+	launch_box.add_child(_btn_grid)
 
-	_add_menu_btn(btn_grid, "Endless Horizon", func() -> void: _launch_stage(), Color(0.86, 0.34, 0.08), Color(1.0, 0.56, 0.24), 52.0)
-	_add_menu_btn(btn_grid, "Career Championship", func() -> void: get_tree().change_scene_to_file("res://scenes/career/career_menu.tscn"), Color(0.10, 0.34, 0.52), ACCENT_CYAN, 52.0)
-	_add_menu_btn(btn_grid, "Time Trial", func() -> void: _launch_mode(RaceModeController.RaceMode.TIME_TRIAL), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
-	_add_menu_btn(btn_grid, "Drift Attack", func() -> void: _launch_mode(RaceModeController.RaceMode.DRIFT_ATTACK), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
-	_add_menu_btn(btn_grid, "Hill Climb", func() -> void: _launch_mode(RaceModeController.RaceMode.HILL_CLIMB), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
-	_add_menu_btn(btn_grid, "Free Roam", func() -> void: _launch_mode(RaceModeController.RaceMode.FREE_ROAM), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
-	_add_menu_btn(btn_grid, "Garage & Tuning", func() -> void: get_tree().change_scene_to_file("res://scenes/garage/garage_menu.tscn"), Color(0.10, 0.32, 0.20), ACCENT_GREEN, 46.0)
-	_add_menu_btn(btn_grid, "Proving Ground", func() -> void: get_tree().change_scene_to_file("res://scenes/proving_ground/proving_ground.tscn"), Color(0.14, 0.17, 0.23), Color(0.32, 0.40, 0.52), 46.0)
-	_add_menu_btn(btn_grid, "Credits / Licenses", func() -> void: _show_credits(), Color(0.10, 0.13, 0.18), Color(0.24, 0.30, 0.40), 40.0)
-	_add_menu_btn(btn_grid, "Quit", func() -> void: get_tree().quit(0), Color(0.24, 0.10, 0.11), Color(0.58, 0.22, 0.24), 40.0)
+	_add_menu_btn(_btn_grid, "Endless Horizon", func() -> void: _launch_stage(), Color(0.86, 0.34, 0.08), Color(1.0, 0.56, 0.24), 52.0)
+	_add_menu_btn(_btn_grid, "Career Championship", func() -> void: get_tree().change_scene_to_file("res://scenes/career/career_menu.tscn"), Color(0.10, 0.34, 0.52), ACCENT_CYAN, 52.0)
+	_add_menu_btn(_btn_grid, "Time Trial", func() -> void: _launch_mode(RaceModeController.RaceMode.TIME_TRIAL), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
+	_add_menu_btn(_btn_grid, "Drift Attack", func() -> void: _launch_mode(RaceModeController.RaceMode.DRIFT_ATTACK), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
+	_add_menu_btn(_btn_grid, "Hill Climb", func() -> void: _launch_mode(RaceModeController.RaceMode.HILL_CLIMB), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
+	_add_menu_btn(_btn_grid, "Free Roam", func() -> void: _launch_mode(RaceModeController.RaceMode.FREE_ROAM), Color(0.11, 0.15, 0.21), Color(0.28, 0.36, 0.48), 44.0)
+	_add_menu_btn(_btn_grid, "Garage & Tuning", func() -> void: get_tree().change_scene_to_file("res://scenes/garage/garage_menu.tscn"), Color(0.10, 0.32, 0.20), ACCENT_GREEN, 46.0)
+	_add_menu_btn(_btn_grid, "Proving Ground", func() -> void: get_tree().change_scene_to_file("res://scenes/proving_ground/proving_ground.tscn"), Color(0.14, 0.17, 0.23), Color(0.32, 0.40, 0.52), 46.0)
+	_add_menu_btn(_btn_grid, "Credits / Licenses", func() -> void: _show_credits(), Color(0.10, 0.13, 0.18), Color(0.24, 0.30, 0.40), 40.0)
+	_add_menu_btn(_btn_grid, "Quit", func() -> void: get_tree().quit(0), Color(0.24, 0.10, 0.11), Color(0.58, 0.22, 0.24), 40.0)
 
 	var p_spacer: Control = Control.new()
 	p_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	launch_box.add_child(p_spacer)
 
 	status_label = Label.new()
-	status_label.text = "10 Global Tracks  •  14 Rally Cars  •  120Hz Physics Ready"
+	status_label.text = "10 Global Tracks  •  %d Rally Cars  •  120Hz Physics Ready" % total_cars
 	status_label.add_theme_font_size_override("font_size", 12)
 	status_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	launch_box.add_child(status_label)
-	add_child(launch_panel)
+	add_child(_launch_panel)
 
 	# 4. Bottom-Right Active Vehicle Telemetry Card
 	var active_entry: Dictionary = VehicleRoster.get_vehicle_by_id(profile.active_vehicle_id)
 	var active_cfg: VehicleConfig = active_entry["config"] as VehicleConfig
 	var dt_str: String = "AWD" if active_cfg.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if active_cfg.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
 
-	var car_card: PanelContainer = PanelContainer.new()
-	car_card.anchor_left = 1.0
-	car_card.anchor_right = 1.0
-	car_card.anchor_top = 1.0
-	car_card.anchor_bottom = 1.0
-	car_card.offset_left = -380.0
-	car_card.offset_right = -28.0
-	car_card.offset_top = -126.0
-	car_card.offset_bottom = -28.0
-	car_card.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.82), Color(0.24, 0.30, 0.38, 0.55), 10))
+	_car_card = PanelContainer.new()
+	_car_card.anchor_left = 1.0
+	_car_card.anchor_right = 1.0
+	_car_card.anchor_top = 1.0
+	_car_card.anchor_bottom = 1.0
+	_car_card.offset_left = -380.0
+	_car_card.offset_right = -28.0
+	_car_card.offset_top = -126.0
+	_car_card.offset_bottom = -28.0
+	_car_card.add_theme_stylebox_override("panel", _make_glass_panel(Color(0.05, 0.07, 0.10, 0.82), Color(0.24, 0.30, 0.38, 0.55), 10))
 	var card_box: VBoxContainer = VBoxContainer.new()
 	card_box.add_theme_constant_override("separation", 4)
-	car_card.add_child(card_box)
+	_car_card.add_child(card_box)
 
 	var c_eyebrow: Label = Label.new()
 	c_eyebrow.text = "ACTIVE RALLY VEHICLE"
@@ -196,7 +232,7 @@ func _build_landscape_menu() -> void:
 	c_stats.add_theme_font_size_override("font_size", 13)
 	c_stats.add_theme_color_override("font_color", Color(0.76, 0.83, 0.92))
 	card_box.add_child(c_stats)
-	add_child(car_card)
+	add_child(_car_card)
 
 
 func _populate_hero_showroom(sv: SubViewport) -> void:

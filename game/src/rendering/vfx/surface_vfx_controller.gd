@@ -70,6 +70,8 @@ func apply_quality_profile(profile: GraphicsQualityProfile) -> void:
 	if fog_mist_emitter != null:
 		fog_mist_emitter.amount = maxi(int(round(64.0 * quality_budget_scale)), 12)
 		fog_mist_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if skid_pool != null and skid_pool._mmi != null:
+		skid_pool._mmi.visibility_range_end = 160.0 * clampf(0.55 + quality_budget_scale * 0.45, 0.55, 1.15)
 
 
 static func get_surface_vfx_profile(surface_type: RallyEnums.SurfaceType) -> Dictionary:

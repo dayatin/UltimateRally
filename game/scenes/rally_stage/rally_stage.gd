@@ -11,9 +11,11 @@ var adaptive_res: AdaptiveResolutionController
 var sun_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var horizon_mountains: MeshInstance3D
+var landmark_root: Node3D = null
 
 var player_vehicle: RallyVehicleBody
 var player_rig: RallyVehicleRig
+var player_glb_adapter: GlbVehicleAdapter = null
 var damage_ctrl: VehicleDamageController
 var vfx_ctrl: SurfaceVfxController
 var audio_synth: VehicleAudioSynthesizer
@@ -27,12 +29,19 @@ var touch_overlay: TouchControlsOverlay
 var ai_coordinator: AiRaceCoordinator
 var ai_vehicles: Array[RallyVehicleBody] = []
 var ai_rigs: Array[RallyVehicleRig] = []
+var ai_glb_adapters: Array[GlbVehicleAdapter] = []
 var ghost_rig: RallyVehicleRig
 var _reference_ghost: GhostRecorder
 
 var _finish_overlay: Control
 var _finish_handled: bool = false
 var _last_rank: int = 1
+var _opp_positions_buf: Array[Vector3] = []
+var _ai_hold_input: InputState = null
+var _empty_hazards: Array[Vector3] = []
+var _weather_apply_accum: float = 0.0
+var _hud_update_accum: float = 0.0
+var _last_applied_res_scale: float = -1.0
 
 
 func _ready() -> void:
@@ -48,9 +57,21 @@ func _ready() -> void:
 	world_env.environment = Environment.new()
 	add_child(world_env)
 
+	var is_mobile: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
+	# Respect display refresh rate (60 / 90 / 120 Hz) and smooth interpolated physics
+	var supported_modes: Array[int] = AdaptiveResolutionController.get_supported_refresh_modes()
+	var max_hz: int = supported_modes[supported_modes.size() - 1]
+	AdaptiveResolutionController.apply_frame_pacing(max_hz)
+	Engine.physics_ticks_per_second = 60 if is_mobile else 120
 	quality_mgr = LightingAndQualityManager.new()
 	add_child(quality_mgr)
-	quality_mgr.apply_quality_tier(RallyEnums.QualityTier.HIGH, world_env, sun_light, get_viewport())
+	var startup_profile: GraphicsQualityProfile = (
+		GraphicsQualityProfile.create_mobile_preset(loaded_prof.graphics_tier == RallyEnums.QualityTier.LOW)
+		if is_mobile
+		else GraphicsQualityProfile.create_desktop_preset(loaded_prof.graphics_tier)
+	)
+	quality_mgr.apply_profile(startup_profile, world_env, sun_light, get_viewport())
 
 	weather_ctrl = DayNightWeatherController.new()
 	weather_ctrl.time_of_day_hours = StageLaunchConfig.time_of_day_hour
@@ -62,6 +83,9 @@ func _ready() -> void:
 	streamer = WorldStreamer.new()
 	streamer.world_seed = world_seed
 	streamer.use_background_threads = false
+	streamer.chunks_ahead = clampi(quality_mgr.active_profile.chunk_view_ahead, 2, 5)
+	streamer.chunks_behind = 1 if is_mobile else 2
+	streamer.max_in_flight_jobs = 2 if is_mobile else 3
 	streamer.closed_loop = is_circuit
 	streamer.loop_length_m = maxf(round(stage_length_m / 100.0) * 100.0, 1200.0) if is_circuit else 0.0
 	if StageLaunchConfig.lock_single_biome:
@@ -74,17 +98,40 @@ func _ready() -> void:
 	weather_ctrl.step_simulation(0.016)
 	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
 
-	# 360-degree distant mountain range skyline ring (single draw call)
+	# 360-degree distant mountain range skyline ring (hidden in flat urban cities — replaced by skyline)
+	var is_urban_biome: bool = StageLaunchConfig.lock_single_biome and (
+		StageLaunchConfig.biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or StageLaunchConfig.biome == RallyEnums.BiomeType.DESERT_CITY
+		or StageLaunchConfig.biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
 	horizon_mountains = MeshInstance3D.new()
 	horizon_mountains.name = "HorizonMountainRing"
 	horizon_mountains.mesh = EnvironmentPropMeshBuilder.build_horizon_mountain_ring(world_seed)
 	horizon_mountains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	horizon_mountains.visible = not (is_urban_biome and StageLaunchConfig.biome != RallyEnums.BiomeType.DESERT_CITY)
+	if StageLaunchConfig.biome == RallyEnums.BiomeType.DESERT_CITY:
+		horizon_mountains.scale = Vector3(1.0, 0.36, 1.0)
 	add_child(horizon_mountains)
 	if StageLaunchConfig.lock_single_biome:
 		_apply_biome_atmosphere(StageLaunchConfig.biome)
 
 	var spawn_s: SplineSample = streamer.spline.sample_at_distance(10.0)
-	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
+	var lm_vis_end: float = 420.0
+	match quality_mgr.active_profile.tier:
+		RallyEnums.QualityTier.LOW:
+			lm_vis_end = 220.0
+		RallyEnums.QualityTier.MEDIUM:
+			lm_vis_end = 300.0
+		RallyEnums.QualityTier.ULTRA:
+			lm_vis_end = 520.0
+	landmark_root = TrackLandmarkLibrary.spawn_landmarks_for_stage(
+		self,
+		streamer.spline,
+		StageLaunchConfig.biome,
+		world_seed,
+		stage_length_m,
+		lm_vis_end
+	)
 	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(loaded_prof.active_vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
 	var tuning_setup: VehicleTuningSetup = VehicleTuningSetup.new()
@@ -98,6 +145,21 @@ func _ready() -> void:
 	tuning_setup.apply_to_rig(player_rig)
 	player_rig.apply_lod_policy(quality_mgr.active_profile.tier, true)
 	player_vehicle.add_child(player_rig)
+	if roster_entry.has("external_glb_path"):
+		player_glb_adapter = GlbVehicleAdapter.new()
+		player_glb_adapter.position = Vector3(0.0, -0.32, 0.0)
+		var g_loaded: bool = player_glb_adapter.load_glb_vehicle(
+			str(roster_entry["external_glb_path"]),
+			float(roster_entry.get("glb_scale", 1.0)),
+			float(roster_entry.get("glb_yaw_offset_deg", 180.0))
+		)
+		if g_loaded:
+			player_glb_adapter.apply_lod_policy(quality_mgr.active_profile.tier, true)
+			player_vehicle.add_child(player_glb_adapter)
+			player_rig.visible = false
+		else:
+			player_glb_adapter.free()
+			player_glb_adapter = null
 	# Note: ReflectionProbe removed from moving player_vehicle because a static UPDATE_ONCE box probe
 	# creates a hard-edged 26x26m rectangular artifact following the car across terrain (especially in OpenGL3).
 	# Global sky IBL (REFLECTION_SOURCE_SKY) provides seamless reflections with zero moving boundaries.
@@ -115,6 +177,10 @@ func _ready() -> void:
 
 	adaptive_res = AdaptiveResolutionController.new()
 	adaptive_res.configure_from_profile(quality_mgr.active_profile)
+	if quality_mgr.active_profile.tier != RallyEnums.QualityTier.LOW:
+		var max_supported_fps: int = supported_modes[supported_modes.size() - 1]
+		adaptive_res.target_fps = float(max_supported_fps)
+		adaptive_res.smoothed_frame_ms = adaptive_res.get_target_frame_ms()
 
 	damage_ctrl = VehicleDamageController.new()
 	vfx_ctrl = SurfaceVfxController.new()
@@ -137,7 +203,7 @@ func _ready() -> void:
 	race_ctrl = RaceModeController.new()
 	add_child(race_ctrl)
 	if is_circuit:
-		var target_laps: int = 0 if race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP else 1
+		var target_laps: int = 0 if race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP else maxi(StageLaunchConfig.target_laps, 1)
 		race_ctrl.configure_circuit(streamer.loop_length_m, target_laps, StageLaunchConfig.event_id, race_mode)
 	else:
 		race_ctrl.configure_race(race_mode, stage_length_m, StageLaunchConfig.event_id)
@@ -151,6 +217,19 @@ func _ready() -> void:
 
 	touch_overlay = TouchControlsOverlay.new()
 	add_child(touch_overlay)
+	touch_overlay.pause_requested.connect(func() -> void:
+		if hud != null and hud.pause_overlay != null:
+			hud.pause_overlay.toggle_pause()
+	)
+	touch_overlay.camera_cycle_requested.connect(func() -> void:
+		if camera_rig != null:
+			camera_rig.cycle_mode()
+			hud.set_camera_mode_name(camera_rig.get_mode_name())
+			audio_synth.set_interior_mix(camera_rig.get_mode_name().to_upper().contains("COCKPIT"))
+	)
+	touch_overlay.reset_requested.connect(func() -> void:
+		_enforce_terrain_containment(player_vehicle, streamer.current_distance_m)
+	)
 
 
 func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
@@ -165,6 +244,12 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 				weather_ctrl.biome_exposure_bias = -0.03
 			RallyEnums.BiomeType.ALPINE_PASS:
 				weather_ctrl.biome_exposure_bias = 0.03
+			RallyEnums.BiomeType.NEW_YORK_CITY:
+				weather_ctrl.biome_exposure_bias = 0.01
+			RallyEnums.BiomeType.DESERT_CITY:
+				weather_ctrl.biome_exposure_bias = -0.14
+			RallyEnums.BiomeType.RUSSIAN_CITY:
+				weather_ctrl.biome_exposure_bias = -0.08
 			_:
 				weather_ctrl.biome_exposure_bias = 0.0
 	if world_env != null and world_env.environment != null:
@@ -228,11 +313,30 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		[Color(0.10, 0.56, 0.28), Color(0.92, 0.92, 0.90)], # Emerald Green WRC
 	]
 	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
+	# Distinct visual archetypes per opponent (truck, Group B box, GT coupe, or CC0 external GLB)
+	var ai_indices: Array[int] = [12, 11, 10]
+	if roster.size() >= 23:
+		var pick_set: int = abs(world_seed) % 3
+		if pick_set == 0:
+			ai_indices = [12, 11, 20] # Outback V8 Raid, Valhalla S1 Quattro, Q-Rally GT (CC0)
+		elif pick_set == 1:
+			ai_indices = [19, 10, 14] # K-Baja Truck (CC0), Stuttgart 911 Dakar, K-Hatch Sport (CC0)
+		else:
+			ai_indices = [22, 13, 16] # Q-Dakar 4x4 (CC0), Dune Raider T1+, K-Apex Cup (CC0)
+	ai_glb_adapters.clear()
+	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
+	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
+	var ai_tq_mults: Array[float] = [0.86, 0.92, 0.97]
 	for i: int in range(clampi(count, 0, 3)):
-		var start_d: float = 28.0 + float(i) * 18.0
-		var lat_off: float = -2.2 if (i % 2) == 0 else 2.2
+		var start_d: float = 17.0 + float(i) * 10.0
+		var lat_off: float = -2.45 if (i % 2) == 0 else 2.45
 		var s: SplineSample = streamer.spline.sample_at_distance(start_d)
-		var cfg: VehicleConfig = roster[i % roster.size()]["config"] as VehicleConfig
+		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
+		var base_ai_cfg: VehicleConfig = entry["config"] as VehicleConfig
+		var cfg: VehicleConfig = base_ai_cfg.duplicate(true) as VehicleConfig
+		# Keep AI performance fairly matched to the player's car while preserving unique body designs
+		cfg.peak_torque_nm = player_base_tq * ai_tq_mults[i]
+		cfg.drivetrain = player_dt
 		var spawn_pos: Vector3 = s.position + s.right * lat_off + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
 		ai_car.name = "AiRallyCar_%d" % i
@@ -241,9 +345,25 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		rig.apply_livery_colors(pal[0] as Color, pal[1] as Color)
 		rig.apply_lod_policy(quality_mgr.active_profile.tier, false)
 		ai_car.add_child(rig)
+		var glb_ad: GlbVehicleAdapter = null
+		if entry.has("external_glb_path"):
+			glb_ad = GlbVehicleAdapter.new()
+			glb_ad.position = Vector3(0.0, -0.32, 0.0)
+			if glb_ad.load_glb_vehicle(
+				str(entry["external_glb_path"]),
+				float(entry.get("glb_scale", 1.0)),
+				float(entry.get("glb_yaw_offset_deg", 180.0))
+			):
+				glb_ad.apply_lod_policy(quality_mgr.active_profile.tier, false)
+				ai_car.add_child(glb_ad)
+				rig.visible = false
+			else:
+				glb_ad.free()
+				glb_ad = null
 		add_child(ai_car)
 		ai_vehicles.append(ai_car)
 		ai_rigs.append(rig)
+		ai_glb_adapters.append(glb_ad)
 		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d)
 
 
@@ -299,6 +419,11 @@ func _set_paused(paused: bool) -> void:
 		hud.pause_overlay.visible = paused
 
 
+func _exit_tree() -> void:
+	# Release cached landmark GLB PackedScenes so switching tracks never accumulates city libraries in RAM.
+	TrackLandmarkLibrary.clear_scene_cache()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if is_inside_tree() and not _finish_handled and not get_tree().paused:
@@ -307,6 +432,10 @@ func _notification(what: int) -> void:
 		# Keep the game paused on resume so mobile players can regain grip before continuing.
 		if is_inside_tree() and not _finish_handled and hud != null and hud.pause_overlay != null:
 			hud.pause_overlay.visible = get_tree().paused
+	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		# Release unused static asset caches on mobile OS memory pressure to prevent OOM kills.
+		TrackLandmarkLibrary.clear_scene_cache()
+		PbrMaterialFactory.clear_caches()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -326,13 +455,18 @@ func _physics_process(delta: float) -> void:
 			ai_v.global_position += shift
 		if ghost_rig != null:
 			ghost_rig.global_position += shift
+		if landmark_root != null:
+			landmark_root.global_position += shift
 
 	streamer.update_for_focus(player_vehicle.global_position)
 	if horizon_mountains != null:
 		horizon_mountains.global_position = Vector3(player_vehicle.global_position.x, player_vehicle.global_position.y - 18.0, player_vehicle.global_position.z)
 	_enforce_terrain_containment(player_vehicle, streamer.current_distance_m)
 	weather_ctrl.step_simulation(delta)
-	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
+	_weather_apply_accum += delta
+	if _weather_apply_accum >= 0.05:
+		_weather_apply_accum = 0.0
+		weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
 	EnvironmentPropMeshBuilder.update_foliage_interactions(
 		weather_ctrl.current_weather.wind_vector,
 		player_vehicle.global_position,
@@ -350,13 +484,16 @@ func _physics_process(delta: float) -> void:
 		damage_ctrl.apply_visual_damage(player_rig)
 		player_vehicle.set_damage_modifiers(damage_ctrl.compute_mechanical_modifiers())
 
-	# Step live AI opponents & collect world-space positions for minimap and race standings
+	# Step live AI opponents & collect world-space positions (reusing buffers to eliminate 60–120Hz GC churn)
 	var origin_off: Vector3 = streamer._accumulated_origin_offset
-	var opp_positions: Array[Vector3] = []
+	_opp_positions_buf.clear()
+	if _ai_hold_input == null:
+		_ai_hold_input = InputState.new()
+		_ai_hold_input.brake = 1.0
 	var can_drive: bool = race_ctrl.state == RallyEnums.RaceState.RACING
 	for i: int in range(ai_vehicles.size()):
 		var ai_v: RallyVehicleBody = ai_vehicles[i]
-		var ai_in: InputState = InputState.new()
+		var ai_in: InputState = _ai_hold_input
 		if can_drive:
 			ai_in = ai_coordinator.step_agent_input(
 				i,
@@ -365,16 +502,17 @@ func _physics_process(delta: float) -> void:
 				ai_v.global_transform.basis.x,
 				ai_v.telemetry.speed_mps,
 				streamer.current_distance_m,
-				[],
+				_empty_hazards,
 				weather_ctrl.current_weather.surface_wetness,
 				delta
 			)
-		else:
-			ai_in.brake = 1.0
 		ai_v.set_input_state(ai_in)
 		_enforce_terrain_containment(ai_v, streamer.current_distance_m)
-		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
-		opp_positions.append(ai_v.global_position + origin_off)
+		if i < ai_glb_adapters.size() and ai_glb_adapters[i] != null:
+			ai_glb_adapters[i].update_from_telemetry(ai_v.telemetry, ai_v.config, delta)
+		else:
+			ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
+		_opp_positions_buf.append(ai_v.global_position + origin_off)
 
 	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)
 	if ghost_rig != null and _reference_ghost != null and not _reference_ghost.samples.is_empty():
@@ -387,19 +525,28 @@ func _physics_process(delta: float) -> void:
 		ghost_rig.visible = false
 
 	if adaptive_res != null:
-		adaptive_res.record_frame(delta)
-		adaptive_res.apply_to_viewport(get_viewport())
+		var next_scale: float = adaptive_res.record_frame(delta)
+		if not is_equal_approx(next_scale, _last_applied_res_scale):
+			_last_applied_res_scale = next_scale
+			adaptive_res.apply_to_viewport(get_viewport())
 
-	# Compute live standings rank
+	# Compute live standings rank & refresh HUD/minimap at ~30 Hz (saves ~75% UI/sort CPU at 120 Hz physics)
 	var total_racers: int = 1 + ai_vehicles.size()
-	var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
-	_last_rank = 1
-	for idx: int in range(standings.size()):
-		if bool(standings[idx].get("is_player", false)):
-			_last_rank = idx + 1
-			break
+	_hud_update_accum += delta
+	var should_update_hud: bool = _hud_update_accum >= 0.033
+	if should_update_hud:
+		_hud_update_accum = 0.0
+		var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
+		_last_rank = 1
+		for idx: int in range(standings.size()):
+			if bool(standings[idx].get("is_player", false)):
+				_last_rank = idx + 1
+				break
 
-	player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
+	if player_glb_adapter != null:
+		player_glb_adapter.update_from_telemetry(tel, player_vehicle.config, delta)
+	else:
+		player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
 	vfx_ctrl.update_weather_precipitation(weather_ctrl.current_weather, player_vehicle.global_position)
@@ -409,8 +556,9 @@ func _physics_process(delta: float) -> void:
 	codriver_gen.update_for_vehicle(streamer.current_distance_m, tel.speed_mps, streamer.spline)
 	codriver_speech.step_queue(delta)
 	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position + origin_off, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
-	hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
-	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, opp_positions)
+	if should_update_hud:
+		hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
+		hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, _opp_positions_buf)
 
 	if race_ctrl.state == RallyEnums.RaceState.FINISHED and not _finish_handled:
 		_handle_stage_finished()

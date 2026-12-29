@@ -25,7 +25,9 @@
         "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/boulder_01/textures/boulder_01_arm_1k.jpg"
       ],
-      "target_tracks": ["all"],
+      "target_tracks": [
+        "all"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
     },
@@ -42,7 +44,11 @@
         "game/assets/models/photogrammetry/fern_02/textures/fern_02_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/fern_02/textures/fern_02_arm_1k.jpg"
       ],
-      "target_tracks": ["forest_gravel", "tropical_rainforest", "alpine_pass"],
+      "target_tracks": [
+        "forest_gravel",
+        "tropical_rainforest",
+        "alpine_pass"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
     },
@@ -59,9 +65,444 @@
         "game/assets/models/photogrammetry/rock_07/textures/rock_07_nor_gl_1k.jpg",
         "game/assets/models/photogrammetry/rock_07/textures/rock_07_arm_1k.jpg"
       ],
-      "target_tracks": ["all"],
+      "target_tracks": [
+        "all"
+      ],
       "validation_status": "VERIFIED",
       "optimization_status": "1K_PBR_MULTIMESH"
+    },
+    {
+      "asset_id": "bridge_alpine_truss_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_alpine_truss_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_alpine_truss_01/bridge_alpine_truss_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_alpine_truss_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "night_mountain"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bridge_forest_timber_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_forest_timber_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_forest_timber_01/bridge_forest_timber_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_forest_timber_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "autumn_highland",
+        "tropical_rainforest"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bridge_coastal_viaduct_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_coastal_viaduct_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_coastal_viaduct_01/bridge_coastal_viaduct_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_coastal_viaduct_01.blend"
+      ],
+      "target_tracks": [
+        "coastal_cliff",
+        "savannah_dirt"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bridge_nordic_concrete_01",
+      "category": "bridge",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/bridges/bridge_nordic_concrete_01.blend (via tools/blender/build_bridges.py)",
+      "glb_path": "game/assets/models/bridges/bridge_nordic_concrete_01/bridge_nordic_concrete_01.glb",
+      "dependencies": [
+        "assets_src/blender/bridges/bridge_nordic_concrete_01.blend"
+      ],
+      "target_tracks": [
+        "nordic_snow",
+        "volcanic_ash"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "tunnel_alpine_concrete_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_alpine_concrete_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_alpine_concrete_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "night_mountain"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "tunnel_nordic_snowshed_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_nordic_snowshed_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_nordic_snowshed_01.blend"
+      ],
+      "target_tracks": [
+        "nordic_snow",
+        "alpine_pass"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "tunnel_rockcut_01",
+      "category": "tunnel",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/tunnels/tunnel_rockcut_01.blend (via tools/blender/build_tunnels.py)",
+      "glb_path": "game/assets/models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
+      "dependencies": [
+        "assets_src/blender/tunnels/tunnel_rockcut_01.blend"
+      ],
+      "target_tracks": [
+        "volcanic_ash",
+        "desert_canyon",
+        "coastal_cliff"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_service_garage_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_service_garage_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_service_garage_01/bldg_service_garage_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_service_garage_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_timing_tower_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_timing_tower_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_timing_tower_01/bldg_timing_tower_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_timing_tower_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_grandstand_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_grandstand_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_grandstand_01/bldg_grandstand_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_grandstand_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_alpine_chalet_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_alpine_chalet_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_alpine_chalet_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "night_mountain"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_desert_outpost_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_desert_outpost_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_desert_outpost_01.blend"
+      ],
+      "target_tracks": [
+        "desert_canyon",
+        "savannah_dirt"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "bldg_nordic_cabin_01",
+      "category": "building",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/buildings/bldg_nordic_cabin_01.blend (via tools/blender/build_buildings.py)",
+      "glb_path": "game/assets/models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+      "dependencies": [
+        "assets_src/blender/buildings/bldg_nordic_cabin_01.blend"
+      ],
+      "target_tracks": [
+        "nordic_snow"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "util_wood_pole_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_wood_pole_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_wood_pole_01/util_wood_pole_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_wood_pole_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "autumn_highland",
+        "nordic_snow",
+        "savannah_dirt"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "util_concrete_pole_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_concrete_pole_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_concrete_pole_01/util_concrete_pole_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_concrete_pole_01.blend"
+      ],
+      "target_tracks": [
+        "alpine_pass",
+        "coastal_cliff",
+        "night_mountain"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "util_street_lamp_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_street_lamp_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_street_lamp_01/util_street_lamp_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_street_lamp_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "util_catenary_cable_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_catenary_cable_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_catenary_cable_01/util_catenary_cable_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_catenary_cable_01.blend"
+      ],
+      "target_tracks": [
+        "forest_gravel",
+        "alpine_pass",
+        "coastal_cliff",
+        "nordic_snow"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "util_sign_gantry_01",
+      "category": "utility",
+      "source": "original_blender_authoring",
+      "license": "CC0-1.0",
+      "authoring_source": "assets_src/blender/utilities/util_sign_gantry_01.blend (via tools/blender/build_utilities.py)",
+      "glb_path": "game/assets/models/utilities/util_sign_gantry_01/util_sign_gantry_01.glb",
+      "dependencies": [
+        "assets_src/blender/utilities/util_sign_gantry_01.blend"
+      ],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "INTEGRATED_TESTED",
+      "optimization_status": "LOW_POLY_PBR_VISIBILITY_RANGE_ACTIVE"
+    },
+    {
+      "asset_id": "car_ext_kenney_hatchback_sports",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_hatchback_sports/car_ext_kenney_hatchback_sports.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2088_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_sedan_sports",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_sedan_sports/car_ext_kenney_sedan_sports.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2088_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_race",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_race/car_ext_kenney_race.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "1952_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_race_future",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_race_future/car_ext_kenney_race_future.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2068_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_suv",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_suv/car_ext_kenney_suv.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2474_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_kenney_truck",
+      "category": "vehicle_external_glb",
+      "source": "https://kenney.nl/assets/car-kit",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_kenney_truck/car_ext_kenney_truck.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "2082_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_sportscar",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3078_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_sportscar2",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_sportscar2/car_ext_quaternius_sportscar2.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3148_TRIS_PENDING_ADAPTER_QA"
+    },
+    {
+      "asset_id": "car_ext_quaternius_suv",
+      "category": "vehicle_external_glb",
+      "source": "https://quaternius.com",
+      "license": "CC0-1.0",
+      "authoring_source": "external_verified_blend_exported_glb",
+      "glb_path": "game/assets/models/vehicles/car_ext_quaternius_suv/car_ext_quaternius_suv.glb",
+      "dependencies": [],
+      "target_tracks": [
+        "all"
+      ],
+      "validation_status": "GLB_VALIDATED",
+      "optimization_status": "3294_TRIS_PENDING_ADAPTER_QA"
     }
   ]
 }

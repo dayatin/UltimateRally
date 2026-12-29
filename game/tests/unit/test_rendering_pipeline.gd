@@ -291,3 +291,118 @@ func test_automotive_glass_rubber_metal_and_carbon_materials() -> String:
 	if metal.metallic < 0.90 or not metal.normal_enabled:
 		return "Brushed metal must have high metallic value and micro-grain normal"
 	return ""
+
+
+func test_all_four_graphics_presets_persist_and_build_platform_profiles() -> String:
+	var tiers: Array[RallyEnums.QualityTier] = [
+		RallyEnums.QualityTier.LOW,
+		RallyEnums.QualityTier.MEDIUM,
+		RallyEnums.QualityTier.HIGH,
+		RallyEnums.QualityTier.ULTRA,
+	]
+	var prev_draw: int = 0
+	var prev_part: float = 0.0
+	for t: RallyEnums.QualityTier in tiers:
+		var prof: SaveProfileData = SaveProfileData.new()
+		prof.graphics_tier = t
+		var rt: SaveProfileData = SaveProfileData.from_dict(prof.to_dict())
+		if rt.graphics_tier != t:
+			return "Graphics tier %d failed SaveProfileData roundtrip" % int(t)
+		var desk: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(t)
+		if desk.max_draw_calls_budget <= prev_draw or desk.particle_budget_scale <= prev_part:
+			return "Desktop tier %d budgets did not scale monotonically" % int(t)
+		prev_draw = desk.max_draw_calls_budget
+		prev_part = desk.particle_budget_scale
+
+	# Out-of-range tier clamps cleanly to [0..3]
+	var clamped_hi: SaveProfileData = SaveProfileData.from_dict({"graphics_tier": 99})
+	var clamped_lo: SaveProfileData = SaveProfileData.from_dict({"graphics_tier": -5})
+	if clamped_hi.graphics_tier != RallyEnums.QualityTier.ULTRA or clamped_lo.graphics_tier != RallyEnums.QualityTier.LOW:
+		return "Out-of-range graphics_tier did not clamp to [LOW..ULTRA]"
+
+	var mob_bat: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(true)
+	var mob_bal: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	if not (mob_bat.is_mobile_preset and mob_bal.is_mobile_preset and mob_bat.resolution_scale < mob_bal.resolution_scale and mob_bat.foliage_density_scale < mob_bal.foliage_density_scale):
+		return "Mobile Battery vs Balanced presets must scale resolution and foliage density"
+	return ""
+
+
+func test_refresh_rate_modes_and_frame_budgets() -> String:
+	var m60: Array[int] = AdaptiveResolutionController.get_supported_refresh_modes(60.0)
+	var m90: Array[int] = AdaptiveResolutionController.get_supported_refresh_modes(90.0)
+	var m120: Array[int] = AdaptiveResolutionController.get_supported_refresh_modes(120.0)
+	if m60 != [60]:
+		return "60Hz display must disable 90/120 modes (got %s)" % str(m60)
+	if m90 != [60, 90]:
+		return "90Hz display must expose [60, 90] and disable 120 (got %s)" % str(m90)
+	if m120 != [60, 90, 120]:
+		return "120Hz display must expose [60, 90, 120] (got %s)" % str(m120)
+
+	if absf(AdaptiveResolutionController.get_frame_budget_ms_for_fps(60) - 16.6667) > 0.01:
+		return "60 FPS budget mismatch"
+	if absf(AdaptiveResolutionController.get_frame_budget_ms_for_fps(90) - 11.1111) > 0.01:
+		return "90 FPS budget mismatch"
+	if absf(AdaptiveResolutionController.get_frame_budget_ms_for_fps(120) - 8.3333) > 0.01:
+		return "120 FPS budget mismatch"
+
+	# Verify 90 FPS adaptive pacing holds full scale under 10.5 ms and scales down under sustained 15 ms frames
+	var arc: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var prof: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	prof.target_fps = 90
+	prof.resolution_scale = 0.85
+	arc.configure_from_profile(prof)
+	for _i: int in range(30):
+		arc.record_frame(0.0105)
+	if absf(arc.current_scale - 0.85) > 0.001:
+		return "90 FPS controller scaled down despite 10.5ms frames within 11.11ms budget"
+	for _j: int in range(30):
+		arc.record_frame(0.0155)
+	if arc.current_scale >= 0.85:
+		return "90 FPS controller failed to scale down under sustained 15.5ms frames"
+
+	# Verify 120 FPS adaptive pacing holds full scale under 7.8 ms and scales down under sustained 10.5 ms frames
+	var arc120: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var p120: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	p120.target_fps = 120
+	p120.resolution_scale = 0.78
+	arc120.configure_from_profile(p120)
+	for _k: int in range(30):
+		arc120.record_frame(0.0078)
+	if absf(arc120.current_scale - 0.78) > 0.001:
+		return "120 FPS controller scaled down despite 7.8ms frames within 8.33ms budget"
+	for _m: int in range(30):
+		arc120.record_frame(0.0105)
+	if arc120.current_scale >= 0.78:
+		return "120 FPS controller failed to scale down under sustained 10.5ms frames"
+	return ""
+
+
+func test_adaptive_resolution_hysteresis_prevents_pumping() -> String:
+	var arc: AdaptiveResolutionController = AdaptiveResolutionController.new()
+	var prof: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	prof.target_fps = 60
+	arc.configure_from_profile(prof)
+
+	# Alternating borderline frames within deadband must cause zero resolution pumping
+	for i: int in range(120):
+		var dt: float = 0.015 if (i % 2) == 0 else 0.018
+		arc.record_frame(dt)
+	if arc.scale_adjustments != 0 or absf(arc.current_scale - prof.resolution_scale) > 0.001:
+		return "Borderline oscillating frames triggered disruptive scaling (adj=%d, scale=%.3f)" % [arc.scale_adjustments, arc.current_scale]
+
+	# Sustained overload drops smoothly, cooldown prevents double-drop on next tick
+	for _j: int in range(16):
+		arc.record_frame(0.025)
+	var after_drop: float = arc.current_scale
+	if after_drop >= prof.resolution_scale or after_drop < arc.min_scale:
+		return "Expected controlled downscale after overload (scale=%.3f)" % after_drop
+	arc.record_frame(0.025)
+	if arc.scale_adjustments > 1 and arc.get_status()["cooldown_remaining"] > 0.0:
+		return "Cooldown failed to gate back-to-back adjustments"
+
+	# Sustained light frames recover gradually without exceeding max_scale
+	for _k: int in range(160):
+		arc.record_frame(0.008)
+	if arc.current_scale <= after_drop or arc.current_scale > prof.resolution_scale + 0.001:
+		return "Recovery failed or overshot max_scale (after_drop=%.3f, cur=%.3f, max=%.3f)" % [after_drop, arc.current_scale, prof.resolution_scale]
+	return ""

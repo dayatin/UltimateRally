@@ -9,7 +9,7 @@ var step_down: float = 0.05
 var step_up: float = 0.025
 var downscale_threshold_ratio: float = 1.12
 var upscale_threshold_ratio: float = 0.85
-var cooldown_seconds: float = 0.75
+var cooldown_seconds: float = 0.85
 var smoothing_alpha: float = 0.15
 var sustained_bad_frames_required: int = 8
 var sustained_good_frames_required: int = 24
@@ -30,7 +30,7 @@ func configure_from_profile(profile: GraphicsQualityProfile) -> void:
 		return
 	target_fps = float(max(30, profile.target_fps))
 	max_scale = clampf(profile.resolution_scale, 0.5, 1.0)
-	min_scale = 0.50 if profile.is_mobile_preset else 0.60
+	min_scale = 0.50 if profile.is_mobile_preset else 0.65
 	if min_scale > max_scale:
 		min_scale = max_scale
 	reset(max_scale)
@@ -99,6 +99,20 @@ func apply_to_viewport(viewport: Viewport) -> void:
 
 static func apply_frame_pacing(target_max_fps: int) -> void:
 	Engine.max_fps = max(0, target_max_fps)
+
+
+static func get_frame_budget_ms_for_fps(fps: int) -> float:
+	return 1000.0 / float(maxi(fps, 30))
+
+
+static func get_supported_refresh_modes(display_hz: float = -1.0) -> Array[int]:
+	var hz: float = display_hz if display_hz > 0.0 else DisplayServer.screen_get_refresh_rate()
+	var modes: Array[int] = [60]
+	if hz >= 89.0:
+		modes.append(90)
+	if hz >= 119.0:
+		modes.append(120)
+	return modes
 
 
 func get_status() -> Dictionary:

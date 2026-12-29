@@ -192,7 +192,7 @@ static func create_mobile_preset(low_power: bool = false) -> GraphicsQualityProf
 	else:
 		p.tier = RallyEnums.QualityTier.MEDIUM
 		p.display_name = "Mobile Balanced"
-		p.resolution_scale = 0.78
+		p.resolution_scale = 0.80
 		p.shadow_map_size = 1024
 		p.max_shadow_atlas_size = 1024
 		p.directional_shadow_splits = 2
@@ -204,10 +204,10 @@ static func create_mobile_preset(low_power: bool = false) -> GraphicsQualityProf
 		p.max_draw_calls_budget = 420
 		p.vram_budget_mb = 750
 		p.target_fps = 60
-		p.texture_mip_bias = 0.35
+		p.texture_mip_bias = 0.15
 		p.use_taa = false
 		p.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-		p.use_debanding = false
+		p.use_debanding = true
 	return p
 
 

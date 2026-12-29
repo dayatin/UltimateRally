@@ -39,6 +39,7 @@ func apply_profile(
 		viewport.scaling_3d_scale = active_profile.resolution_scale
 		viewport.msaa_3d = active_profile.msaa_3d
 		viewport.use_debanding = active_profile.use_debanding
+		viewport.texture_mipmap_bias = active_profile.texture_mip_bias
 		if render_method == "gl_compatibility":
 			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			viewport.use_taa = false
@@ -85,12 +86,12 @@ static func configure_environment(
 		sky_shader_mat.set_shader_parameter("use_panorama", 1.0 if tex != null else 0.0)
 		if tex != null:
 			sky_shader_mat.set_shader_parameter("panorama_tex", tex)
-		sky_shader_mat.set_shader_parameter("energy_multiplier", 1.05)
+		sky_shader_mat.set_shader_parameter("energy_multiplier", 1.10)
 		sky.sky_material = sky_shader_mat
 	elif tex != null:
 		var pano: PanoramaSkyMaterial = PanoramaSkyMaterial.new()
 		pano.panorama = tex
-		pano.energy_multiplier = 1.05
+		pano.energy_multiplier = 1.10
 		sky.sky_material = pano
 	else:
 		var proc_sky: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
@@ -114,14 +115,14 @@ static func configure_environment(
 			sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.88
+	env.ambient_light_sky_contribution = 0.92
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
 	# ACES Filmic tonemapping & calibrated physical exposure + cinematic color grading (ADR-0002)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.90
+	env.tonemap_exposure = 0.98
 	env.tonemap_white = 6.0
-	apply_cinematic_color_grading(env, 1.0, 1.06, 1.08)
+	apply_cinematic_color_grading(env, 1.0, 1.07, 1.09)
 
 	# Tier-gated post-processing & GI (Forward+-only features guarded against OpenGL3/Compatibility & Mobile)
 	var is_forward_plus: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
@@ -148,12 +149,12 @@ static func configure_environment(
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.72, 0.79, 0.88)
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.24
-	env.fog_aerial_perspective = 0.56
-	env.fog_sky_affect = 0.12
+	env.fog_sun_scatter = 0.30
+	env.fog_aerial_perspective = 0.48
+	env.fog_sky_affect = 0.10
 	env.fog_height = -6.0
-	env.fog_height_density = 0.005
-	env.fog_density = 0.00078
+	env.fog_height_density = 0.004
+	env.fog_density = 0.00068
 	var allow_volumetric: bool = profile.volumetric_fog_enabled and RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	env.volumetric_fog_enabled = allow_volumetric
 	if allow_volumetric:
@@ -162,7 +163,7 @@ static func configure_environment(
 		env.volumetric_fog_length = 140.0
 		env.volumetric_fog_ambient_inject = 0.35
 	else:
-		env.fog_density = 0.0012
+		env.fog_density = 0.00072
 
 
 static func configure_sun_light(sun: DirectionalLight3D, profile: GraphicsQualityProfile) -> void:
@@ -184,11 +185,17 @@ static func configure_sun_light(sun: DirectionalLight3D, profile: GraphicsQualit
 				sun.directional_shadow_split_2 = 0.22
 				sun.directional_shadow_split_3 = 0.50
 	sun.directional_shadow_blend_splits = profile.tier != RallyEnums.QualityTier.LOW
-	sun.directional_shadow_fade_start = 0.84
-	sun.directional_shadow_pancake_size = 24.0
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.25
-	sun.shadow_blur = 1.0 if profile.tier != RallyEnums.QualityTier.LOW else 0.75
+	sun.directional_shadow_fade_start = 0.86
+	sun.directional_shadow_pancake_size = 22.0
+	sun.shadow_bias = 0.025
+	sun.shadow_normal_bias = 1.05
+	match profile.tier:
+		RallyEnums.QualityTier.LOW:
+			sun.shadow_blur = 0.65
+		RallyEnums.QualityTier.MEDIUM:
+			sun.shadow_blur = 0.85
+		_:
+			sun.shadow_blur = 1.15
 
 
 static var _filmic_lut_tex: GradientTexture1D

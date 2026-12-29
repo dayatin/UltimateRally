@@ -1,0 +1,550 @@
+class_name TrackLandmarkLibrary
+extends RefCounted
+
+## Modular loader and deterministic, non-repetitive track-exclusive placer for all
+## 18 bespoke Blender GLB assets (bridges, tunnels, buildings, utility infrastructure).
+## Attaches instances cleanly under WorldStreamer's active chunks or stage root so
+## floating-origin shifts keep every landmark locked to the road without leaks.
+
+const ASSET_PATHS: Dictionary = {
+	# Bridges (4)
+	"bridge_alpine_truss_01": "res://assets/models/bridges/bridge_alpine_truss_01/bridge_alpine_truss_01.glb",
+	"bridge_forest_timber_01": "res://assets/models/bridges/bridge_forest_timber_01/bridge_forest_timber_01.glb",
+	"bridge_coastal_viaduct_01": "res://assets/models/bridges/bridge_coastal_viaduct_01/bridge_coastal_viaduct_01.glb",
+	"bridge_nordic_concrete_01": "res://assets/models/bridges/bridge_nordic_concrete_01/bridge_nordic_concrete_01.glb",
+	# Tunnels (3)
+	"tunnel_alpine_concrete_01": "res://assets/models/tunnels/tunnel_alpine_concrete_01/tunnel_alpine_concrete_01.glb",
+	"tunnel_nordic_snowshed_01": "res://assets/models/tunnels/tunnel_nordic_snowshed_01/tunnel_nordic_snowshed_01.glb",
+	"tunnel_rockcut_01": "res://assets/models/tunnels/tunnel_rockcut_01/tunnel_rockcut_01.glb",
+	# Buildings (6 rural + 4 NYC)
+	"bldg_service_garage_01": "res://assets/models/buildings/bldg_service_garage_01/bldg_service_garage_01.glb",
+	"bldg_timing_tower_01": "res://assets/models/buildings/bldg_timing_tower_01/bldg_timing_tower_01.glb",
+	"bldg_grandstand_01": "res://assets/models/buildings/bldg_grandstand_01/bldg_grandstand_01.glb",
+	"bldg_alpine_chalet_01": "res://assets/models/buildings/bldg_alpine_chalet_01/bldg_alpine_chalet_01.glb",
+	"bldg_desert_outpost_01": "res://assets/models/buildings/bldg_desert_outpost_01/bldg_desert_outpost_01.glb",
+	"bldg_nordic_cabin_01": "res://assets/models/buildings/bldg_nordic_cabin_01/bldg_nordic_cabin_01.glb",
+	"bldg_nyc_artdeco_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_artdeco_tower_01/bldg_nyc_artdeco_tower_01.glb",
+	"bldg_nyc_glass_tower_01": "res://assets/models/buildings_nyc/bldg_nyc_glass_tower_01/bldg_nyc_glass_tower_01.glb",
+	"bldg_nyc_brownstone_block_01": "res://assets/models/buildings_nyc/bldg_nyc_brownstone_block_01/bldg_nyc_brownstone_block_01.glb",
+	"bldg_nyc_corner_plaza_01": "res://assets/models/buildings_nyc/bldg_nyc_corner_plaza_01/bldg_nyc_corner_plaza_01.glb",
+	# Buildings (4 Desert City)
+	"bldg_desert_spire_01": "res://assets/models/buildings_desert_city/bldg_desert_spire_01/bldg_desert_spire_01.glb",
+	"bldg_desert_windtower_01": "res://assets/models/buildings_desert_city/bldg_desert_windtower_01/bldg_desert_windtower_01.glb",
+	"bldg_desert_souk_arcade_01": "res://assets/models/buildings_desert_city/bldg_desert_souk_arcade_01/bldg_desert_souk_arcade_01.glb",
+	"bldg_desert_arch_gate_01": "res://assets/models/buildings_desert_city/bldg_desert_arch_gate_01/bldg_desert_arch_gate_01.glb",
+	# Buildings (4 Russian City)
+	"bldg_russian_sister_tower_01": "res://assets/models/buildings_russian_city/bldg_russian_sister_tower_01/bldg_russian_sister_tower_01.glb",
+	"bldg_russian_neoclassical_01": "res://assets/models/buildings_russian_city/bldg_russian_neoclassical_01/bldg_russian_neoclassical_01.glb",
+	"bldg_russian_cathedral_01": "res://assets/models/buildings_russian_city/bldg_russian_cathedral_01/bldg_russian_cathedral_01.glb",
+	"bldg_russian_avenue_gate_01": "res://assets/models/buildings_russian_city/bldg_russian_avenue_gate_01/bldg_russian_avenue_gate_01.glb",
+	# Bridges (5)
+	"bridge_nyc_suspension_01": "res://assets/models/bridges/bridge_nyc_suspension_01/bridge_nyc_suspension_01.glb",
+	# Utilities (5)
+	"util_wood_pole_01": "res://assets/models/utilities/util_wood_pole_01/util_wood_pole_01.glb",
+	"util_concrete_pole_01": "res://assets/models/utilities/util_concrete_pole_01/util_concrete_pole_01.glb",
+	"util_street_lamp_01": "res://assets/models/utilities/util_street_lamp_01/util_street_lamp_01.glb",
+	"util_catenary_cable_01": "res://assets/models/utilities/util_catenary_cable_01/util_catenary_cable_01.glb",
+	"util_sign_gantry_01": "res://assets/models/utilities/util_sign_gantry_01/util_sign_gantry_01.glb",
+}
+
+static var _scene_cache: Dictionary = {} # String -> PackedScene
+
+
+static func get_asset_scene(asset_id: String) -> PackedScene:
+	if _scene_cache.has(asset_id):
+		return _scene_cache[asset_id] as PackedScene
+	if not ASSET_PATHS.has(asset_id):
+		return null
+	var path: String = str(ASSET_PATHS[asset_id])
+	if not ResourceLoader.exists(path):
+		return null
+	var packed: PackedScene = load(path) as PackedScene
+	if packed != null:
+		_scene_cache[asset_id] = packed
+	return packed
+
+
+static func get_available_asset_count() -> int:
+	var count: int = 0
+	for asset_id: String in ASSET_PATHS.keys():
+		if get_asset_scene(asset_id) != null:
+			count += 1
+	return count
+
+
+## Releases cached PackedScenes when switching tracks so unused city GLB libraries don't accumulate in RAM.
+static func clear_scene_cache() -> void:
+	_scene_cache.clear()
+
+
+## Builds a deterministic, biome-exclusive composition plan for a stage (shared start/finish
+## precinct + non-periodic landmark bridges, tunnels, buildings, and utility lines).
+static func build_stage_landmark_plan(
+	biome: RallyEnums.BiomeType,
+	world_seed: int,
+	stage_length_m: float
+) -> Array[Dictionary]:
+	var plan: Array[Dictionary] = []
+
+	# 1. Start / Finish precinct (d = 0..35m) — safely offset outside roadbed clearance
+	var is_city: bool = (
+		biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome == RallyEnums.BiomeType.DESERT_CITY
+		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+	var lamp_lat: float = 9.6 if is_city else 7.6
+	var sf_off: float = 5.0 if is_city else 0.0
+	plan.append({"id": "util_sign_gantry_01", "dist_m": 2.0, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
+	plan.append({"id": "bldg_timing_tower_01", "dist_m": 6.0, "lat_m": 13.5 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "bldg_service_garage_01", "dist_m": 22.0, "lat_m": 15.0 + sf_off, "yaw_off": -PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "bldg_grandstand_01", "dist_m": 14.0, "lat_m": -(14.8 + sf_off), "yaw_off": PI * 0.5, "y_off": -0.15})
+	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": lamp_lat, "yaw_off": -PI * 0.5, "y_off": -0.05})
+	plan.append({"id": "util_street_lamp_01", "dist_m": 10.0, "lat_m": -lamp_lat, "yaw_off": PI * 0.5, "y_off": -0.05})
+
+	# 1b. Dedicated expansive New York City skyline (3 depth rows), avenue lamps & suspension bridge layout
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+		var nyc_bldgs: Array[String] = [
+			"bldg_nyc_artdeco_tower_01",
+			"bldg_nyc_glass_tower_01",
+			"bldg_nyc_brownstone_block_01",
+			"bldg_nyc_corner_plaza_01",
+		]
+		var nyc_skyline: Array[String] = [
+			"bldg_nyc_artdeco_tower_01",
+			"bldg_nyc_glass_tower_01",
+			"bldg_nyc_corner_plaza_01",
+		]
+		var nyc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var bridge_d: float = nyc_max_d * 0.34
+		plan.append({"id": "bridge_nyc_suspension_01", "dist_m": bridge_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var city_d: float = 54.0
+		var b_idx: int = 0
+		while city_d < nyc_max_d:
+			var ch: int = PropScatterGenerator.derive_chunk_seed(world_seed, b_idx, 9413)
+			# Skip front row right behind the bridge towers
+			if absf(city_d - bridge_d) > 36.0:
+				var left_id: String = nyc_bldgs[ch % nyc_bldgs.size()]
+				var right_id: String = nyc_bldgs[(ch >> 4) % nyc_bldgs.size()]
+				var left_lat: float = -(24.0 + float((ch >> 8) % 5))
+				var right_lat: float = 24.0 + float((ch >> 12) % 5)
+				plan.append({"id": left_id, "dist_m": city_d, "lat_m": left_lat, "yaw_off": PI * 0.5, "y_off": -0.25})
+				plan.append({"id": right_id, "dist_m": city_d, "lat_m": right_lat, "yaw_off": -PI * 0.5, "y_off": -0.25})
+			# Mid-district second row (|lat| = 52..62 m) for deep Manhattan blocks
+			if b_idx % 2 == 0:
+				var m_left: String = nyc_bldgs[(ch >> 3) % nyc_bldgs.size()]
+				var m_right: String = nyc_bldgs[(ch >> 7) % nyc_bldgs.size()]
+				plan.append({"id": m_left, "dist_m": city_d + 14.0, "lat_m": -(52.0 + float((ch >> 9) % 10)), "yaw_off": PI * 0.5, "y_off": -0.25})
+				plan.append({"id": m_right, "dist_m": city_d + 14.0, "lat_m": 52.0 + float((ch >> 11) % 10), "yaw_off": -PI * 0.5, "y_off": -0.25})
+			# Outer skyline third row (|lat| = 84..96 m)
+			if b_idx % 3 == 0:
+				var s_left: String = nyc_skyline[(ch >> 5) % nyc_skyline.size()]
+				var s_right: String = nyc_skyline[(ch >> 13) % nyc_skyline.size()]
+				plan.append({"id": s_left, "dist_m": city_d + 22.0, "lat_m": -(84.0 + float((ch >> 6) % 12)), "yaw_off": 0.0, "y_off": -0.35})
+				plan.append({"id": s_right, "dist_m": city_d + 22.0, "lat_m": 84.0 + float((ch >> 10) % 12), "yaw_off": PI, "y_off": -0.35})
+			# Symmetric Manhattan street lamps along both sidewalks
+			if b_idx < 28 and (b_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": -9.8, "yaw_off": PI * 0.5, "y_off": -0.02})
+				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.8, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			city_d += 40.0 + float((ch >> 16) % 12)
+			b_idx += 1
+		return plan
+
+	# 1c. Dedicated Desert City oasis skyline (3 depth rows), monumental arch gates & boulevard lamps
+	if biome == RallyEnums.BiomeType.DESERT_CITY:
+		var dc_bldgs: Array[String] = [
+			"bldg_desert_spire_01",
+			"bldg_desert_windtower_01",
+			"bldg_desert_souk_arcade_01",
+		]
+		var dc_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var gate_1_d: float = dc_max_d * 0.28
+		var gate_2_d: float = dc_max_d * 0.68
+		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		plan.append({"id": "bldg_desert_arch_gate_01", "dist_m": gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var dc_d: float = 64.0
+		var dc_idx: int = 0
+		while dc_d < dc_max_d:
+			var dh: int = PropScatterGenerator.derive_chunk_seed(world_seed, dc_idx, 9721)
+			if absf(dc_d - gate_1_d) > 36.0 and absf(dc_d - gate_2_d) > 36.0:
+				var left_dc: String = dc_bldgs[dh % dc_bldgs.size()]
+				var right_dc: String = dc_bldgs[(dh >> 4) % dc_bldgs.size()]
+				var l_lat: float = -(24.0 + float((dh >> 8) % 6))
+				var r_lat: float = 24.0 + float((dh >> 12) % 6)
+				plan.append({"id": left_dc, "dist_m": dc_d, "lat_m": l_lat, "yaw_off": PI * 0.5, "y_off": -0.25})
+				if (dh & 3) != 0: # Leave occasional open dune vistas
+					plan.append({"id": right_dc, "dist_m": dc_d, "lat_m": r_lat, "yaw_off": -PI * 0.5, "y_off": -0.25})
+			if dc_idx % 2 == 0:
+				var md_left: String = dc_bldgs[(dh >> 2) % dc_bldgs.size()]
+				var md_right: String = dc_bldgs[(dh >> 6) % dc_bldgs.size()]
+				plan.append({"id": md_left, "dist_m": dc_d + 16.0, "lat_m": -(54.0 + float((dh >> 9) % 12)), "yaw_off": PI * 0.5, "y_off": -0.30})
+				if (dh & 7) != 0:
+					plan.append({"id": md_right, "dist_m": dc_d + 16.0, "lat_m": 54.0 + float((dh >> 11) % 12), "yaw_off": -PI * 0.5, "y_off": -0.30})
+			if dc_idx % 3 == 0:
+				plan.append({"id": "bldg_desert_spire_01", "dist_m": dc_d + 24.0, "lat_m": -(86.0 + float((dh >> 5) % 10)), "yaw_off": 0.0, "y_off": -0.35})
+				plan.append({"id": "bldg_desert_spire_01", "dist_m": dc_d + 24.0, "lat_m": 86.0 + float((dh >> 13) % 10), "yaw_off": PI, "y_off": -0.35})
+			if dc_idx < 24 and (dc_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": -9.4, "yaw_off": PI * 0.5, "y_off": -0.02})
+				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			dc_d += 46.0 + float((dh >> 16) % 14)
+			dc_idx += 1
+		return plan
+
+	# 1d. Dedicated Russian City winter avenue (3 depth rows), cathedral cupolas & grand red-brick gates
+	if biome == RallyEnums.BiomeType.RUSSIAN_CITY:
+		var ru_bldgs: Array[String] = [
+			"bldg_russian_sister_tower_01",
+			"bldg_russian_neoclassical_01",
+			"bldg_russian_cathedral_01",
+		]
+		var ru_max_d: float = maxf(stage_length_m - 60.0, 600.0)
+		var ru_gate_1_d: float = ru_max_d * 0.32
+		var ru_gate_2_d: float = ru_max_d * 0.72
+		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_1_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		plan.append({"id": "bldg_russian_avenue_gate_01", "dist_m": ru_gate_2_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.10})
+		var ru_d: float = 60.0
+		var ru_idx: int = 0
+		while ru_d < ru_max_d:
+			var rh: int = PropScatterGenerator.derive_chunk_seed(world_seed, ru_idx, 9857)
+			if absf(ru_d - ru_gate_1_d) > 36.0 and absf(ru_d - ru_gate_2_d) > 36.0:
+				var left_ru: String = ru_bldgs[rh % ru_bldgs.size()]
+				var right_ru: String = ru_bldgs[(rh >> 4) % ru_bldgs.size()]
+				var rl_lat: float = -(24.0 + float((rh >> 8) % 5))
+				var rr_lat: float = 24.0 + float((rh >> 12) % 5)
+				plan.append({"id": left_ru, "dist_m": ru_d, "lat_m": rl_lat, "yaw_off": PI * 0.5, "y_off": -0.25})
+				plan.append({"id": right_ru, "dist_m": ru_d, "lat_m": rr_lat, "yaw_off": -PI * 0.5, "y_off": -0.25})
+			if ru_idx % 2 == 0:
+				var mr_left: String = ru_bldgs[(rh >> 2) % ru_bldgs.size()]
+				var mr_right: String = ru_bldgs[(rh >> 6) % ru_bldgs.size()]
+				plan.append({"id": mr_left, "dist_m": ru_d + 16.0, "lat_m": -(54.0 + float((rh >> 9) % 10)), "yaw_off": PI * 0.5, "y_off": -0.25})
+				plan.append({"id": mr_right, "dist_m": ru_d + 16.0, "lat_m": 54.0 + float((rh >> 11) % 10), "yaw_off": -PI * 0.5, "y_off": -0.25})
+			if ru_idx % 3 == 0:
+				plan.append({"id": "bldg_russian_sister_tower_01", "dist_m": ru_d + 22.0, "lat_m": -(86.0 + float((rh >> 5) % 10)), "yaw_off": 0.0, "y_off": -0.35})
+				plan.append({"id": "bldg_russian_cathedral_01", "dist_m": ru_d + 22.0, "lat_m": 86.0 + float((rh >> 13) % 10), "yaw_off": PI, "y_off": -0.35})
+			if ru_idx < 24 and (ru_idx % 2 == 0):
+				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.02})
+				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.02})
+			ru_d += 44.0 + float((rh >> 16) % 14)
+			ru_idx += 1
+		return plan
+
+	# 2. Biome-exclusive landmark palette (no duplicated composition across tracks)
+	var bridge_id: String = ""
+	var tunnel_id: String = ""
+	var bldg_id: String = ""
+	var pole_id: String = ""
+	var has_cables: bool = false
+
+	match biome:
+		RallyEnums.BiomeType.ALPINE_PASS, RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+			bridge_id = "bridge_alpine_truss_01"
+			tunnel_id = "tunnel_alpine_concrete_01"
+			bldg_id = "bldg_alpine_chalet_01"
+			pole_id = "util_concrete_pole_01"
+			has_cables = true
+		RallyEnums.BiomeType.FOREST_GRAVEL, RallyEnums.BiomeType.AUTUMN_HIGHLAND, RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+			bridge_id = "bridge_forest_timber_01"
+			tunnel_id = ""
+			bldg_id = ""
+			pole_id = "util_wood_pole_01"
+			has_cables = true
+		RallyEnums.BiomeType.COASTAL_CLIFF, RallyEnums.BiomeType.SAVANNAH_DIRT:
+			bridge_id = "bridge_coastal_viaduct_01"
+			tunnel_id = "tunnel_rockcut_01"
+			bldg_id = ""
+			pole_id = "util_concrete_pole_01"
+			has_cables = (biome == RallyEnums.BiomeType.COASTAL_CLIFF)
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			bridge_id = "bridge_nordic_concrete_01"
+			tunnel_id = "tunnel_nordic_snowshed_01"
+			bldg_id = "bldg_nordic_cabin_01"
+			pole_id = "util_wood_pole_01"
+			has_cables = true
+		RallyEnums.BiomeType.DESERT_CANYON:
+			bridge_id = ""
+			tunnel_id = "tunnel_rockcut_01"
+			bldg_id = "bldg_desert_outpost_01"
+			pole_id = ""
+			has_cables = false
+		RallyEnums.BiomeType.VOLCANIC_ASH:
+			bridge_id = "bridge_nordic_concrete_01"
+			tunnel_id = "tunnel_rockcut_01"
+			bldg_id = ""
+			pole_id = ""
+			has_cables = false
+
+	# 3. Non-periodic deterministic landmark scattering with wide spacing & strict cooldown.
+	# NOTE: Road-crossing bridges are intentionally omitted over un-excavated flat terrain so
+	# cars never clip through solid piers/decks; all 4 bridge GLBs remain validated in ASSET_PATHS.
+	var max_d: float = maxf(stage_length_m - 120.0, 600.0)
+	var cursor_d: float = 340.0
+	var placed_tunnel: bool = false
+	var idx: int = 0
+	while cursor_d < max_d:
+		var h: int = PropScatterGenerator.derive_chunk_seed(world_seed, idx, 8821)
+		var slot: int = h % 100
+		var side: float = -1.0 if ((h >> 8) & 1) == 0 else 1.0
+		if tunnel_id != "" and not placed_tunnel and slot >= 28 and slot < 74:
+			plan.append({"id": tunnel_id, "dist_m": cursor_d, "lat_m": 0.0, "yaw_off": 0.0, "y_off": -0.05})
+			placed_tunnel = true
+			cursor_d += 480.0 + float((h >> 12) % 240)
+		elif bldg_id != "":
+			plan.append({"id": bldg_id, "dist_m": cursor_d, "lat_m": side * (16.5 + float((h >> 10) % 7)), "yaw_off": -side * PI * 0.5, "y_off": -0.18})
+			cursor_d += 420.0 + float((h >> 14) % 260)
+		else:
+			cursor_d += 380.0 + float((h >> 14) % 220)
+		idx += 1
+
+	# 4. Track-appropriate utility pole & catenary cable runs (only along select scenic segments)
+	if pole_id != "":
+		var run_start: float = 160.0 + float(PropScatterGenerator.derive_chunk_seed(world_seed, 1, 5503) % 120)
+		var pole_side: float = 1.0 if (world_seed & 1) == 0 else -1.0
+		var pole_count: int = mini(int((max_d - run_start) / 280.0), 8)
+		for p_i: int in range(pole_count):
+			var pd: float = run_start + float(p_i) * 28.0
+			if pd >= max_d:
+				break
+			plan.append({"id": pole_id, "dist_m": pd, "lat_m": pole_side * 9.8, "yaw_off": 0.0, "y_off": -0.12})
+			if has_cables and p_i < pole_count - 1:
+				plan.append({"id": "util_catenary_cable_01", "dist_m": pd + 14.0, "lat_m": pole_side * 9.8, "yaw_off": 0.0, "y_off": -0.12})
+
+	return plan
+
+
+## Instantiates a landmark plan into a dedicated Node3D container aligned to the spline.
+static func spawn_landmarks_for_stage(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	world_seed: int,
+	stage_length_m: float,
+	vis_range_end: float = 420.0
+) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "TrackLandmarks"
+	parent.add_child(root)
+	if spline == null:
+		return root
+
+	var builder: TerrainChunkBuilder = TerrainChunkBuilder.new(world_seed)
+	var plan: Array[Dictionary] = build_stage_landmark_plan(biome, world_seed, stage_length_m)
+	for entry: Dictionary in plan:
+		var aid: String = str(entry["id"])
+		var packed: PackedScene = get_asset_scene(aid)
+		if packed == null:
+			continue
+		var inst: Node3D = packed.instantiate() as Node3D
+		if inst == null:
+			continue
+		var d_m: float = float(entry["dist_m"])
+		var lat_m: float = float(entry["lat_m"])
+		var yaw_off: float = float(entry["yaw_off"])
+		var y_off: float = float(entry["y_off"])
+		var s: SplineSample = spline.sample_at_distance(d_m)
+		var flat_fwd: Vector3 = Vector3(s.forward.x, 0.0, s.forward.z)
+		flat_fwd = flat_fwd.normalized() if flat_fwd.length_squared() > 0.001 else Vector3.FORWARD
+		var flat_right: Vector3 = flat_fwd.cross(Vector3.UP).normalized()
+		var target_pos: Vector3 = s.position + flat_right * lat_m
+		# ADR-002: 5-point footprint seating (minimum terrain height across center + 4 corners)
+		# so NO building can ever float on curved/sloped road transitions.
+		if absf(lat_m) > 8.0 and not aid.begins_with("util_catenary"):
+			var min_y: float = builder.sample_blended_terrain_height(target_pos, lat_m, s.road_half_width, spline, d_m)
+			var half_fp: float = 8.0 if aid.begins_with("bldg_") else 1.5
+			for dx: float in [-half_fp, half_fp]:
+				for dz: float in [-half_fp, half_fp]:
+					var fp_p: Vector3 = target_pos + flat_right * dx + flat_fwd * dz
+					min_y = minf(min_y, builder.sample_blended_terrain_height(fp_p, lat_m + dx, s.road_half_width, spline, d_m + dz))
+			target_pos.y = min_y - 0.30
+		inst.position = target_pos + Vector3(0.0, y_off, 0.0)
+		inst.basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
+		PbrMaterialFactory.upgrade_glb_materials(inst, aid)
+		# Attach subterranean foundation plinth & solid StaticBody3D collider on urban buildings
+		if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
+			_attach_foundation_and_collider(inst, aid)
+		var asset_vis_end: float = vis_range_end
+		if aid.begins_with("util_street_lamp") or aid.begins_with("util_wood_pole") or aid.begins_with("util_concrete_pole") or aid.begins_with("util_catenary"):
+			asset_vis_end = minf(vis_range_end, 260.0)
+		elif aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_") or aid.begins_with("bridge_nyc_"):
+			asset_vis_end = maxf(vis_range_end, 680.0)
+		_apply_visibility_range(inst, asset_vis_end)
+		root.add_child(inst)
+
+	# Spawn lightweight MultiMesh urban avenue dressing (curbs, lane markings, crosswalks, regional trees)
+	var is_city_biome: bool = (
+		biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome == RallyEnums.BiomeType.DESERT_CITY
+		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+	if is_city_biome:
+		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
+	return root
+
+
+static func _attach_foundation_and_collider(inst: Node3D, aid: String) -> void:
+	var has_bounds: bool = false
+	var bounds: AABB = AABB()
+	var stack: Array[Node] = [inst]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		var mi: MeshInstance3D = cur as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			var a: AABB = mi.mesh.get_aabb()
+			bounds = a if not has_bounds else bounds.merge(a)
+			has_bounds = true
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	if not has_bounds:
+		return
+	var fp_x: float = maxf(bounds.size.x, 4.0)
+	var fp_z: float = maxf(bounds.size.z, 4.0)
+	var fp_y: float = maxf(bounds.size.y, 4.0)
+	var center: Vector3 = bounds.position + bounds.size * 0.5
+
+	# Subterranean concrete foundation plinth (6 m deep) guarantees zero floating edges
+	if aid.begins_with("bldg_nyc_") or aid.begins_with("bldg_desert_") or aid.begins_with("bldg_russian_"):
+		var plinth: MeshInstance3D = MeshInstance3D.new()
+		plinth.name = "FoundationPlinth"
+		var p_box: BoxMesh = BoxMesh.new()
+		p_box.size = Vector3(fp_x * 1.02, 6.0, fp_z * 1.02)
+		plinth.mesh = p_box
+		var p_mat: StandardMaterial3D = StandardMaterial3D.new()
+		p_mat.albedo_color = Color(0.28, 0.29, 0.31) if aid.begins_with("bldg_nyc_") else (Color(0.62, 0.54, 0.42) if aid.begins_with("bldg_desert_") else Color(0.46, 0.48, 0.52))
+		p_mat.roughness = 0.90
+		plinth.material_override = p_mat
+		plinth.position = Vector3(center.x, -3.0 + bounds.position.y + 0.15, center.z)
+		plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.add_child(plinth)
+
+	# Solid StaticBody3D collider so vehicles physically block against buildings
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "SolidCollider"
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(fp_x * 0.96, fp_y, fp_z * 0.96)
+	col.shape = shape
+	col.position = Vector3(center.x, bounds.position.y + fp_y * 0.5, center.z)
+	body.add_child(col)
+	inst.add_child(body)
+
+
+static func _spawn_urban_avenue_details(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float,
+	vis_range_end: float
+) -> void:
+	var max_d: float = maxf(stage_length_m, 600.0)
+	var sample0: SplineSample = spline.sample_at_distance(0.0)
+	var half_w: float = sample0.road_half_width
+
+	# 1. Crisp center dashed lane markings + edge lines (single MultiMesh draw call)
+	var dash_mesh: BoxMesh = BoxMesh.new()
+	dash_mesh.size = Vector3(0.22, 0.04, 4.2)
+	var dash_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dash_mat.albedo_color = Color(0.92, 0.74, 0.18) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else Color(0.92, 0.92, 0.90)
+	dash_mat.roughness = 0.65
+	var dash_xfs: Array[Transform3D] = []
+	var d_line: float = 4.0
+	while d_line < max_d:
+		var sd: SplineSample = spline.sample_at_distance(d_line)
+		var fwd: Vector3 = Vector3(sd.forward.x, 0.0, sd.forward.z).normalized()
+		var right: Vector3 = fwd.cross(Vector3.UP).normalized()
+		var b_line: Basis = Basis.looking_at(fwd, Vector3.UP)
+		# Double yellow center in NYC, crisp white lane dashes in Desert & Russian City
+		if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+			dash_xfs.append(Transform3D(b_line, sd.position + right * -0.22 + Vector3(0.0, 0.03, 0.0)))
+			dash_xfs.append(Transform3D(b_line, sd.position + right * 0.22 + Vector3(0.0, 0.03, 0.0)))
+		else:
+			dash_xfs.append(Transform3D(b_line, sd.position + Vector3(0.0, 0.03, 0.0)))
+		d_line += 10.0
+	_add_multimesh(parent, "UrbanLaneMarkings", dash_mesh, dash_mat, dash_xfs, minf(vis_range_end, 260.0), false)
+
+	# 2. Raised concrete curb blocks along both sides of the avenue (single MultiMesh)
+	var curb_mesh: BoxMesh = BoxMesh.new()
+	curb_mesh.size = Vector3(0.48, 0.28, 11.5)
+	var curb_mat: StandardMaterial3D = StandardMaterial3D.new()
+	curb_mat.albedo_color = Color(0.62, 0.62, 0.60) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.76, 0.68, 0.56) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.70, 0.72, 0.76))
+	curb_mat.roughness = 0.88
+	var curb_xfs: Array[Transform3D] = []
+	var d_curb: float = 6.0
+	while d_curb < max_d:
+		var sc: SplineSample = spline.sample_at_distance(d_curb)
+		var fwdc: Vector3 = Vector3(sc.forward.x, 0.0, sc.forward.z).normalized()
+		var rightc: Vector3 = fwdc.cross(Vector3.UP).normalized()
+		var bc: Basis = Basis.looking_at(fwdc, Vector3.UP)
+		curb_xfs.append(Transform3D(bc, sc.position - rightc * (half_w + 0.55) + Vector3(0.0, 0.10, 0.0)))
+		curb_xfs.append(Transform3D(bc, sc.position + rightc * (half_w + 0.55) + Vector3(0.0, 0.10, 0.0)))
+		d_curb += 12.0
+	_add_multimesh(parent, "UrbanCurbs", curb_mesh, curb_mat, curb_xfs, minf(vis_range_end, 260.0), false)
+
+	# 3. Regional urban avenue trees (ZERO conifer pines!):
+	#    NYC = lush green plane/maple canopy | Desert = slender date palms | Russian = silver birch
+	var trunk_mesh: CylinderMesh = CylinderMesh.new()
+	trunk_mesh.top_radius = 0.14 if biome != RallyEnums.BiomeType.DESERT_CITY else 0.16
+	trunk_mesh.bottom_radius = 0.22 if biome != RallyEnums.BiomeType.DESERT_CITY else 0.28
+	trunk_mesh.height = 4.2 if biome != RallyEnums.BiomeType.DESERT_CITY else 7.2
+	trunk_mesh.radial_segments = 6
+	var trunk_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.28, 0.20, 0.14) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.46, 0.34, 0.22) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.84, 0.83, 0.80))
+	trunk_mat.roughness = 0.90
+
+	var crown_mesh: SphereMesh = SphereMesh.new()
+	crown_mesh.radius = 2.4 if biome != RallyEnums.BiomeType.DESERT_CITY else 2.6
+	crown_mesh.height = 3.8 if biome != RallyEnums.BiomeType.DESERT_CITY else 1.5
+	crown_mesh.radial_segments = 8
+	crown_mesh.rings = 5
+	var crown_mat: StandardMaterial3D = StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.18, 0.36, 0.15) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.26, 0.42, 0.16) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.68, 0.74, 0.76))
+	crown_mat.roughness = 0.85
+
+	var trunk_xfs: Array[Transform3D] = []
+	var crown_xfs: Array[Transform3D] = []
+	var tree_h: float = trunk_mesh.height
+	var d_tree: float = 40.0
+	while d_tree < max_d:
+		var st: SplineSample = spline.sample_at_distance(d_tree)
+		var fwdt: Vector3 = Vector3(st.forward.x, 0.0, st.forward.z).normalized()
+		var rightt: Vector3 = fwdt.cross(Vector3.UP).normalized()
+		for side: float in [-1.0, 1.0]:
+			var base_p: Vector3 = st.position + rightt * (side * (half_w + 2.8)) + Vector3(0.0, 0.04, 0.0)
+			trunk_xfs.append(Transform3D(Basis.IDENTITY, base_p + Vector3(0.0, tree_h * 0.5, 0.0)))
+			crown_xfs.append(Transform3D(Basis.IDENTITY, base_p + Vector3(0.0, tree_h + 0.6, 0.0)))
+		d_tree += 32.0
+	_add_multimesh(parent, "UrbanTreeTrunks", trunk_mesh, trunk_mat, trunk_xfs, minf(vis_range_end, 300.0), false)
+	_add_multimesh(parent, "UrbanTreeCrowns", crown_mesh, crown_mat, crown_xfs, minf(vis_range_end, 300.0), true)
+
+
+static func _add_multimesh(
+	parent: Node3D,
+	mm_name: String,
+	mesh: Mesh,
+	mat: Material,
+	xfs: Array[Transform3D],
+	vis_end: float,
+	cast_shadow: bool
+) -> void:
+	if xfs.is_empty():
+		return
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i: int in range(xfs.size()):
+		mm.set_instance_transform(i, xfs[i])
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = mm_name
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	# Do NOT distance-cull full-loop MultiMeshInstance3D by its loop center (center is 700+ m away!)
+	mmi.visibility_range_end = 0.0
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mmi)
+
+
+static func _apply_visibility_range(node: Node, vis_end: float) -> void:
+	var g: GeometryInstance3D = node as GeometryInstance3D
+	if g != null:
+		g.visibility_range_end = vis_end
+		g.visibility_range_end_margin = 28.0
+	for child: Node in node.get_children():
+		_apply_visibility_range(child, vis_end)

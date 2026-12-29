@@ -17,11 +17,11 @@ enum RaceMode {
 }
 
 const COUNTDOWN_DURATION_S: float = 3.0
-const CHECKPOINT_INTERVAL_M: float = 1000.0
-const ENDLESS_INITIAL_TIME_S: float = 45.0
-const ENDLESS_CHECKPOINT_BONUS_S: float = 28.0
-const ENDLESS_MIN_CHECKPOINT_BONUS_S: float = 18.0
-const ENDLESS_MAX_TIMER_S: float = 90.0
+const CHECKPOINT_INTERVAL_M: float = 800.0
+const ENDLESS_INITIAL_TIME_S: float = 75.0
+const ENDLESS_CHECKPOINT_BONUS_S: float = 35.0
+const ENDLESS_MIN_CHECKPOINT_BONUS_S: float = 22.0
+const ENDLESS_MAX_TIMER_S: float = 120.0
 const REQUIRED_LAP_SECTOR_MASK: int = 0b111 # 25%, 50%, 75% anti-cheat gates
 
 var mode: RaceMode = RaceMode.ENDLESS_HORIZON
@@ -268,6 +268,10 @@ func finish_session() -> void:
 
 func get_effective_time_s() -> float:
 	return elapsed_time_s + penalty_time_s
+
+
+func get_result_summary() -> Dictionary:
+	return last_result.duplicate(true)
 
 
 func get_drift_combo_fraction() -> float:

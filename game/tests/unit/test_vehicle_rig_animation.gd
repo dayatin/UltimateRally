@@ -445,3 +445,101 @@ func test_upgraded_rig_matches_physics_mounts_and_aero() -> String:
 	if absf(got_y - expected_y) > 0.002:
 		return "Wheel pivot Y misaligned with physics suspension travel (expected=%.4f, got=%.4f)" % [expected_y, got_y]
 	return ""
+
+
+func test_glb_adapter_wheel_steer_spin_and_airborne_droop() -> String:
+	var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+	var ok: bool = adapter.load_glb_vehicle("res://assets/models/vehicles/car_ext_quaternius_sportscar/car_ext_quaternius_sportscar.glb", 1.0, 0.0)
+	var bound: int = adapter.get_bound_wheel_count()
+	if not ok or bound < 3:
+		adapter.free()
+		return "Expected Quaternius sportscar GLB to bind front wheels + rear axle (>=3, got %d)" % bound
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	for i: int in range(4):
+		tel.wheel_states[i].grounded = false
+		tel.wheel_states[i].angular_vel_rad_s = 40.0
+		tel.wheel_states[i].steer_angle_rad = 0.35
+	var cfg: VehicleConfig = VehicleConfig.new()
+	var rest_fl: float = adapter._wheel_nodes[0].position.y
+	adapter.update_from_telemetry(tel, cfg, 0.1)
+	var droop_fl: float = adapter._wheel_nodes[0].position.y
+	var steer_fl: float = adapter._wheel_nodes[0].rotation.y
+	var steer_rl: float = adapter._wheel_nodes[2].rotation.y
+	var spin_fl: float = adapter._wheel_nodes[0].rotation.x
+	adapter.free()
+
+	if droop_fl >= rest_fl:
+		return "Airborne wheel should droop below rest height (rest=%.4f, got=%.4f)" % [rest_fl, droop_fl]
+	if absf(steer_fl - 0.35) > 0.01:
+		return "Front wheel steer mismatch: %.3f" % steer_fl
+	if absf(steer_rl) > 0.001:
+		return "Rear wheel must not steer (got %.3f)" % steer_rl
+	if is_zero_approx(spin_fl):
+		return "Front wheel did not spin from angular_vel_rad_s"
+	return ""
+
+
+func test_all_23_vehicles_models_materials_animations_and_consistency() -> String:
+	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
+	if roster.size() != 23:
+		return "Expected 23 vehicles in VehicleRoster, got %d" % roster.size()
+
+	var seen_ids: Dictionary = {}
+	var proc_count: int = 0
+	var glb_count: int = 0
+
+	for entry: Dictionary in roster:
+		var vid: StringName = entry.get("id", &"") as StringName
+		if vid == &"" or seen_ids.has(vid):
+			return "Duplicate or empty vehicle id: %s" % str(vid)
+		seen_ids[vid] = true
+
+		var cfg: VehicleConfig = entry.get("config", null) as VehicleConfig
+		if cfg == null or cfg.mass_kg <= 0.0 or cfg.peak_torque_nm <= 0.0:
+			return "Invalid config for vehicle %s" % str(vid)
+
+		var tel: VehicleTelemetry = VehicleTelemetry.new()
+		for i: int in range(4):
+			tel.wheel_states[i].grounded = true
+			tel.wheel_states[i].compression = 0.7 if i < 2 else 0.3
+			tel.wheel_states[i].steer_angle_rad = 0.25 if i < 2 else 0.0
+			tel.wheel_states[i].angular_vel_rad_s = 32.0
+
+		var glb_path: String = str(entry.get("external_glb_path", ""))
+		if glb_path.is_empty():
+			proc_count += 1
+			var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
+			rig.apply_livery_colors(entry["primary_color"], entry["secondary_color"])
+			rig.apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
+			rig.update_from_telemetry(tel, InputState.new(), null, null, false, 0.05)
+			var spin_ok: bool = not is_zero_approx(rig.wheel_spindles[0].rotation.x)
+			var steer_ok: bool = absf(rig.wheel_pivots[0].rotation.y - 0.25) < 0.01
+			var wheel_ok: bool = rig.wheel_pivots.size() == 4 and rig.wheel_spindles.size() == 4
+			rig.free()
+			if not (wheel_ok and spin_ok and steer_ok):
+				return "Procedural vehicle %s failed rig/anim check (wheel=%s, spin=%s, steer=%s)" % [str(vid), str(wheel_ok), str(spin_ok), str(steer_ok)]
+		else:
+			glb_count += 1
+			var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+			var ok: bool = adapter.load_glb_vehicle(glb_path, float(entry.get("glb_scale", 1.0)), float(entry.get("glb_yaw_offset_deg", 180.0)))
+			if not ok:
+				adapter.free()
+				return "External GLB vehicle %s failed to load: %s" % [str(vid), glb_path]
+			var bound: int = adapter.get_bound_wheel_count()
+			var bounds: AABB = adapter.compute_model_bounds()
+			var has_shadow: bool = adapter.get_node_or_null("ContactShadowQuad") != null
+			adapter.apply_lod_policy(RallyEnums.QualityTier.LOW, false)
+			adapter.update_from_telemetry(tel, cfg, 0.05)
+			var spin_ok: bool = not is_zero_approx(adapter._wheel_nodes[0].rotation.x) if adapter._wheel_nodes[0] != null else false
+			var steer_ok: bool = absf(adapter._wheel_nodes[0].rotation.y - 0.25) < 0.01 if adapter._wheel_nodes[0] != null else false
+			adapter.free()
+			if bound < 3:
+				return "External GLB vehicle %s bound too few wheels: %d" % [str(vid), bound]
+			if bounds.size.x <= 0.2 or bounds.size.y <= 0.2 or bounds.size.z <= 0.5:
+				return "External GLB vehicle %s invalid bounds: %s" % [str(vid), str(bounds.size)]
+			if not (has_shadow and spin_ok and steer_ok):
+				return "External GLB vehicle %s failed QA check (shadow=%s, spin=%s, steer=%s)" % [str(vid), str(has_shadow), str(spin_ok), str(steer_ok)]
+
+	if proc_count != 14 or glb_count != 9:
+		return "Expected 14 procedural + 9 GLB vehicles, got %d + %d" % [proc_count, glb_count]
+	return ""

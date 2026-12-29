@@ -95,7 +95,7 @@ func step(
 	if input.throttle > 0.01:
 		engine_torque = config.sample_engine_torque(rpm, boost_bar) * input.throttle
 		if rpm >= config.redline_rpm * 0.99:
-			engine_torque *= 0.45
+			engine_torque *= 0.78
 	else:
 		engine_torque = -config.engine_braking_nm * clampf((rpm - config.idle_rpm) / 4000.0, 0.0, 1.0)
 
@@ -154,9 +154,11 @@ func _update_automatic_gearbox(input: InputState, forward_speed_mps: float, conf
 	if gear >= 1:
 		var road_omega: float = absf(forward_speed_mps) / maxf(config.wheel_radius_m, 0.1)
 		var road_rpm: float = road_omega * 60.0 / TAU * absf(config.get_gear_ratio(gear)) * config.final_drive_ratio
-		# Throttle-adaptive shift schedule: natural early upshifts when cruising, peak-power upshifts at WOT
+		# Throttle-adaptive shift schedule: natural early upshifts when cruising, peak-power upshifts at WOT.
+		# Only fall back to engine RPM when pinned near redline so a wheelspinning car never gets stuck in 1st.
 		var upshift_frac: float = lerpf(0.68, 0.85, clampf((input.throttle - 0.2) / 0.8, 0.0, 1.0))
-		if road_rpm >= config.shift_up_rpm * upshift_frac and gear < config.get_max_forward_gear() and input.throttle > 0.2:
+		var near_redline_spin: bool = (rpm >= config.redline_rpm * 0.96 and road_rpm >= config.shift_up_rpm * 0.55)
+		if (road_rpm >= config.shift_up_rpm * upshift_frac or near_redline_spin) and gear < config.get_max_forward_gear() and input.throttle > 0.2:
 			_begin_shift(gear + 1, config)
 		elif road_rpm <= config.shift_down_rpm and rpm <= config.shift_down_rpm and gear > 1:
 			var lower_rpm: float = road_omega * 60.0 / TAU * absf(config.get_gear_ratio(gear - 1)) * config.final_drive_ratio

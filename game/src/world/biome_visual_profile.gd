@@ -119,4 +119,34 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.fog_density = 0.0020
 			p.tree_density_per_100m = 12
 			p.rock_density_per_100m = 18
+		RallyEnums.BiomeType.NEW_YORK_CITY:
+			p.road_color = Color(0.16, 0.17, 0.19)
+			p.verge_color = Color(0.48, 0.49, 0.50)
+			p.terrain_color = Color(0.28, 0.30, 0.33)
+			p.tree_foliage_color = Color(0.14, 0.28, 0.14)
+			p.rock_color = Color(0.38, 0.40, 0.44)
+			p.fog_color = Color(0.68, 0.75, 0.84)
+			p.fog_density = 0.0014
+			p.tree_density_per_100m = 8
+			p.rock_density_per_100m = 2
+		RallyEnums.BiomeType.DESERT_CITY:
+			p.road_color = Color(0.20, 0.20, 0.21)
+			p.verge_color = Color(0.72, 0.58, 0.42)
+			p.terrain_color = Color(0.76, 0.56, 0.36)
+			p.tree_foliage_color = Color(0.22, 0.36, 0.16)
+			p.rock_color = Color(0.62, 0.46, 0.32)
+			p.fog_color = Color(0.88, 0.80, 0.66)
+			p.fog_density = 0.0015
+			p.tree_density_per_100m = 6
+			p.rock_density_per_100m = 6
+		RallyEnums.BiomeType.RUSSIAN_CITY:
+			p.road_color = Color(0.18, 0.19, 0.22)
+			p.verge_color = Color(0.66, 0.70, 0.74)
+			p.terrain_color = Color(0.72, 0.76, 0.82)
+			p.tree_foliage_color = Color(0.14, 0.22, 0.18)
+			p.rock_color = Color(0.42, 0.44, 0.48)
+			p.fog_color = Color(0.76, 0.82, 0.88)
+			p.fog_density = 0.0020
+			p.tree_density_per_100m = 10
+			p.rock_density_per_100m = 3
 	return p
