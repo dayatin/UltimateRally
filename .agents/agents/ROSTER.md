@@ -42,3 +42,12 @@
 | **QA Agent** | `AGENT 11` / `AGENT 15` | Automated tests, multi-point screenshots, gameplay captures, acceptance review |
 | **Security/Integration Agent** | `AGENT 12` | Asset licenses, security audits, `.agents/` framework validation |
 | **Tracking/Release Agent** | `AGENT 01` / `AGENT 09` | 159-subphase `IMPLEMENTATION_TRACKER.json`/`.md`, rollback checkpoints, builds |
+
+## Realism Overhaul Specialist Agents (`SG.1.2` — `.agents/agents/<name>/agent.md`)
+| Agent ID | Definition File | Primary Overhaul Scope |
+| :--- | :--- | :--- |
+| `shader-compat-architect` | `.agents/agents/shader-compat-architect/agent.md` | `gl_compatibility` OpenGL 3.3 / ES 3.0 shaders, MultiMesh batching, ACES exposure, water/parallax/night lighting |
+| `blender-microdetail-artist` | `.agents/agents/blender-microdetail-artist/agent.md` | Headless Blender 3.4.1 hero buildings, foliage leaf cards, street furniture, vehicle exteriors/interiors |
+| `vehicle-dynamics-engineer` | `.agents/agents/vehicle-dynamics-engineer/agent.md` | `VehicleBuildSpec` SSOT, per-wheel surface truth, Pacejka/nitrous/jump physics, non-rideable guardrail deflection |
+| `perceptual-qa-auditor` | `.agents/agents/perceptual-qa-auditor/agent.md` | Full-lap `0%–90%` captures, `audit_frame_metrics.py`, regression suites, honest acceptance gating |
+| `racing-ai-gameplay-engineer` | `.agents/agents/racing-ai-gameplay-engineer/agent.md` | 12-car competitive AI, staggered start grids, wrap-safe urban traffic, 10-view camera rig, career & audio |
