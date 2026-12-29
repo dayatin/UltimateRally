@@ -146,11 +146,14 @@ def build_service_garage() -> None:
     finalize_mesh_obj("GarageBody", bm_w, m_wall)
 
     bm_d = bmesh.new()
-    # Two wide roll-up bay doors & side personnel door
+    # Two wide roll-up bay doors with horizontal shutter slats & side personnel door
     for sx in (-3.2, 3.2):
         add_box(bm_d, (sx, -4.32, 1.85), (4.6, 0.16, 3.7), bevel=0.02)
+        for rz in (0.7, 1.4, 2.1, 2.8, 3.4):
+            add_box(bm_d, (sx, -4.41, rz), (4.5, 0.06, 0.08))
     add_box(bm_d, (0.0, -4.32, 1.15), (1.1, 0.16, 2.3))
-    # Support canopy struts
+    # Concrete apron slab & canopy support struts
+    add_box(bm_d, (0.0, -5.6, 0.08), (14.4, 2.8, 0.16))
     for sx in (-6.6, 0.0, 6.6):
         add_box(bm_d, (sx, -6.1, 2.15), (0.22, 0.22, 4.3))
     finalize_mesh_obj("DoorsAndStruts", bm_d, m_dark)
@@ -245,9 +248,18 @@ def build_alpine_chalet() -> None:
     bm_w = bmesh.new()
     add_box(bm_w, (0.0, 0.0, 4.0), (9.4, 7.2, 3.0), bevel=0.05)
     add_gable_prism(bm_w, 4.7, 3.6, 5.45, 7.58)
-    # Upper wooden balcony
+    # Upper wooden balcony deck, top rail & vertical balusters
     add_box(bm_w, (0.0, -4.25, 2.75), (8.2, 1.4, 0.25), bevel=0.03)
-    add_box(bm_w, (0.0, -4.85, 3.3), (8.2, 0.14, 0.95))
+    add_box(bm_w, (0.0, -4.85, 3.72), (8.2, 0.14, 0.12))
+    for bx in (-3.9, -2.6, -1.3, 0.0, 1.3, 2.6, 3.9):
+        add_box(bm_w, (bx, -4.85, 3.24), (0.12, 0.12, 0.88))
+    # Window sills & lintels on front elevation
+    for sx in (-2.6, 0.0, 2.6):
+        add_box(bm_w, (sx, -3.68, 4.72), (1.38, 0.18, 0.12))
+        add_box(bm_w, (sx, -3.68, 3.48), (1.42, 0.22, 0.10))
+    # Side elevation gable windows & roof fascia overhang trim
+    for sx in (-4.74, 4.74):
+        add_box(bm_w, (sx, 0.0, 4.1), (0.12, 1.4, 1.15))
     finalize_mesh_obj("TimberUpper", bm_w, m_wood)
 
     bm_r = bmesh.new()
@@ -278,7 +290,10 @@ def build_desert_outpost() -> None:
     bm_a = bmesh.new()
     add_box(bm_a, (0.0, 0.0, 2.1), (10.2, 6.8, 4.2), bevel=0.10)
     add_box(bm_a, (2.4, 0.8, 4.7), (4.6, 4.2, 1.6), bevel=0.08)
-    # Parapet lips
+    # Corner adobe buttresses & parapet lips
+    for sx in (-5.05, 5.05):
+        for sy in (-3.35, 3.35):
+            add_box(bm_a, (sx, sy, 1.6), (0.55, 0.55, 3.2), bevel=0.05)
     for sy in (-1.0, 1.0):
         add_box(bm_a, (0.0, sy * 3.2, 4.42), (10.2, 0.42, 0.65), bevel=0.05)
     finalize_mesh_obj("AdobeBody", bm_a, m_adobe)
@@ -289,6 +304,9 @@ def build_desert_outpost() -> None:
     add_box(bm_w, (0.0, -4.6, 3.35), (9.8, 2.8, 0.20))
     for i in range(7):
         add_box(bm_w, (-4.2 + i * 1.4, -4.6, 3.52), (0.16, 3.0, 0.18))
+    # Projecting desert timber viga beam ends along parapet
+    for i in range(6):
+        add_box(bm_w, (-4.0 + i * 1.6, -3.52, 3.92), (0.18, 0.65, 0.18))
     finalize_mesh_obj("TimberPergola", bm_w, m_wood)
 
     bm_d = bmesh.new()
@@ -314,12 +332,27 @@ def build_nordic_cabin() -> None:
     finalize_mesh_obj("CabinWalls", bm_r, m_red)
 
     bm_t = bmesh.new()
+    # Stone/concrete footing plinth base & corner trim boards
+    add_box(bm_t, (0.0, 0.0, 0.22), (8.9, 6.5, 0.44), bevel=0.04)
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
             add_box(bm_t, (sx * 4.3, sy * 3.1, 1.95), (0.28, 0.28, 4.0))
+    # Front porch deck, columns & railing balusters
     add_box(bm_t, (0.0, -3.9, 0.18), (4.0, 1.8, 0.36))
     for sx in (-1.8, 1.8):
         add_box(bm_t, (sx, -4.6, 1.45), (0.18, 0.18, 2.7))
+        add_box(bm_t, (sx, -3.9, 0.92), (0.10, 1.4, 0.10))
+    # Framed window sills, lintels & cross-mullions (front & rear)
+    for sy in (-3.15, 3.15):
+        for sx in (-2.5, 2.5):
+            add_box(bm_t, (sx, sy, 2.58), (1.38, 0.16, 0.12))
+            add_box(bm_t, (sx, sy, 1.42), (1.42, 0.20, 0.10))
+            add_box(bm_t, (sx, sy, 2.0), (0.08, 0.16, 1.06))
+            add_box(bm_t, (sx, sy, 2.0), (1.16, 0.16, 0.08))
+    # Front door casing & chimney stack with cap
+    add_box(bm_t, (0.0, -3.15, 2.28), (1.32, 0.18, 0.14))
+    add_box(bm_t, (-2.6, 1.1, 5.95), (0.88, 0.88, 1.85), bevel=0.04)
+    add_box(bm_t, (-2.6, 1.1, 6.92), (1.06, 1.06, 0.18), bevel=0.03)
     finalize_mesh_obj("WhiteTrim", bm_t, m_trim)
 
     bm_s = bmesh.new()
