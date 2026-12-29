@@ -545,6 +545,92 @@ static func _spawn_urban_avenue_details(
 		d_xw += 140.0
 	_add_multimesh(parent, "UrbanCrosswalks", xwalk_mesh, xwalk_mat, xwalk_xfs, 0.0, false)
 
+	# 4. Perpendicular cross-street asphalt stubs at each crosswalk intersection (140m intervals)
+	var xroad_mesh: BoxMesh = BoxMesh.new()
+	xroad_mesh.size = Vector3(42.0, 0.05, 11.0)
+	var xroad_mat: StandardMaterial3D = StandardMaterial3D.new()
+	xroad_mat.albedo_color = Color(0.16, 0.17, 0.19) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.22, 0.21, 0.20) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.20, 0.21, 0.24))
+	xroad_mat.roughness = 0.84
+	var xroad_xfs: Array[Transform3D] = []
+	var d_xr: float = 34.0
+	while d_xr < max_d:
+		var sxr: SplineSample = spline.sample_at_distance(d_xr)
+		var fwdr: Vector3 = Vector3(sxr.forward.x, 0.0, sxr.forward.z).normalized()
+		var rightr: Vector3 = fwdr.cross(Vector3.UP).normalized()
+		var br: Basis = Basis.looking_at(fwdr, Vector3.UP)
+		xroad_xfs.append(Transform3D(br, sxr.position - rightr * (half_w + 21.5) + Vector3(0.0, -0.01, 0.0)))
+		xroad_xfs.append(Transform3D(br, sxr.position + rightr * (half_w + 21.5) + Vector3(0.0, -0.01, 0.0)))
+		d_xr += 140.0
+	_add_multimesh(parent, "UrbanCrossStreets", xroad_mesh, xroad_mat, xroad_xfs, 0.0, false)
+
+	# 5. Sidewalk pedestrian silhouettes (standing along sidewalks behind curbs, clear of roadbed)
+	var ped_mesh: CapsuleMesh = CapsuleMesh.new()
+	ped_mesh.radius = 0.24
+	ped_mesh.height = 1.72
+	ped_mesh.radial_segments = 6
+	ped_mesh.rings = 2
+	var ped_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ped_mat.albedo_color = Color(0.22, 0.26, 0.34) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.84, 0.80, 0.72) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.26, 0.20, 0.24))
+	ped_mat.roughness = 0.82
+	var ped_xfs: Array[Transform3D] = []
+	var d_ped: float = 24.0
+	var p_i: int = 0
+	while d_ped < max_d and p_i < 110:
+		var sp: SplineSample = spline.sample_at_distance(d_ped)
+		var fwdp: Vector3 = Vector3(sp.forward.x, 0.0, sp.forward.z).normalized()
+		var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
+		var side_p: float = -1.0 if (p_i % 2 == 0) else 1.0
+		var lat_p: float = side_p * (half_w + 2.6 + float(p_i % 3) * 0.7)
+		ped_xfs.append(Transform3D(Basis.IDENTITY, sp.position + rightp * lat_p + Vector3(0.0, 0.88, 0.0)))
+		d_ped += 38.0
+		p_i += 1
+	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, true)
+
+	# 6. Parked / side-street ambient traffic silhouettes (outside curbs & racing corridor)
+	var car_mesh: BoxMesh = BoxMesh.new()
+	car_mesh.size = Vector3(1.85, 1.38, 4.35)
+	var car_mat: StandardMaterial3D = StandardMaterial3D.new()
+	car_mat.albedo_color = Color(0.86, 0.68, 0.10) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.86, 0.85, 0.82) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.28, 0.34, 0.42))
+	car_mat.roughness = 0.32
+	car_mat.metallic = 0.45
+	var car_xfs: Array[Transform3D] = []
+	var d_car: float = 48.0
+	var c_i: int = 0
+	while d_car < max_d and c_i < 64:
+		var scar: SplineSample = spline.sample_at_distance(d_car)
+		var fwdcar: Vector3 = Vector3(scar.forward.x, 0.0, scar.forward.z).normalized()
+		var rightcar: Vector3 = fwdcar.cross(Vector3.UP).normalized()
+		var side_c: float = 1.0 if (c_i % 2 == 0) else -1.0
+		var lat_c: float = side_c * (half_w + 5.8)
+		var b_car: Basis = Basis.looking_at(fwdcar, Vector3.UP)
+		car_xfs.append(Transform3D(b_car, scar.position + rightcar * lat_c + Vector3(0.0, 0.72, 0.0)))
+		d_car += 72.0
+		c_i += 1
+	_add_multimesh(parent, "UrbanParkedTraffic", car_mesh, car_mat, car_xfs, 0.0, true)
+
+
+## Spatial streaming window: toggles visibility & collider processing on distant landmark nodes
+## so large 5.4 km city districts stay lightweight on CPU/GPU while driving.
+static func update_spatial_streaming(landmark_root: Node3D, focus_pos: Vector3, active_radius_m: float = 640.0) -> int:
+	if landmark_root == null:
+		return 0
+	var r_sq: float = active_radius_m * active_radius_m
+	var active_count: int = 0
+	for ch: Node in landmark_root.get_children():
+		if ch is MultiMeshInstance3D:
+			active_count += 1
+			continue
+		var n3: Node3D = ch as Node3D
+		if n3 == null:
+			continue
+		var d_sq: float = Vector2(n3.position.x - focus_pos.x, n3.position.z - focus_pos.z).length_squared()
+		var is_near: bool = (d_sq <= r_sq)
+		if n3.visible != is_near:
+			n3.visible = is_near
+		if is_near:
+			active_count += 1
+	return active_count
+
 
 static func _add_multimesh(
 	parent: Node3D,

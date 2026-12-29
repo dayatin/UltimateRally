@@ -19,6 +19,7 @@ var player_glb_adapter: GlbVehicleAdapter = null
 var damage_ctrl: VehicleDamageController
 var vfx_ctrl: SurfaceVfxController
 var audio_synth: VehicleAudioSynthesizer
+var urban_ambience: UrbanAmbienceController = null
 var camera_rig: RallyCameraRig
 var codriver_gen: CoDriverPaceNoteGenerator
 var codriver_speech: CoDriverSpeechQueue
@@ -132,6 +133,7 @@ func _ready() -> void:
 		stage_length_m,
 		lm_vis_end
 	)
+	TrackLandmarkLibrary.update_spatial_streaming(landmark_root, spawn_s.position, 640.0)
 	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(loaded_prof.active_vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
 	var tuning_setup: VehicleTuningSetup = VehicleTuningSetup.new()
@@ -190,6 +192,11 @@ func _ready() -> void:
 	audio_synth = VehicleAudioSynthesizer.new()
 	player_vehicle.add_child(audio_synth)
 	audio_synth.trigger_engine_startup()
+
+	if is_urban_biome:
+		urban_ambience = UrbanAmbienceController.new()
+		add_child(urban_ambience)
+		urban_ambience.setup_for_biome(StageLaunchConfig.biome)
 
 	camera_rig = RallyCameraRig.new()
 	add_child(camera_rig)
@@ -536,6 +543,8 @@ func _physics_process(delta: float) -> void:
 	var should_update_hud: bool = _hud_update_accum >= 0.033
 	if should_update_hud:
 		_hud_update_accum = 0.0
+		if landmark_root != null:
+			TrackLandmarkLibrary.update_spatial_streaming(landmark_root, player_vehicle.global_position, 640.0)
 		var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
 		_last_rank = 1
 		for idx: int in range(standings.size()):

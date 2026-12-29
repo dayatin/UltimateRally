@@ -144,7 +144,22 @@ func test_urban_cities_zero_rural_scatter_3_laps_and_solid_colliders() -> String
 			if ch.get_node_or_null("PierColliders") != null:
 				pier_colliders += 1
 		var has_xwalk: bool = lm_root.get_node_or_null("UrbanCrosswalks") != null
+		var has_xroad: bool = lm_root.get_node_or_null("UrbanCrossStreets") != null
+		var has_peds: bool = lm_root.get_node_or_null("UrbanPedestrians") != null
+		var has_cars: bool = lm_root.get_node_or_null("UrbanParkedTraffic") != null
+		var active_near: int = TrackLandmarkLibrary.update_spatial_streaming(lm_root, Vector3.ZERO, 220.0)
+		var total_nodes: int = lm_root.get_child_count()
 		holder.queue_free()
-		if bldg_colliders < 10 or pier_colliders < 1 or not has_xwalk:
-			return "Urban track %s missing colliders or crosswalks (bldg=%d, pier=%d, xwalk=%s)" % [String(eid), bldg_colliders, pier_colliders, str(has_xwalk)]
+		if bldg_colliders < 10 or pier_colliders < 1 or not (has_xwalk and has_xroad and has_peds and has_cars):
+			return "Urban track %s missing colliders/cross-streets/population (bldg=%d, pier=%d)" % [String(eid), bldg_colliders, pier_colliders]
+		if active_near >= total_nodes:
+			return "Spatial streaming failed to cull distant landmarks in %s (%d/%d)" % [String(eid), active_near, total_nodes]
+
+		var amb: UrbanAmbienceController = UrbanAmbienceController.new()
+		_get_tree().root.add_child(amb)
+		amb.setup_for_biome(tc.biome)
+		var amb_ok: bool = amb.is_active()
+		amb.queue_free()
+		if not amb_ok:
+			return "UrbanAmbienceController failed to activate for %s" % String(eid)
 	return ""

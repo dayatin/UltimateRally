@@ -4,14 +4,22 @@ func _init() -> void:
 	call_deferred("_run_gpu_profile")
 
 func _run_gpu_profile() -> void:
-	var packed: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
-	var stage: Node3D = packed.instantiate() as Node3D
-	root.add_child(stage)
-
 	var preset_name: String = "default"
+	var event_name: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--preset="):
 			preset_name = arg.substr(9).to_lower()
+		elif arg.begins_with("--event="):
+			event_name = arg.substr(8)
+
+	if not event_name.is_empty():
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(StringName(event_name))
+		if tc != null:
+			StageLaunchConfig.configure_track(tc)
+
+	var packed: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	var stage: Node3D = packed.instantiate() as Node3D
+	root.add_child(stage)
 
 	var applied_profile: GraphicsQualityProfile = null
 	match preset_name:

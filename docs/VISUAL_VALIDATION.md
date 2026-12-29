@@ -11,6 +11,11 @@
 | **Desert City** | `media_1798534905127_b299b24f.jpg`: Conifer pine trees & dark wet boulders on sand; blown-out sky overexposure; 3 boxy untextured towers; `LAP 1/1`. | [desert_city_mirage.png](file:///h:/rally/docs/visual_checks/desert_city_mirage.png): Zero pine trees/dark boulders; balanced daylight exposure (`-0.14`); reflective blue curtain-wall glass towers + turquoise-domed sandstone souks & windtowers; white boulevard dashes & sandstone curbs; 3-row skyline; `LAP 1/3`. | `VERIFIED` |
 | **Russian City** | `media_1798534946687_f6816e18.jpg`: Severe white/grey stippled Moiré noise on Sister Towers; flat pastel boxes; driftwood logs & bollards; `LAP 1/1`. | [russian_city_winter_gp.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp.png): Zero Moiré noise; crisp Sister Towers w/ metallic gold spires; crimson & cobalt-domed cathedrals; cream/mint neoclassical colonnades; white winter lane lines & concrete curbs; silver birch avenue trees; 3-row skyline; `LAP 1/3`. | `VERIFIED` |
 
-## Honest Visual Polish Backlog (Non-Blocking)
-- Street avenue trees (`UrbanTreeTrunks` / `UrbanTreeCrowns`) are lightweight regional `MultiMeshInstance3D` silhouettes (`SphereMesh`/flat-disc palms/white birch). Replacing them with bespoke Blender leafy canopy / curved palm frond meshes is recommended for a future micro-detail pass.
-- Ambient moving cross-traffic & animated pedestrians remain unimplemented outside parked/racing AI cars.
+## Multi-Point Mid-Avenue Captures (`~260 m` Down-Course)
+- **New York City Mid-Avenue:** [new_york_city_gp_mid.png](file:///h:/rally/docs/visual_checks/new_york_city_gp_mid.png) — Double-yellow lanes, brick brownstones, blue curtain-wall glass towers, Art Deco skyline, leafy Blender maple trees, concrete curbs, zero floating geometry.
+- **Desert City Mid-Avenue:** [desert_city_mirage_mid.png](file:///h:/rally/docs/visual_checks/desert_city_mirage_mid.png) — Arching multi-frond Blender date palms, cantilevered traffic lights, sandstone curbs, shaded souks & reflective spires, balanced golden daylight.
+- **Russian City Mid-Avenue:** [russian_city_winter_gp_mid.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp_mid.png) — Twin-trunk frosted silver birches, golden-spired Sister Towers (0 Moiré noise), neoclassical colonnades, crimson cathedrals, snowy curbs.
+
+## Honest Visual Polish Backlog (Caught by Live Inspection)
+- `UrbanParkedTraffic` (`BoxMesh` sedan silhouettes) reads as rectangular yellow/white/blue blocks along the sidewalk edge — queued to swap for real CC0 Kenney parked car GLB meshes (`car_ext_kenney_sedan_sports.glb`) in the next polish pass.
+- Ambient moving cross-traffic & walking pedestrian limb animations remain unimplemented beyond static/instanced sidewalk crowds.
