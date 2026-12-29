@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `29 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.2.3`)** | Rollback baseline: `03988f6`
+**Overall Summary:** `30 / 96` subphases `COMPLETED` (**Phase 4.2 COMPLETE**) | Active: **None (awaiting approval for `4.3.1`)** | Rollback baseline: `58092fa`
 
 ---
 
@@ -83,7 +83,7 @@
 | :--- | :--- | :--- | :--- |
 | `4.2.1` | Improve road widths, curves, banking, intersections, elevation, high-speed drivability | `COMPLETED` | Widened rally road half-widths across all biomes by `+0.8 m` (`10.4–12.0 m` total width) in `biome_definition.gd` for safer high-speed driving & side-by-side overtaking. **`196/196 PASS`**. |
 | `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `COMPLETED` | Aligned `pbr_terrain.gdshader` compacted tyre ruts (`±1.25 m`), edge berm (`5.15 m`), shoulder gravel spill (`5.60 m`), and drainage ditch (`6.45 m`) with `4.2.1` widened roads. Confirmed dual-scale anti-tiling, puddle roughness & crevice AO active. **`196/196 PASS`**. |
-| `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `NOT STARTED` | Next subphase |
+| `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `COMPLETED` | Verified parametric `road_half_width` lock on all guardrails (`+1.05m`), chevrons (`+1.3m`), bollards (`+0.80–1.05m`), verges, and clearances (`+3.8m`). Verified Start/Finish lamps (`±7.6m`), tower (`13.5m`), grandstand (`-14.8m`), garage (`15.0m`), gantry (`12.4m` clear span) clear widened `4.2.1` roads. |
 
 ### Phase 4.3: Environmental Realism
 | ID | Description | Status | Notes / Evidence |
