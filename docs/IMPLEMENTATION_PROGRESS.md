@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `28 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.2.2`)** | Rollback baseline: `9846424`
+**Overall Summary:** `29 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.2.3`)** | Rollback baseline: `03988f6`
 
 ---
 
@@ -82,8 +82,8 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `4.2.1` | Improve road widths, curves, banking, intersections, elevation, high-speed drivability | `COMPLETED` | Widened rally road half-widths across all biomes by `+0.8 m` (`10.4–12.0 m` total width) in `biome_definition.gd` for safer high-speed driving & side-by-side overtaking. **`196/196 PASS`**. |
-| `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `NOT STARTED` | Next subphase |
-| `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `NOT STARTED` | |
+| `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `COMPLETED` | Aligned `pbr_terrain.gdshader` compacted tyre ruts (`±1.25 m`), edge berm (`5.15 m`), shoulder gravel spill (`5.60 m`), and drainage ditch (`6.45 m`) with `4.2.1` widened roads. Confirmed dual-scale anti-tiling, puddle roughness & crevice AO active. **`196/196 PASS`**. |
+| `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `NOT STARTED` | Next subphase |
 
 ### Phase 4.3: Environmental Realism
 | ID | Description | Status | Notes / Evidence |
