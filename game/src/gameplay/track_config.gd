@@ -9,6 +9,7 @@ extends Resource
 @export var lock_single_biome: bool = true
 @export var world_seed: int = 10101
 @export var length_m: float = 2500.0
+@export var default_laps: int = 1
 @export var weather: WeatherState.WeatherType = WeatherState.WeatherType.CLEAR
 @export var time_of_day_hour: float = 11.5
 @export var ai_skill: AiDifficultyProfile.SkillTier = AiDifficultyProfile.SkillTier.NOVICE
@@ -224,8 +225,9 @@ static func get_additional_tracks() -> Array[TrackConfig]:
 	t11.lock_single_biome = true
 	t11.world_seed = 111111
 	t11.length_m = 4800.0
+	t11.default_laps = 3
 	t11.weather = WeatherState.WeatherType.CLEAR
-	t11.time_of_day_hour = 17.2
+	t11.time_of_day_hour = 13.8
 	t11.ai_skill = AiDifficultyProfile.SkillTier.PRO
 	t11.primary_surface_label = "Urban Tarmac (16.8m)"
 	t11.difficulty_label = "Pro"
@@ -243,8 +245,9 @@ static func get_additional_tracks() -> Array[TrackConfig]:
 	t12.lock_single_biome = true
 	t12.world_seed = 121212
 	t12.length_m = 5200.0
+	t12.default_laps = 3
 	t12.weather = WeatherState.WeatherType.CLEAR
-	t12.time_of_day_hour = 15.6
+	t12.time_of_day_hour = 14.5
 	t12.ai_skill = AiDifficultyProfile.SkillTier.LEGEND
 	t12.primary_surface_label = "Boulevard Tarmac / Sand"
 	t12.difficulty_label = "Legend"
@@ -262,8 +265,9 @@ static func get_additional_tracks() -> Array[TrackConfig]:
 	t13.lock_single_biome = true
 	t13.world_seed = 131313
 	t13.length_m = 5400.0
-	t13.weather = WeatherState.WeatherType.SNOWFALL
-	t13.time_of_day_hour = 10.8
+	t13.default_laps = 3
+	t13.weather = WeatherState.WeatherType.CLEAR
+	t13.time_of_day_hour = 11.8
 	t13.ai_skill = AiDifficultyProfile.SkillTier.LEGEND
 	t13.primary_surface_label = "Winter Tarmac / Snow"
 	t13.difficulty_label = "Legend"
@@ -306,6 +310,7 @@ func to_event_dict() -> Dictionary:
 		"weather": weather,
 		"time_of_day_hour": time_of_day_hour,
 		"length_m": length_m,
+		"default_laps": default_laps,
 		"seed": world_seed,
 		"ai_skill": ai_skill,
 		"surface_label": primary_surface_label,
@@ -328,6 +333,7 @@ static func from_event_dict(ev: Dictionary) -> TrackConfig:
 	tc.weather = int(ev.get("weather", int(WeatherState.WeatherType.CLEAR))) as WeatherState.WeatherType
 	tc.time_of_day_hour = float(ev.get("time_of_day_hour", 11.5))
 	tc.length_m = float(ev.get("length_m", 2500.0))
+	tc.default_laps = maxi(int(ev.get("default_laps", 1)), 1)
 	tc.world_seed = int(ev.get("seed", 10101))
 	tc.ai_skill = int(ev.get("ai_skill", int(AiDifficultyProfile.SkillTier.CLUBMAN))) as AiDifficultyProfile.SkillTier
 	tc.primary_surface_label = str(ev.get("surface_label", "Gravel"))

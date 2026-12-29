@@ -547,7 +547,59 @@ static func create_anodized_metal_material(
 	return mat
 
 
-static func upgrade_glb_materials(node: Node) -> void:
+static func _get_urban_facade_texture(palette_key: String, base_col: Color) -> Texture2D:
+	var cache_key: String = "urban_tex::%s::%s" % [palette_key, base_col.to_html(false)]
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as Texture2D
+	var w: int = 128
+	var h: int = 128
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var is_glass: bool = (palette_key == "glass")
+	var frame_col: Color = base_col.darkened(0.32) if is_glass else base_col.darkened(0.18)
+	var pane_a: Color = base_col.lightened(0.06) if is_glass else base_col.lightened(0.04)
+	var pane_b: Color = base_col.darkened(0.08) if is_glass else base_col.darkened(0.05)
+	var cols: int = 4
+	var rows: int = 4
+	var cw: int = w / cols
+	var ch: int = h / rows
+	for y: int in range(h):
+		var ry: int = y % ch
+		var row_i: int = y / ch
+		for x: int in range(w):
+			var rx: int = x % cw
+			var col_i: int = x / cw
+			if is_glass:
+				var is_mullion: bool = (rx < 2 or rx >= cw - 1 or ry < 3 or ry >= ch - 1)
+				if is_mullion:
+					img.set_pixel(x, y, frame_col)
+				else:
+					var tint: float = float((col_i * 7 + row_i * 13) % 5) * 0.04
+					var c: Color = pane_a.lerp(pane_b, float(ry) / float(ch) * 0.65).lightened(tint * 0.5)
+					img.set_pixel(x, y, c)
+			else:
+				var is_band: bool = (ry < 2)
+				var is_joint: bool = (rx < 1 and (row_i % 2 == 0)) or (rx == cw / 2 and (row_i % 2 == 1))
+				if is_band or is_joint:
+					img.set_pixel(x, y, frame_col)
+				else:
+					var c2: Color = pane_a.lerp(pane_b, float((col_i + row_i) % 2) * 0.4)
+					img.set_pixel(x, y, c2)
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
+	var is_urban_asset: bool = (
+		asset_id.begins_with("bldg_nyc_")
+		or asset_id.begins_with("bldg_desert_")
+		or asset_id.begins_with("bldg_russian_")
+		or asset_id.begins_with("bridge_nyc_")
+		or asset_id == "bldg_grandstand_01"
+		or asset_id == "bldg_service_garage_01"
+		or asset_id == "bldg_timing_tower_01"
+	)
 	var mi: MeshInstance3D = node as MeshInstance3D
 	if mi != null and mi.mesh != null:
 		var surf_cnt: int = mi.mesh.get_surface_count()
@@ -556,7 +608,7 @@ static func upgrade_glb_materials(node: Node) -> void:
 			var std: StandardMaterial3D = src_mat as StandardMaterial3D
 			if std == null or std.albedo_texture != null:
 				continue
-			var cache_key: String = "glb_pbr::%s::%s" % [std.resource_name, std.albedo_color.to_html(false)]
+			var cache_key: String = "glb_pbr::%s::%s::%s" % [str(is_urban_asset), std.resource_name, std.albedo_color.to_html(false)]
 			if _shared_biome_mats.has(cache_key):
 				mi.set_surface_override_material(s_idx, _shared_biome_mats[cache_key] as StandardMaterial3D)
 				continue
@@ -564,13 +616,35 @@ static func upgrade_glb_materials(node: Node) -> void:
 			up.albedo_color = clamp_pbr_albedo(std.albedo_color)
 			up.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			var lname: String = std.resource_name.to_lower()
-			if lname.contains("glass") or lname.contains("window"):
-				if not up.emission_enabled:
-					up.roughness = minf(up.roughness, 0.16)
-					up.metallic = maxf(up.metallic, 0.55)
+			if lname.contains("gold") or lname.contains("brass") or lname.contains("spire") or lname.contains("dome"):
+				up.roughness = 0.24
+				up.metallic = 0.88
+				up.metallic_specular = 0.85
+			elif lname.contains("glass") or lname.contains("window"):
+				# Crisp mipmapped curtain-wall glass — zero Moire stipple, realistic sky specular
+				up.emission_enabled = false
+				up.roughness = 0.14
+				up.metallic = 0.68
+				up.metallic_specular = 0.88
+				up.albedo_color = up.albedo_color.lerp(Color(0.18, 0.28, 0.40), 0.45)
+				if is_urban_asset:
+					up.albedo_texture = _get_urban_facade_texture("glass", up.albedo_color)
+					up.uv1_triplanar = true
+					up.uv1_scale = Vector3(0.16, 0.16, 0.16)
 			elif lname.contains("steel") or lname.contains("metal") or lname.contains("hardware") or lname.contains("crossarm"):
-				up.roughness = clampf(up.roughness, 0.32, 0.52)
-				up.metallic = maxf(up.metallic, 0.78)
+				up.roughness = clampf(up.roughness, 0.30, 0.48)
+				up.metallic = maxf(up.metallic, 0.80)
+			elif is_urban_asset:
+				# ADR-004: NEVER apply noisy gravel/rock normal maps to tall city skyscrapers!
+				# Use crisp mipmapped architectural masonry/cladding panels instead.
+				up.roughness = clampf(up.roughness, 0.68, 0.88)
+				up.metallic = 0.04
+				up.metallic_specular = 0.36
+				up.normal_enabled = false
+				up.ao_enabled = false
+				up.albedo_texture = _get_urban_facade_texture("masonry", up.albedo_color)
+				up.uv1_triplanar = true
+				up.uv1_scale = Vector3(0.14, 0.14, 0.14)
 			elif lname.contains("snow"):
 				var sn_nrm: Texture2D = _load_pbr_tex("snow", "normal")
 				var sn_orm: Texture2D = _load_pbr_tex("snow", "orm")
@@ -625,4 +699,4 @@ static func upgrade_glb_materials(node: Node) -> void:
 			_shared_biome_mats[cache_key] = up
 			mi.set_surface_override_material(s_idx, up)
 	for child: Node in node.get_children():
-		upgrade_glb_materials(child)
+		upgrade_glb_materials(child, asset_id)

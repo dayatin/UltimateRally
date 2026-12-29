@@ -35,6 +35,36 @@ static func generate_for_chunk(
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = derive_chunk_seed(world_seed, chunk_data.chunk_index, 9173)
 
+	# ADR-003: Exclude 100% of rural forest/canyon scatter (pines, dark boulders, cliffs, logs, ferns,
+	# loose pebbles, white rally bollards) inside urban city biomes. Keep only outer-corner safety barriers.
+	var is_city: bool = (
+		chunk_data.biome_id == RallyEnums.BiomeType.NEW_YORK_CITY
+		or chunk_data.biome_id == RallyEnums.BiomeType.DESERT_CITY
+		or chunk_data.biome_id == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+	if is_city:
+		var city_marker_d: float = chunk_data.start_dist_m + 8.0
+		while city_marker_d < chunk_data.end_dist_m:
+			var cs: SplineSample = spline.sample_at_distance(city_marker_d)
+			if absf(cs.curvature) >= CORNER_MARKER_CURVATURE_THRESHOLD:
+				var c_side: float = 1.0 if cs.curvature > 0.0 else -1.0
+				var c_lat: float = c_side * (cs.road_half_width + 1.15)
+				var c_pos: Vector3 = _sample_chunk_surface(chunk_data, city_marker_d, c_lat, cs)
+				var c_basis: Basis = Basis.looking_at(-cs.forward, Vector3.UP)
+				out.marker_transforms.append(Transform3D(c_basis, c_pos))
+			city_marker_d += 14.0
+		var city_guard_d: float = chunk_data.start_dist_m + 1.6
+		while city_guard_d < chunk_data.end_dist_m:
+			var csg: SplineSample = spline.sample_at_distance(city_guard_d)
+			if absf(csg.curvature) >= CORNER_MARKER_CURVATURE_THRESHOLD:
+				var cg_side: float = 1.0 if csg.curvature > 0.0 else -1.0
+				var cg_lat: float = cg_side * (csg.road_half_width + 0.95)
+				var cg_pos: Vector3 = _sample_chunk_surface(chunk_data, city_guard_d, cg_lat, csg)
+				var cg_fwd: Vector3 = csg.forward if cg_side > 0.0 else -csg.forward
+				out.guardrail_transforms.append(Transform3D(Basis.looking_at(cg_fwd, Vector3.UP), cg_pos))
+			city_guard_d += 3.2
+		return out
+
 	# 1. Scatter trees in natural organic groves + solitary saplings (slope-aware, strict clearance corridor)
 	var grove_count: int = 4 if chunk_data.biome_id == RallyEnums.BiomeType.FOREST_GRAVEL else (3 if chunk_data.biome_id != RallyEnums.BiomeType.DESERT_CANYON else 2)
 	var grove_centers: Array[Vector2] = [] # x = dist_m, y = lateral_m

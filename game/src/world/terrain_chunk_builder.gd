@@ -68,6 +68,24 @@ func sample_terrain_height(
 	elevation_scale_override: float = -1.0
 ) -> float:
 	var abs_lat: float = absf(lat)
+	# Flat engineered urban ground plane for NYC, Desert City & Russian City (ADR-001)
+	if (
+		biome_def.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome_def.biome_type == RallyEnums.BiomeType.DESERT_CITY
+		or biome_def.biome_type == RallyEnums.BiomeType.RUSSIAN_CITY
+	):
+		# Roadbed at -0.18 m, crisp raised concrete sidewalk curb (+0.16 m) outside road half-width
+		var curb_t: float = clampf((abs_lat - (half_w + 0.35)) / 0.45, 0.0, 1.0)
+		var curb_h: float = lerpf(-0.18, -0.02, curb_t * curb_t * (3.0 - 2.0 * curb_t))
+		if abs_lat <= 96.0:
+			return curb_h
+		var outer_city_t: float = clampf((abs_lat - 96.0) / 44.0, 0.0, 1.0)
+		var outer_smooth: float = outer_city_t * outer_city_t * (3.0 - 2.0 * outer_city_t)
+		if biome_def.biome_type == RallyEnums.BiomeType.DESERT_CITY:
+			var dune_n: float = _macro_noise.get_noise_2d(world_pos.x * 0.45, world_pos.z * 0.45)
+			return lerpf(curb_h, (absf(dune_n) * 0.65 + 0.25) * 14.0, outer_smooth)
+		return curb_h
+
 	var blend_t: float = clampf((abs_lat - (half_w + SHOULDER_WIDTH_M)) / BLEND_WIDTH_M, 0.0, 1.0)
 	var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
 

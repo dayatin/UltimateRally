@@ -98,11 +98,19 @@ func _ready() -> void:
 	weather_ctrl.step_simulation(0.016)
 	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
 
-	# 360-degree distant mountain range skyline ring (single draw call)
+	# 360-degree distant mountain range skyline ring (hidden in flat urban cities — replaced by skyline)
+	var is_urban_biome: bool = StageLaunchConfig.lock_single_biome and (
+		StageLaunchConfig.biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or StageLaunchConfig.biome == RallyEnums.BiomeType.DESERT_CITY
+		or StageLaunchConfig.biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
 	horizon_mountains = MeshInstance3D.new()
 	horizon_mountains.name = "HorizonMountainRing"
 	horizon_mountains.mesh = EnvironmentPropMeshBuilder.build_horizon_mountain_ring(world_seed)
 	horizon_mountains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	horizon_mountains.visible = not (is_urban_biome and StageLaunchConfig.biome != RallyEnums.BiomeType.DESERT_CITY)
+	if StageLaunchConfig.biome == RallyEnums.BiomeType.DESERT_CITY:
+		horizon_mountains.scale = Vector3(1.0, 0.36, 1.0)
 	add_child(horizon_mountains)
 	if StageLaunchConfig.lock_single_biome:
 		_apply_biome_atmosphere(StageLaunchConfig.biome)
@@ -195,7 +203,7 @@ func _ready() -> void:
 	race_ctrl = RaceModeController.new()
 	add_child(race_ctrl)
 	if is_circuit:
-		var target_laps: int = 0 if race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP else 1
+		var target_laps: int = 0 if race_mode == RaceModeController.RaceMode.CIRCUIT_LOOP else maxi(StageLaunchConfig.target_laps, 1)
 		race_ctrl.configure_circuit(streamer.loop_length_m, target_laps, StageLaunchConfig.event_id, race_mode)
 	else:
 		race_ctrl.configure_race(race_mode, stage_length_m, StageLaunchConfig.event_id)
@@ -236,6 +244,12 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 				weather_ctrl.biome_exposure_bias = -0.03
 			RallyEnums.BiomeType.ALPINE_PASS:
 				weather_ctrl.biome_exposure_bias = 0.03
+			RallyEnums.BiomeType.NEW_YORK_CITY:
+				weather_ctrl.biome_exposure_bias = 0.01
+			RallyEnums.BiomeType.DESERT_CITY:
+				weather_ctrl.biome_exposure_bias = -0.14
+			RallyEnums.BiomeType.RUSSIAN_CITY:
+				weather_ctrl.biome_exposure_bias = -0.08
 			_:
 				weather_ctrl.biome_exposure_bias = 0.0
 	if world_env != null and world_env.environment != null:
