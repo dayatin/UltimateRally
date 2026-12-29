@@ -59,6 +59,8 @@ var _base_paint_color: Color = Color(0.84, 0.08, 0.06)
 var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
 var _headlights_enabled: bool = false
 var applied_build_spec: VehicleBuildSpec = null
+var applied_plate_text: String = ""
+var applied_race_number: String = ""
 
 
 func apply_build_spec(spec: VehicleBuildSpec) -> void:
@@ -70,6 +72,42 @@ func apply_build_spec(spec: VehicleBuildSpec) -> void:
 		rear_wing.visible = (spec.aero_kit != &"clean_street")
 	apply_wheel_rim_color(spec.get_rim_color())
 	set_mudflaps_visible(spec.mudflaps_installed)
+	apply_plate_and_number(spec.plate_text, spec.get_race_number(), spec.get_paint_color())
+
+
+func apply_plate_and_number(plate_text: String, race_number: String = "", accent_color: Color = Color(0.84, 0.12, 0.08)) -> void:
+	var vid: StringName = config.vehicle_id if config != null else &"rally_wrc_default"
+	var clean_plate: String = VehicleBuildSpec.sanitize_plate(plate_text, vid)
+	applied_plate_text = clean_plate
+	var clean_num: String = race_number.strip_edges()
+	if clean_num.is_empty() or clean_num == "07":
+		var tmp: VehicleBuildSpec = VehicleBuildSpec.new()
+		tmp.vehicle_id = vid
+		tmp.plate_text = clean_plate
+		clean_num = tmp.get_race_number()
+	applied_race_number = clean_num
+	if body_root == null:
+		return
+	var plate_tex: Texture2D = RallyCarMeshBuilder.create_rally_plate_texture(clean_plate)
+	var num_tex: Texture2D = RallyCarMeshBuilder.create_race_number_texture(clean_num, accent_color)
+	var plate_nodes: Array[String] = ["RearPlate", "ArchRearPlate"]
+	for pname: String in plate_nodes:
+		var mi: MeshInstance3D = body_root.find_child(pname, true, false) as MeshInstance3D
+		if mi != null:
+			var pmat: StandardMaterial3D = StandardMaterial3D.new()
+			pmat.albedo_color = Color(0.95, 0.95, 0.92)
+			pmat.albedo_texture = plate_tex
+			pmat.roughness = 0.42
+			mi.set_surface_override_material(0, pmat)
+	var num_nodes: Array[String] = ["DoorNumber_L", "DoorNumber_R", "RoofNumberPlate", "ArchDoorNum_-1", "ArchDoorNum_1"]
+	for nname: String in num_nodes:
+		var mi: MeshInstance3D = body_root.find_child(nname, true, false) as MeshInstance3D
+		if mi != null:
+			var nmat: StandardMaterial3D = StandardMaterial3D.new()
+			nmat.albedo_color = Color(0.96, 0.96, 0.94)
+			nmat.albedo_texture = num_tex
+			nmat.roughness = 0.65
+			mi.set_surface_override_material(0, nmat)
 
 
 func _init(vehicle_config: VehicleConfig = null) -> void:
@@ -248,6 +286,7 @@ func _build_rig() -> void:
 	)
 	_build_rear_aero_and_fasteners(body_root, rear_wing, carbon_material, chrome_mat, mudflap_mat)
 	_roof_antenna = body_root.find_child("RoofAntenna", true, false) as Node3D
+	apply_plate_and_number(VehicleBuildSpec.generate_plate_for_id(config.vehicle_id))
 	if b_style == &"wrc_hatch":
 		_add_box(body_root, "ThirdBrakeLight", Vector3(0.36, 0.036, 0.04), Vector3(0.0, 0.99, 0.97), brake_light_material)
 		_add_box(body_root, "ReverseLight", Vector3(0.24, 0.045, 0.04), Vector3(0.0, 0.43, 2.065), reverse_light_material)

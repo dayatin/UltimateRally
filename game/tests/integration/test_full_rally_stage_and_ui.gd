@@ -557,3 +557,62 @@ func test_city_tracks_spawn_ai_landmarks_and_complete_race() -> String:
 
 	StageLaunchConfig.configure_endless()
 	return ""
+
+
+func test_unique_vehicle_plates_and_distinct_ai_team_liveries() -> String:
+	var tex_a: Texture2D = RallyCarMeshBuilder.create_rally_plate_texture("NY-204")
+	var tex_b: Texture2D = RallyCarMeshBuilder.create_rally_plate_texture("DX-819")
+	if tex_a == null or tex_b == null or tex_a == tex_b:
+		return "Dynamic plate textures must be distinct non-null resources"
+	var num_a: Texture2D = RallyCarMeshBuilder.create_race_number_texture("24", Color(0.10, 0.32, 0.78))
+	var num_b: Texture2D = RallyCarMeshBuilder.create_race_number_texture("55", Color(0.88, 0.68, 0.08))
+	if num_a == null or num_b == null or num_a == num_b:
+		return "Dynamic race number textures must be distinct non-null resources"
+
+	StageLaunchConfig.configure_endless()
+	StageLaunchConfig.ai_opponent_count = 3
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	var stage: Node3D = scene.instantiate() as Node3D
+	_tree.root.add_child(stage)
+	await _tree.physics_frame
+
+	var seen_plates: Array[String] = []
+	var seen_liveries: Array[StringName] = []
+	var player_plate: String = stage.player_rig.applied_plate_text
+	if player_plate.is_empty() or player_plate == "UR-07":
+		stage.queue_free()
+		await _tree.physics_frame
+		return "Player plate invalid or legacy UR-07: '%s'" % player_plate
+	seen_plates.append(player_plate)
+
+	if stage.ai_build_specs.size() != stage.ai_vehicles.size() or stage.ai_build_specs.size() < 3:
+		var sz: int = stage.ai_build_specs.size()
+		stage.queue_free()
+		await _tree.physics_frame
+		return "Expected 3 AI build specs, got %d" % sz
+
+	for i: int in range(stage.ai_build_specs.size()):
+		var ai_spec: VehicleBuildSpec = stage.ai_build_specs[i]
+		if ai_spec.plate_text.is_empty() or ai_spec.plate_text == "UR-07":
+			stage.queue_free()
+			await _tree.physics_frame
+			return "AI %d plate invalid or UR-07: '%s'" % [i, ai_spec.plate_text]
+		if ai_spec.plate_text in seen_plates:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Duplicate vehicle plate on grid: '%s'" % ai_spec.plate_text
+		seen_plates.append(ai_spec.plate_text)
+		if ai_spec.livery_id in seen_liveries:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Duplicate AI team livery on grid: '%s'" % String(ai_spec.livery_id)
+		seen_liveries.append(ai_spec.livery_id)
+		if stage.ai_rigs[i].applied_plate_text != ai_spec.plate_text:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "AI %d rig plate mismatch: rig='%s' spec='%s'" % [i, stage.ai_rigs[i].applied_plate_text, ai_spec.plate_text]
+
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+	return ""

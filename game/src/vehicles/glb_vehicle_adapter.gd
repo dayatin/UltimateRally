@@ -253,10 +253,16 @@ func _polish_glb_materials(node: Node) -> void:
 		_polish_glb_materials(child)
 
 
+var applied_plate_text: String = ""
+
+
 func apply_build_spec(spec: VehicleBuildSpec) -> void:
-	if spec == null or not _is_loaded or _model_root == null:
+	if spec == null:
 		return
 	applied_build_spec = spec
+	applied_plate_text = VehicleBuildSpec.sanitize_plate(spec.plate_text, spec.vehicle_id)
+	if not _is_loaded or _model_root == null:
+		return
 	_apply_spec_to_glb_nodes(_model_root, spec)
 
 

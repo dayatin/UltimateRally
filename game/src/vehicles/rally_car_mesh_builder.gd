@@ -516,8 +516,8 @@ static func build_exterior_trim(
 		# Rear bumper aero extractor vents
 		_add_trim_box(trim_root, "RearBumperVent_%s" % ("L" if side < 0.0 else "R"), Vector3(0.08, 0.24, 0.06), Vector3(side * 0.78, 0.22, 2.01), bezel_mat)
 
-	# Rear rally plate with recessed frame, blue WRC band & crisp uncropped UR-07 QuadMesh
-	var plate_tex: Texture2D = _create_rally_plate_texture()
+	# Rear rally plate with recessed frame, blue WRC band & dynamic per-vehicle plate texture
+	var plate_tex: Texture2D = create_rally_plate_texture("HRZ-101")
 	plate_mat.albedo_texture = plate_tex
 	_add_trim_box(trim_root, "RearPlateBezel", Vector3(0.50, 0.13, 0.035), Vector3(0.0, 0.28, 2.065), bezel_mat)
 	_add_decal_quad(trim_root, "RearPlate", Vector2(0.45, 0.10), Vector3(0.015, 0.28, 2.088), Vector3.ZERO, plate_mat)
@@ -707,7 +707,7 @@ static func build_panel_seams_and_decals(
 
 	var door_num_mat: StandardMaterial3D = StandardMaterial3D.new()
 	door_num_mat.albedo_color = Color(0.96, 0.96, 0.94)
-	door_num_mat.albedo_texture = _create_race_number_texture()
+	door_num_mat.albedo_texture = create_race_number_texture("12")
 	door_num_mat.roughness = 0.68
 	door_num_mat.clearcoat_enabled = false
 
@@ -786,7 +786,7 @@ static func build_archetype_fascia(
 		# Flush side door handle
 		_add_trim_box(root, "ArchHandle_%d" % int(side), Vector3(0.03, 0.03, 0.16), Vector3(side * (half_w + 0.08), tail_y + 0.04, 0.06), carbon_mat)
 
-	# Rear tail-light bar + diffuser + fins + UR-07 license plate
+	# Rear tail-light bar + diffuser + fins + dynamic license plate
 	_add_trim_box(root, "ArchTailLightBar", Vector3(half_w * 1.72, 0.065, 0.05), Vector3(0.0, tail_y, rear_z - 0.01), carbon_mat)
 	for side: float in [-1.0, 1.0]:
 		_add_trim_box(root, "ArchBrakeLamp_%d" % int(side), Vector3(half_w * 0.56, 0.042, 0.04), Vector3(side * half_w * 0.54, tail_y, rear_z + 0.01), brake_mat)
@@ -796,14 +796,14 @@ static func build_archetype_fascia(
 
 	var plate_mat: StandardMaterial3D = StandardMaterial3D.new()
 	plate_mat.albedo_color = Color(0.95, 0.95, 0.92)
-	plate_mat.albedo_texture = _create_rally_plate_texture()
+	plate_mat.albedo_texture = create_rally_plate_texture("HRZ-101")
 	plate_mat.roughness = 0.55
 	_add_decal_quad(root, "ArchRearPlate", Vector2(0.42, 0.11), Vector3(0.0, tail_y - 0.11, rear_z + 0.025), Vector3(0.0, 0.0, 0.0), plate_mat)
 
 	# Crisp racing door number panel matched to flank width
 	var door_num_mat: StandardMaterial3D = StandardMaterial3D.new()
 	door_num_mat.albedo_color = Color(0.96, 0.96, 0.94)
-	door_num_mat.albedo_texture = _create_race_number_texture()
+	door_num_mat.albedo_texture = create_race_number_texture("12")
 	door_num_mat.roughness = 0.65
 	var door_x: float = half_w + 0.105
 	var door_y: float = 0.46 if body_style == &"raid_pickup" else 0.30
@@ -837,54 +837,109 @@ static func _add_decal_quad(
 	parent.add_child(mi)
 
 
-static func _create_rally_plate_texture() -> Texture2D:
-	var key: String = "__rally_plate_ur07"
+const GLYPH_5X7: Dictionary = {
+	"0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+	"1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+	"2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+	"3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+	"4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+	"5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+	"6": ["01110", "10000", "11110", "10001", "10001", "10001", "01110"],
+	"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+	"8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+	"9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+	"A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+	"B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+	"C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+	"D": ["11100", "10010", "10001", "10001", "10001", "10010", "11100"],
+	"E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+	"F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+	"G": ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+	"H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+	"I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+	"J": ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
+	"K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+	"L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+	"M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+	"N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+	"Q": ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+	"R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+	"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	"U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+	"W": ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+	"X": ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+	"Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+	"Z": ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+	"-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+	" ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+}
+
+
+static func _draw_bitmap_text(img: Image, text: String, start_x: int, start_y: int, scale_x: int, scale_y: int, spacing: int, col: Color) -> void:
+	var cur_x: int = start_x
+	var up: String = text.to_upper()
+	for idx: int in range(up.length()):
+		var ch: String = up.substr(idx, 1)
+		var rows: Array = GLYPH_5X7.get(ch, GLYPH_5X7[" "]) as Array
+		for r: int in range(rows.size()):
+			var row_str: String = str(rows[r])
+			for c: int in range(row_str.length()):
+				if row_str.substr(c, 1) == "1":
+					img.fill_rect(Rect2i(cur_x + c * scale_x, start_y + r * scale_y, scale_x, scale_y), col)
+		cur_x += 5 * scale_x + spacing
+
+
+static func create_rally_plate_texture(plate_text: String = "HRZ-101") -> Texture2D:
+	var clean: String = VehicleBuildSpec.sanitize_plate(plate_text)
+	var key: String = "__rally_plate_" + clean
 	if PbrMaterialFactory._tex_cache.has(key):
 		return PbrMaterialFactory._tex_cache[key] as Texture2D
-	var img: Image = Image.create(128, 32, false, Image.FORMAT_RGB8)
+	var img: Image = Image.create(160, 36, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.95, 0.95, 0.92))
-	var ink: Color = Color(0.08, 0.09, 0.12)
-	# Crisp blocky "UR-07" glyphs drawn directly onto plate canvas
-	var glyphs: Array[Rect2i] = [
-		# U
-		Rect2i(14, 7, 4, 18), Rect2i(26, 7, 4, 18), Rect2i(14, 21, 16, 4),
-		# R
-		Rect2i(36, 7, 4, 18), Rect2i(36, 7, 14, 4), Rect2i(46, 7, 4, 10), Rect2i(36, 14, 14, 4), Rect2i(45, 17, 5, 8),
-		# -
-		Rect2i(58, 14, 10, 4),
-		# 0
-		Rect2i(76, 7, 16, 4), Rect2i(76, 21, 16, 4), Rect2i(76, 7, 4, 18), Rect2i(88, 7, 4, 18),
-		# 7
-		Rect2i(98, 7, 16, 4), Rect2i(109, 7, 4, 10), Rect2i(104, 15, 5, 10),
-	]
-	for rc: Rect2i in glyphs:
-		img.fill_rect(rc, ink)
+	# Crisp dark perimeter border + blue regional band on left
+	img.fill_rect(Rect2i(0, 0, 160, 2), Color(0.10, 0.11, 0.14))
+	img.fill_rect(Rect2i(0, 34, 160, 2), Color(0.10, 0.11, 0.14))
+	img.fill_rect(Rect2i(0, 0, 18, 36), Color(0.08, 0.25, 0.72))
+	img.fill_rect(Rect2i(158, 0, 2, 36), Color(0.10, 0.11, 0.14))
+	var ink: Color = Color(0.07, 0.08, 0.11)
+	var char_count: int = clean.length()
+	var scale_x: int = 3 if char_count <= 7 else 2
+	var scale_y: int = 3
+	var spacing: int = 3 if char_count <= 7 else 2
+	var total_w: int = char_count * (5 * scale_x) + maxi(0, char_count - 1) * spacing
+	var start_x: int = 20 + maxi(0, (136 - total_w) / 2)
+	var start_y: int = (36 - 7 * scale_y) / 2
+	_draw_bitmap_text(img, clean, start_x, start_y, scale_x, scale_y, spacing, ink)
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
 	PbrMaterialFactory._tex_cache[key] = tex
 	return tex
 
 
-static func _create_race_number_texture() -> Texture2D:
-	var key: String = "__race_number_07"
+static func create_race_number_texture(race_number: String = "12", accent_color: Color = Color(0.84, 0.12, 0.08)) -> Texture2D:
+	var clean_num: String = race_number.strip_edges().substr(0, 2)
+	if clean_num.is_empty() or clean_num == "07":
+		clean_num = "12"
+	var key: String = "__race_number_%s_%s" % [clean_num, accent_color.to_html(false)]
 	if PbrMaterialFactory._tex_cache.has(key):
 		return PbrMaterialFactory._tex_cache[key] as Texture2D
 	var img: Image = Image.create(128, 96, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.96, 0.96, 0.94))
-	# Top crimson motorsport header bar & dark outline
-	img.fill_rect(Rect2i(0, 0, 128, 18), Color(0.84, 0.12, 0.08))
+	# Top team-accent motorsport header bar & dark outline
+	img.fill_rect(Rect2i(0, 0, 128, 18), accent_color)
 	img.fill_rect(Rect2i(0, 90, 128, 6), Color(0.08, 0.10, 0.14))
 	img.fill_rect(Rect2i(0, 0, 4, 96), Color(0.08, 0.10, 0.14))
 	img.fill_rect(Rect2i(124, 0, 4, 96), Color(0.08, 0.10, 0.14))
 	var ink: Color = Color(0.06, 0.07, 0.10)
-	# Crisp "07" race number
-	var glyphs: Array[Rect2i] = [
-		# 0
-		Rect2i(22, 30, 34, 9), Rect2i(22, 72, 34, 9), Rect2i(22, 30, 9, 51), Rect2i(47, 30, 9, 51),
-		# 7
-		Rect2i(68, 30, 38, 9), Rect2i(94, 30, 10, 22), Rect2i(84, 50, 11, 31),
-	]
-	for rc: Rect2i in glyphs:
-		img.fill_rect(rc, ink)
+	var scale_x: int = 8
+	var scale_y: int = 7
+	var spacing: int = 10
+	var total_w: int = clean_num.length() * (5 * scale_x) + maxi(0, clean_num.length() - 1) * spacing
+	var start_x: int = maxi(8, (128 - total_w) / 2)
+	_draw_bitmap_text(img, clean_num, start_x, 28, scale_x, scale_y, spacing, ink)
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
 	PbrMaterialFactory._tex_cache[key] = tex
 	return tex

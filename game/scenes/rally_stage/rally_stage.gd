@@ -31,6 +31,7 @@ var ai_coordinator: AiRaceCoordinator
 var ai_vehicles: Array[RallyVehicleBody] = []
 var ai_rigs: Array[RallyVehicleRig] = []
 var ai_glb_adapters: Array[GlbVehicleAdapter] = []
+var ai_build_specs: Array[VehicleBuildSpec] = []
 var ghost_rig: RallyVehicleRig
 var _reference_ghost: GhostRecorder
 
@@ -322,11 +323,6 @@ func _create_rally_vehicle(cfg: VehicleConfig, is_player: bool, pos: Vector3, fw
 
 
 func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> void:
-	var liveries: Array[Array] = [
-		[Color(0.10, 0.32, 0.78), Color(0.92, 0.94, 0.96)], # Cobalt Blue WRC
-		[Color(0.88, 0.68, 0.08), Color(0.12, 0.14, 0.18)], # Solar Yellow WRC
-		[Color(0.10, 0.56, 0.28), Color(0.92, 0.92, 0.90)], # Emerald Green WRC
-	]
 	var roster: Array[Dictionary] = VehicleRoster.get_all_vehicles()
 	# Distinct visual archetypes per opponent (truck, Group B box, GT coupe, or CC0 external GLB)
 	var ai_indices: Array[int] = [12, 11, 10]
@@ -339,6 +335,10 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		else:
 			ai_indices = [22, 13, 16] # Q-Dakar 4x4 (CC0), Dune Raider T1+, K-Apex Cup (CC0)
 	ai_glb_adapters.clear()
+	ai_build_specs.clear()
+	var used_plates: Array[String] = []
+	if player_rig != null and not player_rig.applied_plate_text.is_empty():
+		used_plates.append(player_rig.applied_plate_text)
 	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
 	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
 	var ai_tq_mults: Array[float] = [0.86, 0.92, 0.97]
@@ -355,9 +355,11 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		var spawn_pos: Vector3 = s.position + s.right * lat_off + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
 		ai_car.name = "AiRallyCar_%d" % i
+		var ai_spec: VehicleBuildSpec = VehicleBuildSpec.create_ai_team_spec(entry, i + 1, used_plates)
+		used_plates.append(ai_spec.plate_text)
+		ai_build_specs.append(ai_spec)
 		var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
-		var pal: Array = liveries[i % liveries.size()]
-		rig.apply_livery_colors(pal[0] as Color, pal[1] as Color)
+		rig.apply_build_spec(ai_spec)
 		rig.apply_lod_policy(quality_mgr.active_profile.tier, false)
 		ai_car.add_child(rig)
 		var glb_ad: GlbVehicleAdapter = null
@@ -369,6 +371,7 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 				float(entry.get("glb_scale", 1.0)),
 				float(entry.get("glb_yaw_offset_deg", 180.0))
 			):
+				glb_ad.apply_build_spec(ai_spec)
 				glb_ad.apply_lod_policy(quality_mgr.active_profile.tier, false)
 				ai_car.add_child(glb_ad)
 				rig.visible = false

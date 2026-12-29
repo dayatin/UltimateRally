@@ -10,6 +10,21 @@ const VALID_RIMS: Array[StringName] = [&"rally_multi", &"turbines", &"mesh_gold"
 const VALID_TYRES: Array[StringName] = [&"all_terrain", &"tarmac_soft", &"gravel_chunk", &"snow_stud"]
 const VALID_AERO: Array[StringName] = [&"stock", &"rally_wing", &"widebody_gp", &"clean_street"]
 
+const AI_TEAM_LIVERIES: Array[Dictionary] = [
+	{"livery_id": &"cobalt_apex", "paint_hex": "1a52c7", "secondary_hex": "ebf0f5", "rim_hex": "d4d9e0", "caliper_hex": "f2b705", "finish": &"metallic", "num": "12"},
+	{"livery_id": &"solar_horizon", "paint_hex": "e0ad14", "secondary_hex": "1e242e", "rim_hex": "2c3038", "caliper_hex": "d9211a", "finish": &"gloss", "num": "24"},
+	{"livery_id": &"alpine_emerald", "paint_hex": "1a8f47", "secondary_hex": "ecece6", "rim_hex": "d8c068", "caliper_hex": "e6392e", "finish": &"metallic", "num": "31"},
+	{"livery_id": &"nordic_ice", "paint_hex": "3b8ec2", "secondary_hex": "0f1e36", "rim_hex": "e6ebf0", "caliper_hex": "00a8e8", "finish": &"pearl", "num": "42"},
+	{"livery_id": &"sahara_gold", "paint_hex": "c97a16", "secondary_hex": "241c15", "rim_hex": "302c28", "caliper_hex": "f54e1e", "finish": &"satin", "num": "55"},
+	{"livery_id": &"crimson_works", "paint_hex": "b81d18", "secondary_hex": "f2f2f0", "rim_hex": "c7ccd4", "caliper_hex": "ffd000", "finish": &"metallic", "num": "68"},
+	{"livery_id": &"midnight_carbon", "paint_hex": "242933", "secondary_hex": "e63926", "rim_hex": "b8221c", "caliper_hex": "ff6b00", "finish": &"matte", "num": "77"},
+	{"livery_id": &"martini_silver", "paint_hex": "c7ccd4", "secondary_hex": "1b3d8a", "rim_hex": "e2e6eb", "caliper_hex": "cc1f1a", "finish": &"metallic", "num": "83"},
+	{"livery_id": &"papaya_gt", "paint_hex": "e86a17", "secondary_hex": "171d26", "rim_hex": "242830", "caliper_hex": "1fb6ff", "finish": &"gloss", "num": "91"},
+	{"livery_id": &"royal_violet", "paint_hex": "5e2a8c", "secondary_hex": "e6d9f2", "rim_hex": "d4c48a", "caliper_hex": "ff4d8d", "finish": &"pearl", "num": "19"},
+	{"livery_id": &"gulf_sky", "paint_hex": "58a8d8", "secondary_hex": "f06a1a", "rim_hex": "282c34", "caliper_hex": "f06a1a", "finish": &"gloss", "num": "27"},
+	{"livery_id": &"titanium_pro", "paint_hex": "68707a", "secondary_hex": "b8e61e", "rim_hex": "22262c", "caliper_hex": "a6e61e", "finish": &"satin", "num": "64"},
+]
+
 # Identity & Exterior Visuals
 @export var vehicle_id: StringName = &"rally_fwd_junior"
 @export var livery_id: StringName = &"factory_crimson"
@@ -80,6 +95,43 @@ static func from_roster_entry(entry: Dictionary, slot_idx: int = 0) -> VehicleBu
 	spec.secondary_hex = scol.to_html(false)
 	spec.plate_text = generate_plate_for_id(vid, slot_idx)
 	return spec
+
+
+static func create_ai_team_spec(entry: Dictionary, slot_idx: int, used_plates: Array[String] = []) -> VehicleBuildSpec:
+	var spec: VehicleBuildSpec = from_roster_entry(entry, slot_idx)
+	var team: Dictionary = AI_TEAM_LIVERIES[absi(slot_idx - 1) % AI_TEAM_LIVERIES.size()]
+	spec.livery_id = team["livery_id"] as StringName
+	spec.paint_hex = str(team["paint_hex"])
+	spec.secondary_hex = str(team["secondary_hex"])
+	spec.rim_color_hex = str(team["rim_hex"])
+	spec.caliper_color_hex = str(team["caliper_hex"])
+	spec.paint_finish = team["finish"] as StringName
+	var attempt: int = slot_idx
+	var candidate: String = generate_plate_for_id(spec.vehicle_id, attempt)
+	while candidate == "UR-07" or candidate in used_plates:
+		attempt += 1
+		candidate = generate_plate_for_id(spec.vehicle_id, attempt)
+	spec.plate_text = candidate
+	return spec
+
+
+func get_race_number() -> String:
+	var digits: String = ""
+	for i: int in range(plate_text.length()):
+		var ch: String = plate_text.substr(i, 1)
+		var code: int = ch.unicode_at(0)
+		if code >= 48 and code <= 57:
+			digits += ch
+	if digits.length() >= 2:
+		var num_str: String = digits.substr(digits.length() - 2, 2)
+		if num_str != "07" and num_str != "00":
+			return num_str
+	var s: String = String(vehicle_id) + "|" + plate_text
+	var h: int = 17
+	for i: int in range(s.length()):
+		h = ((h * 31) + s.unicode_at(i)) & 0x7FFFFFFF
+	var n: int = 10 + (h % 89)
+	return "%02d" % n
 
 
 static func from_tuning_setup(vid: StringName, setup: VehicleTuningSetup, slot_idx: int = 0) -> VehicleBuildSpec:
