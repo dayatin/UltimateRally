@@ -261,10 +261,10 @@
       "phase": "2.1",
       "agent": "vehicle-dynamics-engineer",
       "title": "Replace rideable guardrail boxes with continuous inward-deflecting ribbon colliders + test_guardrail_deflection.gd",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Continuous inward-deflecting guardrail ribbon StaticBody3D (height=1.25m, friction=0.08, inward cant + buried flared end-terminals) in PropScatterData/TerrainChunkNode + game/tests/unit/test_guardrail_deflection.gd; 218/218 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:58:40Z"
     },
     {
       "id": "S2.2.1",

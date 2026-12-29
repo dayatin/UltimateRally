@@ -1,6 +1,11 @@
 class_name PropScatterData
 extends RefCounted
 
+const GUARDRAIL_COLLIDER_HEIGHT_M: float = 1.25
+const GUARDRAIL_COLLIDER_BASE_SINK_M: float = -0.35
+const GUARDRAIL_FRICTION: float = 0.08
+const GUARDRAIL_BOUNCE: float = 0.12
+
 var chunk_index: int = 0
 var biome_id: RallyEnums.BiomeType = RallyEnums.BiomeType.FOREST_GRAVEL
 var tree_transforms: Array[Transform3D] = []
@@ -147,3 +152,90 @@ static func _make_mmi(
 	for i: int in range(transforms.size()):
 		mm.set_instance_transform(i, transforms[i])
 	return mmi
+
+
+## Builds a continuous, non-rideable inward-deflecting guardrail ribbon StaticBody3D
+## (height 1.25 m, low friction 0.08, buried flared end-terminals) from guardrail_transforms (S2.1.2 / EC-15).
+func build_guardrail_collider_body() -> StaticBody3D:
+	if guardrail_transforms.is_empty():
+		return null
+
+	var faces: PackedVector3Array = PackedVector3Array()
+	# Group consecutive guardrail segments into continuous runs (break if gap > 5.5 m)
+	var runs: Array[Array] = []
+	var cur_run: Array[Transform3D] = []
+	for xf: Transform3D in guardrail_transforms:
+		if cur_run.is_empty():
+			cur_run.append(xf)
+		else:
+			var prev: Transform3D = cur_run[cur_run.size() - 1]
+			if prev.origin.distance_to(xf.origin) <= 5.5:
+				cur_run.append(xf)
+			else:
+				runs.append(cur_run)
+				cur_run = [xf]
+	if not cur_run.is_empty():
+		runs.append(cur_run)
+
+	for run: Array in runs:
+		if run.is_empty():
+			continue
+		var pts: Array[Vector3] = []
+		var rights: Array[Vector3] = []
+		var fwds: Array[Vector3] = []
+		for k: int in range(run.size()):
+			var xf: Transform3D = run[k] as Transform3D
+			var fwd: Vector3 = (-xf.basis.z).normalized()
+			var right: Vector3 = xf.basis.x.normalized()
+			if k == 0:
+				# Buried flared start terminal (angled outward away from roadbed & sloped into ground)
+				var term_start: Vector3 = xf.origin - fwd * 2.4 + right * 0.65
+				pts.append(term_start)
+				rights.append(right)
+				fwds.append(fwd)
+			pts.append(xf.origin)
+			rights.append(right)
+			fwds.append(fwd)
+			if k == run.size() - 1:
+				var term_end: Vector3 = xf.origin + fwd * 2.4 + right * 0.65
+				pts.append(term_end)
+				rights.append(right)
+				fwds.append(fwd)
+
+		# Extrude continuous 1.25 m tall, slightly inward-canted vertical ribbon (non-rideable!)
+		for k: int in range(pts.size() - 1):
+			var is_start_term: bool = (k == 0)
+			var is_end_term: bool = (k == pts.size() - 2)
+			var h0: float = 0.05 if is_start_term else GUARDRAIL_COLLIDER_HEIGHT_M
+			var h1: float = 0.05 if is_end_term else GUARDRAIL_COLLIDER_HEIGHT_M
+			var p0_bot: Vector3 = pts[k] + Vector3(0.0, GUARDRAIL_COLLIDER_BASE_SINK_M, 0.0)
+			var p1_bot: Vector3 = pts[k + 1] + Vector3(0.0, GUARDRAIL_COLLIDER_BASE_SINK_M, 0.0)
+			# Subtle 0.10 m inward cant at top deflects impacts smoothly back onto roadbed
+			var p0_top: Vector3 = pts[k] + Vector3(0.0, h0, 0.0) - rights[k] * 0.10
+			var p1_top: Vector3 = pts[k + 1] + Vector3(0.0, h1, 0.0) - rights[k + 1] * 0.10
+			# Two-sided vertical deflecting ribbon
+			faces.append(p0_bot); faces.append(p1_bot); faces.append(p1_top)
+			faces.append(p0_bot); faces.append(p1_top); faces.append(p0_top)
+
+	if faces.is_empty():
+		return null
+
+	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+
+	var phys_mat: PhysicsMaterial = PhysicsMaterial.new()
+	phys_mat.friction = GUARDRAIL_FRICTION
+	phys_mat.bounce = GUARDRAIL_BOUNCE
+
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "GuardrailBarrierBody"
+	body.physics_material_override = phys_mat
+	body.set_meta(&"is_guardrail_barrier", true)
+	body.set_meta(&"barrier_height_m", GUARDRAIL_COLLIDER_HEIGHT_M)
+
+	var col: CollisionShape3D = CollisionShape3D.new()
+	col.name = "GuardrailRibbonShape"
+	col.shape = shape
+	body.add_child(col)
+	return body

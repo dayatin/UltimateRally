@@ -64,6 +64,10 @@ func apply_chunk_data(
 		mmi_pool_reuses += maxi(before_pool - _mmi_pool.size(), 0)
 		for mmi: MultiMeshInstance3D in mmis:
 			_props_root.add_child(mmi)
+		if build_collision:
+			var guard_body: StaticBody3D = prop_data.build_guardrail_collider_body()
+			if guard_body != null:
+				_props_root.add_child(guard_body)
 
 	visible = true
 

@@ -30,3 +30,4 @@ All notable milestones are appended chronologically.
 
 ## [Realism Overhaul — Stage 2: Spline Road Kit, Colliders, Surface Truth & Vehicle Physics] - 2026-12-29
 - `S2.1.1`: Replaced segmented `UrbanCurbs` boxes with a continuous spline-extruded `UrbanSidewalkRibbon` (`_build_continuous_curb_and_sidewalk_ribbon()` in `TrackLandmarkLibrary`) extruding a 5-point gutter → bevelled curb (with smooth ADA curb cuts at 140 m crosswalks) → `4.2 m` paved concrete/stone sidewalk → buried outer skirt in 1 draw call (`vertex_color_use_as_albedo = true`, zero raw sand/snow touching urban curbs, `217/217 PASS`).
+- `S2.1.2`: Added continuous inward-deflecting guardrail ribbon colliders (`build_guardrail_collider_body()` in `PropScatterData`, height `1.25 m`, low friction `0.08`, bounce `0.12`, inward cant + buried flared end-terminals), attached per chunk in `TerrainChunkNode`, and added `game/tests/unit/test_guardrail_deflection.gd` (`218/218 PASS`).
