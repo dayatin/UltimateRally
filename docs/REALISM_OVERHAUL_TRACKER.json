@@ -81,10 +81,10 @@
       "phase": "0.1",
       "agent": "vehicle-dynamics-engineer",
       "title": "Implement canonical VehicleBuildSpec (game/src/vehicles/vehicle_build_spec.gd)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Implemented game/src/vehicles/vehicle_build_spec.gd + test_vehicle_build_spec_roundtrip_sanitization_and_config_application; 209/209 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T14:27:29Z"
     },
     {
       "id": "S0.1.2",

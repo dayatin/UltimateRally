@@ -103,3 +103,59 @@ func test_vehicle_upgrades_purchase_and_config_scaling() -> String:
 	if tuned.peak_torque_nm <= base_torque * 1.04 or tuned.max_brake_torque_nm <= base_brake * 1.05:
 		return "Upgrades did not scale tuned vehicle stats"
 	return ""
+
+
+func test_vehicle_build_spec_roundtrip_sanitization_and_config_application() -> String:
+	var spec: VehicleBuildSpec = VehicleBuildSpec.new()
+	spec.vehicle_id = &"car_ext_quaternius_suv"
+	spec.livery_id = &"nordic_blue"
+	spec.paint_hex = "#1a52b8"
+	spec.secondary_hex = "f0c21a"
+	spec.paint_finish = &"pearl"
+	spec.plate_text = "dakar-99"
+	spec.rim_style = &"mesh_gold"
+	spec.rim_color_hex = "d8b434"
+	spec.caliper_color_hex = "e02020"
+	spec.tyre_compound = &"tarmac_soft"
+	spec.aero_kit = &"widebody_gp"
+	spec.window_tint = 0.34
+	spec.engine_level = 3
+	spec.turbo_level = 2
+	spec.nitrous_level = 3
+	spec.suspension_level = 2
+	spec.brake_level = 3
+	spec.diff_level = 2
+
+	var raw: Dictionary = spec.to_dict()
+	var loaded: VehicleBuildSpec = VehicleBuildSpec.from_dict(raw)
+	if loaded.vehicle_id != &"car_ext_quaternius_suv" or loaded.paint_hex != "1a52b8":
+		return "VehicleBuildSpec identity/paint failed roundtrip"
+	if loaded.plate_text != "DAKAR-99" or loaded.nitrous_level != 3 or loaded.diff_level != 2:
+		return "VehicleBuildSpec plate/nitrous/diff failed roundtrip"
+	if loaded.paint_finish != &"pearl" or loaded.rim_style != &"mesh_gold" or loaded.aero_kit != &"widebody_gp":
+		return "VehicleBuildSpec finish/rim/aero failed roundtrip"
+
+	# Corrupt & legacy UR-07 plate sanitization
+	var corrupt: VehicleBuildSpec = VehicleBuildSpec.from_dict({
+		"vehicle_id": "rally_awd_wrc",
+		"paint_hex": "INVALID",
+		"paint_finish": "unknown_finish",
+		"plate_text": "UR-07",
+		"window_tint": 9.5,
+		"nitrous_level": 99,
+	})
+	if corrupt.plate_text == "UR-07" or corrupt.plate_text.is_empty():
+		return "Legacy UR-07 plate must be replaced by a unique deterministic plate"
+	if corrupt.window_tint > 0.65 or corrupt.nitrous_level != 3 or corrupt.paint_finish != &"metallic":
+		return "Corrupt VehicleBuildSpec fields were not sanitized cleanly"
+
+	# Non-mutating config application
+	var base: VehicleConfig = (VehicleRoster.get_vehicle_by_id(&"car_ext_quaternius_suv")["config"] as VehicleConfig)
+	var base_tq: float = base.peak_torque_nm
+	var base_lsd: float = base.lsd_lock_ratio
+	var tuned: VehicleConfig = loaded.apply_to_config(base)
+	if not is_equal_approx(base.peak_torque_nm, base_tq):
+		return "VehicleBuildSpec.apply_to_config mutated base config"
+	if tuned.peak_torque_nm <= base_tq * 1.14 or tuned.lsd_lock_ratio <= base_lsd + 0.10:
+		return "VehicleBuildSpec upgrades did not scale torque/diff properly"
+	return ""

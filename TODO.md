@@ -6,7 +6,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage G (`SG.1.1`–`SG.2.2`)** — Antigravity IDE Governance & Best-Practices Bootstrap (`6 / 6 VERIFIED`)
 
 ## Next Up (Stage 0 — P0 Bug Fixes, Garage Persistence & Perceptual QA Harness)
-- [ ] `S0.1.1`: Implement canonical `VehicleBuildSpec` (`game/src/vehicles/vehicle_build_spec.gd`)
+- [x] `S0.1.1`: Implement canonical `VehicleBuildSpec` (`game/src/vehicles/vehicle_build_spec.gd`)
 - [ ] `S0.1.2`: Wire `SaveManager` → `StageLaunchConfig` → `rally_stage.gd` for full `VehicleBuildSpec` parity
 - [ ] `S0.1.3`: Fix duplicate `(CC0) (CC0 4x4)` labels, dynamic `TrackConfig` track count, and live garage turntable sync
 - [ ] `S0.2.1`: Fix `TachometerDial` z-order/layout so RPM needle never overlaps `KM/H` or gear digits

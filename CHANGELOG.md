@@ -9,3 +9,6 @@ All notable milestones are appended chronologically.
 - `SG.1.4`: Created 5 focused skills with progressive-disclosure `references/` in `.agents/skills/` (`subphase-executor`, `perceptual-visual-audit`, `blender-microdetail-export`, `compat-shader-authoring`, `garage-persistence-verifier`).
 - `SG.2.1`: Appended Engineering Contracts `EC-11`–`EC-16` to `docs/ENGINEERING_CONTRACTS.md` and Quality Gates `QG-11`–`QG-18` to `docs/QUALITY_GATES.md`.
 - `SG.2.2`: Created `scripts/manage_realism_tracker.py`, `docs/REALISM_OVERHAUL_TRACKER.json`, `docs/REALISM_OVERHAUL_TRACKER.md`, `CHANGELOG.md`, and `TODO.md` (`6 / 56 VERIFIED` — Stage G COMPLETE).
+
+## [Realism Overhaul — Stage 0: P0 Bug Fixes, Garage Persistence & Perceptual QA Harness] - 2026-12-29
+- `S0.1.1`: Implemented canonical `VehicleBuildSpec` (`game/src/vehicles/vehicle_build_spec.gd`) covering vehicle ID, livery, paint hex/finish, unique deterministic plate text, rims, calipers, tyre compound, aero kit, window tint, and engine/turbo/nitrous/suspension/brake/diff upgrades + unit test (`209/209 PASS`).
