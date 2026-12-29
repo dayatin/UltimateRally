@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `48 / 96` subphases `COMPLETED` (**50% — Phase 6.1 COMPLETE**) | Active: **None (awaiting approval for `6.2.1` — Suspension Compression/Extension Sync)** | Rollback baseline: `0089ab8`
+**Overall Summary:** `49 / 96` subphases `COMPLETED` (**Stage 6 IN PROGRESS**) | Active: **None (awaiting approval for `6.2.2` — Wheel Rotation, Steering & Tyre-Ground Contact)** | Rollback baseline: `2cafe29`
 
 ---
 
@@ -134,7 +134,7 @@
 ### Phase 6.2: Vehicle Animation
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `6.2.1` | Synchronize suspension compression/extension with physics | `NOT STARTED` | |
+| `6.2.1` | Synchronize suspension compression/extension with physics | `COMPLETED` | Upgraded `GlbVehicleAdapter.update_from_telemetry()` with centered suspension articulation (`clampf(comp,0,1) - 0.35`), airborne wheel droop (`-travel_m * 0.28` when `not wt.grounded`), and exponential travel smoothing (`delta * 20.0`). Caught & fixed `wt.in_contact` -> `wt.grounded`. **`200/200 PASS`, 0 script errors**. |
 | `6.2.2` | Correct wheel rotation, steering angles, tire-ground interaction | `NOT STARTED` | |
 | `6.2.3` | Improve smoke, dust, skid marks, particles, surface-specific vehicle effects | `NOT STARTED` | |
 

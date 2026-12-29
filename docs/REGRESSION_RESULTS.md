@@ -52,3 +52,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `5ba70b1` | `6.1.1` | `200 passed, 0 failed` | `GlbVehicleAdapter` AABB bounds + soft radial contact shadow quad grounded all 9 CC0 cars | 14 procedural cars verified intact | None | `PASS` |
 | 2026-12-29 | `fc6aa1a` | `6.1.2` | `200 passed, 0 failed` | GLB automotive clearcoat/glass/rubber/metal polish + 3 city tarmac PBR layers added | Fixes cities defaulting to gravel road texture | None | `PASS` |
 | 2026-12-29 | `0089ab8` | `6.1.3` | `200 passed, 0 failed` | Tier-aware `GlbVehicleAdapter.apply_lod_policy()` (`140–340m`, fade margin `18m`) | Phase 6.1 Vehicle Modeling COMPLETE (`48/96` = 50%) | None | `PASS` |
+| 2026-12-29 | `2cafe29` | `6.2.1` | `200 passed, 0 failed` | GLB centered suspension compression/extension + airborne droop (`wt.grounded`) | 0 script errors | None | `PASS` |

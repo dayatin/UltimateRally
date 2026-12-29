@@ -107,7 +107,14 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 			continue
 		var wt: WheelTelemetry = telemetry.wheel_states[i]
 		_wheel_spin_rad[i] = fmod(_wheel_spin_rad[i] + wt.angular_vel_rad_s * delta, TAU)
-		wn.position.y = _wheel_rest_y[i] + wt.compression * travel_m * 0.72
+		# Centered suspension articulation: droop smoothly when airborne, compress upward under load
+		var target_y_off: float = (
+			(clampf(wt.compression, 0.0, 1.0) - 0.35) * travel_m * 0.72
+			if wt.grounded
+			else -travel_m * 0.28
+		)
+		var wheel_blend: float = clampf(delta * 20.0, 0.0, 1.0)
+		wn.position.y = lerpf(wn.position.y, _wheel_rest_y[i] + target_y_off, wheel_blend)
 		wn.rotation = Vector3(-_wheel_spin_rad[i], wt.steer_angle_rad, 0.0)
 
 
