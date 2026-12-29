@@ -14,16 +14,20 @@ void fragment() {
 		vec2 car_rel = (SCREEN_UV - vec2(0.5, 0.72)) * vec2(1.5, 1.0);
 		float car_protect = smoothstep(0.16, 0.36, length(car_rel));
 		float edge_mask = smoothstep(0.22, 0.70, dist) * car_protect;
-		float amt = blur_strength * edge_mask * 0.018;
-		vec3 acc = vec3(0.0);
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.25, 0.001, 0.999)).rgb * 0.24;
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.55, 0.001, 0.999)).rgb * 0.22;
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.90, 0.001, 0.999)).rgb * 0.19;
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.25, 0.001, 0.999)).rgb * 0.15;
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.60, 0.001, 0.999)).rgb * 0.12;
-		acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.95, 0.001, 0.999)).rgb * 0.08;
-		// Subtle peripheral speed-sense contrast tightening (never heavy vignette)
-		acc *= mix(1.0, 0.93, edge_mask * blur_strength * 0.65);
-		COLOR = vec4(acc, edge_mask * blur_strength * 0.86);
+		if (edge_mask <= 0.005) {
+			COLOR = vec4(0.0);
+		} else {
+			float amt = blur_strength * edge_mask * 0.018;
+			vec3 acc = vec3(0.0);
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.25, 0.001, 0.999)).rgb * 0.24;
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.55, 0.001, 0.999)).rgb * 0.22;
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 0.90, 0.001, 0.999)).rgb * 0.19;
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.25, 0.001, 0.999)).rgb * 0.15;
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.60, 0.001, 0.999)).rgb * 0.12;
+			acc += texture(screen_tex, clamp(SCREEN_UV - dir * amt * 1.95, 0.001, 0.999)).rgb * 0.08;
+			// Subtle peripheral speed-sense contrast tightening (never heavy vignette)
+			acc *= mix(1.0, 0.93, edge_mask * blur_strength * 0.65);
+			COLOR = vec4(acc, edge_mask * blur_strength * 0.86);
+		}
 	}
 }

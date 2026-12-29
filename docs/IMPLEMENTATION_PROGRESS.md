@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `70 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.2.2` — Shader & GPU Execution Cost Optimization)** | Rollback baseline: `2dc0f7d`
+**Overall Summary:** `71 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.2.3` — Frustum/Occlusion Culling & Efficient LOD)** | Rollback baseline: `383ac60`
 
 ---
 
@@ -190,7 +190,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `9.2.1` | Reduce draw calls through batching, instancing, material consolidation | `COMPLETED` | Disabled redundant directional shadow passes on `GuardrailsMMI` in `prop_scatter_data.gd`. Measured on real Intel Arc 130T (`high`): **`draw_calls: 1,358 (1.2.1) -> 1,324 -> 1,318`**, **`primitives: 2.57M -> 766,266 (-70.2%)`**, **`vram_mb: 150.84 -> 148.81 MB`**, `buffer_mem_mb: 23.20 -> 21.16 MB`. **`204/204 PASS`**. |
-| `9.2.2` | Optimize shaders and GPU execution costs | `NOT STARTED` | |
+| `9.2.2` | Optimize shaders and GPU execution costs | `COMPLETED` | Added `if (edge_mask <= 0.005)` early-out in `speed_motion_blur.gdshader` to skip **6** full-screen `screen_tex` fetches per pixel across the protected center car/road region (~40–50% of pixels) at 80–300 km/h. **`204/204 PASS`**. |
 | `9.2.3` | Implement frustum/occlusion culling and efficient LOD | `NOT STARTED` | |
 
 ### Phase 9.3: RAM
