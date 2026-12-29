@@ -291,3 +291,37 @@ func test_automotive_glass_rubber_metal_and_carbon_materials() -> String:
 	if metal.metallic < 0.90 or not metal.normal_enabled:
 		return "Brushed metal must have high metallic value and micro-grain normal"
 	return ""
+
+
+func test_all_four_graphics_presets_persist_and_build_platform_profiles() -> String:
+	var tiers: Array[RallyEnums.QualityTier] = [
+		RallyEnums.QualityTier.LOW,
+		RallyEnums.QualityTier.MEDIUM,
+		RallyEnums.QualityTier.HIGH,
+		RallyEnums.QualityTier.ULTRA,
+	]
+	var prev_draw: int = 0
+	var prev_part: float = 0.0
+	for t: RallyEnums.QualityTier in tiers:
+		var prof: SaveProfileData = SaveProfileData.new()
+		prof.graphics_tier = t
+		var rt: SaveProfileData = SaveProfileData.from_dict(prof.to_dict())
+		if rt.graphics_tier != t:
+			return "Graphics tier %d failed SaveProfileData roundtrip" % int(t)
+		var desk: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_preset(t)
+		if desk.max_draw_calls_budget <= prev_draw or desk.particle_budget_scale <= prev_part:
+			return "Desktop tier %d budgets did not scale monotonically" % int(t)
+		prev_draw = desk.max_draw_calls_budget
+		prev_part = desk.particle_budget_scale
+
+	# Out-of-range tier clamps cleanly to [0..3]
+	var clamped_hi: SaveProfileData = SaveProfileData.from_dict({"graphics_tier": 99})
+	var clamped_lo: SaveProfileData = SaveProfileData.from_dict({"graphics_tier": -5})
+	if clamped_hi.graphics_tier != RallyEnums.QualityTier.ULTRA or clamped_lo.graphics_tier != RallyEnums.QualityTier.LOW:
+		return "Out-of-range graphics_tier did not clamp to [LOW..ULTRA]"
+
+	var mob_bat: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(true)
+	var mob_bal: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	if not (mob_bat.is_mobile_preset and mob_bal.is_mobile_preset and mob_bat.resolution_scale < mob_bal.resolution_scale and mob_bat.foliage_density_scale < mob_bal.foliage_density_scale):
+		return "Mobile Battery vs Balanced presets must scale resolution and foliage density"
+	return ""

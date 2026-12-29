@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `56 / 96` subphases `COMPLETED` (**Stage 7 IN PROGRESS**) | Active: **None (awaiting approval for `7.2.3` — Persistent Low/Medium/High/Ultra Presets)** | Rollback baseline: `fe8dc5f`
+**Overall Summary:** `57 / 96` subphases `COMPLETED` (**Stage 7 COMPLETE**) | Active: **None (awaiting approval for `8.1.1` — Android Stuttering & `DEF-MOB-001` Profiling)** | Rollback baseline: `add230e`
 
 ---
 
@@ -152,7 +152,7 @@
 | :--- | :--- | :--- | :--- |
 | `7.2.1` | Improve fog, haze, dust, atmospheric depth | `COMPLETED` | Fixed overly dense `gl_compatibility` fog fallback in `LightingAndQualityManager.configure_environment()` (`0.0012 -> 0.00072`), tuned `fog_density = 0.00068`, `fog_sun_scatter = 0.30`, `fog_aerial_perspective = 0.48`, `fog_sky_affect = 0.10` for crisp city skyline and mountain horizons. **`201/201 PASS`**. |
 | `7.2.2` | Enhance vehicle reflections, motion effects, particles, speed perception | `COMPLETED` | Extended `RallyCameraRig` speed perception curve for 200–300 km/h racing (`max_speed_fov_bonus_deg: 14 -> 18°`, `speed_t` divisor `48 -> 68 m/s`, turbo boost FOV punch `2.5 -> 3.0°`, peripheral radial blur ramp `22..62 m/s`). **`201/201 PASS`**. |
-| `7.2.3` | Implement persistent Low/Medium/High/Ultra platform-specific graphics presets | `NOT STARTED` | |
+| `7.2.3` | Implement persistent Low/Medium/High/Ultra platform-specific graphics presets | `COMPLETED` | Verified `SaveProfileData.graphics_tier` roundtrip + out-of-range clamp `[LOW..ULTRA]` and monotonically scaling desktop/mobile `GraphicsQualityProfile` presets. Added `test_all_four_graphics_presets_persist_and_build_platform_profiles`. **`202/202 PASS`**. |
 
 ## STAGE 8: Android Optimization
 
