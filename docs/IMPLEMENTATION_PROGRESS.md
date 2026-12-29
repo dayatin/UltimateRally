@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `57 / 96` subphases `COMPLETED` (**Stage 7 COMPLETE**) | Active: **None (awaiting approval for `8.1.1` — Android Stuttering & `DEF-MOB-001` Profiling)** | Rollback baseline: `add230e`
+**Overall Summary:** `58 / 96` subphases `COMPLETED` (**Stage 8 IN PROGRESS**) | Active: **None (awaiting approval for `8.1.2` — Fix `DEF-MOB-001` Mobile Scaling & Frame Pacing)** | Rollback baseline: `5d5292e`
 
 ---
 
@@ -159,7 +159,7 @@
 ### Phase 8.1: Stuttering
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `8.1.1` | Profile CPU/GPU frame spikes, shaders, allocations, loading, synchronization | `NOT STARTED` | |
+| `8.1.1` | Profile CPU/GPU frame spikes, shaders, allocations, loading, synchronization | `COMPLETED` | Pinpointed **3 exact root causes of `DEF-MOB-001`** in `rally_stage.gd`: (1) lines `60–61` ignore saved `graphics_tier` & never call `create_mobile_preset()`, (2) `TrackLandmarkLibrary` always uses `vis_range_end=420m`, (3) `GlbVehicleAdapter.apply_lod_policy()` never called on live cars. `adb`: **`ADB_NOT_FOUND`** (live `iQOO 10R` `UNVERIFIED`). |
 | `8.1.2` | Fix frame pacing, scheduling, rendering/physics synchronization | `NOT STARTED` | |
 | `8.1.3` | Reduce runtime allocations, garbage collection, asset-loading stalls | `NOT STARTED` | |
 

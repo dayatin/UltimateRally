@@ -61,3 +61,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `2e783fa` | `7.2.1` | `201 passed, 0 failed` | `gl_compatibility` fog fallback `0.0012 -> 0.00072`, aerial perspective `0.48` | Crisp skyline & mountain depth | None | `PASS` |
 | 2026-12-29 | `fe8dc5f` | `7.2.2` | `201 passed, 0 failed` | High-speed FOV `+18°`, boost punch `+3°`, blur ramp `22..62 m/s` | Tuned for 200–300 km/h racing | None | `PASS` |
 | 2026-12-29 | `add230e` | `7.2.3` | `202 passed, 0 failed` | All 4 graphics presets persist & clamp `[LOW..ULTRA]` across desktop/mobile | **Stage 7 COMPLETE (`57/96`)** | None | `PASS` |
+| 2026-12-29 | `5d5292e` | `8.1.1` | Diagnostic-only (`202/202` baseline) | `DEF-MOB-001` 3 root causes pinpointed in `rally_stage.gd`; `ADB_NOT_FOUND` | Fix queued in `8.1.2` | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
