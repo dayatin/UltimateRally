@@ -153,7 +153,7 @@ func apply_to_scene(
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
 		var day_factor: float = clampf((sun_elevation_deg + 8.0) / 34.0, 0.0, 1.0)
-		var base_fog: float = 0.00072 * current_weather.fog_density_mult
+		var base_fog: float = 0.00058 * current_weather.fog_density_mult
 		var day_fog_col: Color = Color(0.62, 0.74, 0.90)
 		var dusk_fog_col: Color = Color(0.50, 0.38, 0.36)
 		var night_fog_col: Color = Color(0.11, 0.16, 0.25)
@@ -165,7 +165,7 @@ func apply_to_scene(
 			env.fog_light_color = env.fog_light_color.lerp(biome_fog_override, biome_fog_blend)
 		env.fog_density = clampf(base_fog, 0.0005, 0.015)
 		env.fog_aerial_perspective = lerpf(0.40, 0.58, day_factor)
-		env.fog_sun_scatter = lerpf(0.10, 0.30, day_factor) * (1.0 - current_weather.cloud_cover * 0.65)
+		env.fog_sun_scatter = lerpf(0.12, 0.36, day_factor) * (1.0 - current_weather.cloud_cover * 0.65)
 		env.fog_sky_affect = lerpf(0.08, 0.28, clampf(current_weather.fog_density_mult - 1.0, 0.0, 1.0))
 		env.fog_height = -6.0
 		env.fog_height_density = lerpf(0.004, 0.020, clampf(current_weather.rain_intensity + (1.0 - day_factor) * 0.35, 0.0, 1.0))
@@ -221,7 +221,7 @@ func apply_to_scene(
 			sky_mat.set_shader_parameter("sun_color", compute_sun_color())
 			sky_mat.set_shader_parameter("horizon_haze_color", env.fog_light_color)
 			sky_mat.set_shader_parameter("zenith_tint_color", zenith_col)
-			sky_mat.set_shader_parameter("haze_strength", lerpf(0.32, 0.58, clampf(current_weather.cloud_cover, 0.0, 1.0)))
+			sky_mat.set_shader_parameter("haze_strength", lerpf(0.24, 0.58, clampf(current_weather.cloud_cover, 0.0, 1.0)))
 		elif env.sky != null and env.sky.sky_material is PanoramaSkyMaterial:
 			var pano_mat: PanoramaSkyMaterial = env.sky.sky_material as PanoramaSkyMaterial
 			var desired_path: String = HDRI_DAY_PATH
