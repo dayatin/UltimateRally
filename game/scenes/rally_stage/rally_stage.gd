@@ -52,13 +52,18 @@ func _ready() -> void:
 	add_child(world_env)
 
 	var is_mobile: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
 	# Unlock 120Hz display refresh & smooth interpolated 60Hz physics on mobile (120Hz on desktop)
 	Engine.max_fps = 120
 	Engine.physics_ticks_per_second = 60 if is_mobile else 120
 	quality_mgr = LightingAndQualityManager.new()
 	add_child(quality_mgr)
-	var default_tier: RallyEnums.QualityTier = RallyEnums.QualityTier.MEDIUM if is_mobile else RallyEnums.QualityTier.HIGH
-	quality_mgr.apply_quality_tier(default_tier, world_env, sun_light, get_viewport())
+	var startup_profile: GraphicsQualityProfile = (
+		GraphicsQualityProfile.create_mobile_preset(loaded_prof.graphics_tier == RallyEnums.QualityTier.LOW)
+		if is_mobile
+		else GraphicsQualityProfile.create_desktop_preset(loaded_prof.graphics_tier)
+	)
+	quality_mgr.apply_profile(startup_profile, world_env, sun_light, get_viewport())
 
 	weather_ctrl = DayNightWeatherController.new()
 	weather_ctrl.time_of_day_hours = StageLaunchConfig.time_of_day_hour
@@ -70,7 +75,7 @@ func _ready() -> void:
 	streamer = WorldStreamer.new()
 	streamer.world_seed = world_seed
 	streamer.use_background_threads = false
-	streamer.chunks_ahead = 2 if is_mobile else 5
+	streamer.chunks_ahead = clampi(quality_mgr.active_profile.chunk_view_ahead, 2, 5)
 	streamer.chunks_behind = 1 if is_mobile else 2
 	streamer.max_in_flight_jobs = 2 if is_mobile else 3
 	streamer.closed_loop = is_circuit
@@ -95,14 +100,22 @@ func _ready() -> void:
 		_apply_biome_atmosphere(StageLaunchConfig.biome)
 
 	var spawn_s: SplineSample = streamer.spline.sample_at_distance(10.0)
+	var lm_vis_end: float = 420.0
+	match quality_mgr.active_profile.tier:
+		RallyEnums.QualityTier.LOW:
+			lm_vis_end = 220.0
+		RallyEnums.QualityTier.MEDIUM:
+			lm_vis_end = 300.0
+		RallyEnums.QualityTier.ULTRA:
+			lm_vis_end = 520.0
 	landmark_root = TrackLandmarkLibrary.spawn_landmarks_for_stage(
 		self,
 		streamer.spline,
 		StageLaunchConfig.biome,
 		world_seed,
-		stage_length_m
+		stage_length_m,
+		lm_vis_end
 	)
-	var loaded_prof: SaveProfileData = SaveManager.load_profile()["profile"] as SaveProfileData
 	var roster_entry: Dictionary = VehicleRoster.get_vehicle_by_id(loaded_prof.active_vehicle_id)
 	var base_cfg: VehicleConfig = roster_entry["config"] as VehicleConfig
 	var tuning_setup: VehicleTuningSetup = VehicleTuningSetup.new()
@@ -125,6 +138,7 @@ func _ready() -> void:
 			float(roster_entry.get("glb_yaw_offset_deg", 180.0))
 		)
 		if g_loaded:
+			player_glb_adapter.apply_lod_policy(quality_mgr.active_profile.tier, true)
 			player_vehicle.add_child(player_glb_adapter)
 			player_rig.visible = false
 		else:
@@ -314,6 +328,7 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 				float(entry.get("glb_scale", 1.0)),
 				float(entry.get("glb_yaw_offset_deg", 180.0))
 			):
+				glb_ad.apply_lod_policy(quality_mgr.active_profile.tier, false)
 				ai_car.add_child(glb_ad)
 				rig.visible = false
 			else:
