@@ -151,9 +151,9 @@ void fragment() {
 	w_verge /= hw_sum;
 	w_terrain /= hw_sum;
 
-	// Steep hill slopes + high ridged crests expose photogrammetry rock cliffs
-	float slope_rock = smoothstep(0.82, 0.56, v_world_normal.y);
-	float alt_rock = smoothstep(22.0, 42.0, v_world_pos.y) * 0.55;
+	// Steep hill slopes (>42 deg cliff strata: cos(42) = 0.743) + high ridged crests expose photogrammetry rock cliffs
+	float slope_rock = smoothstep(0.78, 0.66, v_world_normal.y);
+	float alt_rock = smoothstep(24.0, 46.0, v_world_pos.y) * 0.50;
 	float rock_mask = max(slope_rock, alt_rock) * (1.0 - w_road);
 	col_terrain = mix(col_terrain, col_rock, rock_mask);
 	nrm_terrain = mix(nrm_terrain, nrm_rock, rock_mask);

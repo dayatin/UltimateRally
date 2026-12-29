@@ -333,10 +333,10 @@
       "phase": "3.1",
       "agent": "shader-compat-architect",
       "title": "Upgrade TerrainChunkBuilder to domain-warped fBM + eroded glacial valleys, cliff strata >42 deg & vista rings",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Domain-warped fBM + U-shaped eroded glacial valleys, >42 deg cliff strata, talus scree, Alpine snowlines, 3 fog-matched concentric distant vista rings (1.2-3.5 km), camera.far=4200m; 222/222 PASS, chunk_gen_p95_ms=7.81ms, soak_25km_mem_delta_mb=0.46MB, security_audit PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T16:31:31Z"
     },
     {
       "id": "S3.1.2",

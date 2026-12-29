@@ -1,6 +1,6 @@
 # Performance Benchmark Report (`08.1.1`)
 
-- **Measured At:** `2026-12-29 21:21:57`
+- **Measured At:** `2026-12-29 22:00:48`
 - **Host:** Windows 11 x86_64 (Intel Core Ultra 5 225H, 15.5 GB RAM, Godot `4.7.2-stable` headless CPU/memory benchmark)
 - **Seed:** `202608`
 - **Gate Verdict:** `PASS`
@@ -9,13 +9,13 @@
 
 | Metric | Measured Value | Budget | Status |
 |---|---:|---:|---|
-| 120 Hz Physics + AI + Co-Driver Step (mean) | `97.8 us` | `< 1000 us` | PASS |
-| 120 Hz Physics + AI + Co-Driver Step (p95) | `106.0 us` | `< 2000 us` | `PASS` |
-| 120 Hz Physics + AI + Co-Driver Step (p99) | `199.0 us` | `< 3000 us` | PASS |
-| Procedural 100m Chunk + Prop Synthesis (mean) | `6.53 ms` | `< 15 ms` | PASS |
-| Procedural 100m Chunk + Prop Synthesis (p95) | `8.26 ms` | `< 25 ms` | `PASS` |
+| 120 Hz Physics + AI + Co-Driver Step (mean) | `105.1 us` | `< 1000 us` | PASS |
+| 120 Hz Physics + AI + Co-Driver Step (p95) | `122.0 us` | `< 2000 us` | `PASS` |
+| 120 Hz Physics + AI + Co-Driver Step (p99) | `216.0 us` | `< 3000 us` | PASS |
+| Procedural 100m Chunk + Prop Synthesis (mean) | `6.59 ms` | `< 15 ms` | PASS |
+| Procedural 100m Chunk + Prop Synthesis (p95) | `7.81 ms` | `< 25 ms` | `PASS` |
 | 25 km Endless Streaming Memory Delta | `0.46 MB` | `< 16 MB` | `PASS` |
-| Peak Static Memory Usage | `132.35 MB` | `< 512 MB` | PASS |
+| Peak Static Memory Usage | `132.52 MB` | `< 512 MB` | PASS |
 | Active Chunks After 25 km | `7` | `<= 9` | PASS |
 | Pooled Chunk Reuses Over 25 km | `248` | `>= 200` | PASS |
 | Spline Cached Samples After 25 km | `221` | `<= 400` | PASS |

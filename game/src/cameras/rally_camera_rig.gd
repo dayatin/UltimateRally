@@ -38,7 +38,7 @@ func _init() -> void:
 	camera.name = "RallyCamera3D"
 	camera.fov = base_fov_deg
 	camera.near = 0.08
-	camera.far = 950.0
+	camera.far = 4200.0
 	add_child(camera)
 
 	if ResourceLoader.exists(SPEED_BLUR_SHADER_PATH):

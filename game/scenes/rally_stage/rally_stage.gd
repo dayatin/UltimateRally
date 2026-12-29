@@ -283,12 +283,13 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 		world_env.environment.fog_density = lerpf(world_env.environment.fog_density, bp.fog_density, 0.45)
 	if horizon_mountains != null:
 		var m_mat: StandardMaterial3D = PbrMaterialFactory.create_surface_pbr_material("rock")
-		m_mat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(bp.rock_color.lerp(bp.fog_color, 0.24))
+		# Fog-matched aerial perspective blend for 1.2-3.5 km distant vista rings (S3.1.1)
+		m_mat.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(bp.rock_color.lerp(bp.fog_color, 0.44))
 		m_mat.vertex_color_use_as_albedo = true
 		m_mat.roughness = 0.96
-		m_mat.normal_scale = 1.4
+		m_mat.normal_scale = 1.2
 		m_mat.uv1_triplanar = true
-		m_mat.uv1_scale = Vector3(0.018, 0.018, 0.018)
+		m_mat.uv1_scale = Vector3(0.008, 0.008, 0.008)
 		horizon_mountains.material_override = m_mat
 	if sun_light != null:
 		match b_type:

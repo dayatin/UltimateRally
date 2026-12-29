@@ -224,3 +224,28 @@ func test_seamless_biome_transition_relief_and_seam() -> String:
 	if h_step > 6.0:
 		return "Abrupt vertical relief cliff detected at biome boundary (1500m): %.2fm in 5m" % h_step
 	return ""
+
+
+func test_eroded_glacial_geology_snowline_and_vista_rings() -> String:
+	# 1. Verify >42 deg cliff strata threshold & Alpine snowline shedding on steep cliffs (S3.1.1)
+	if absf(TerrainChunkBuilder.CLIFF_STRATA_COS_THRESHOLD - cos(deg_to_rad(42.0))) > 0.002:
+		return "CLIFF_STRATA_COS_THRESHOLD does not match cos(42 deg)"
+	var snow_flat: float = TerrainChunkBuilder.compute_alpine_snowline_weight(58.0, 0.92, RallyEnums.BiomeType.ALPINE_PASS)
+	var snow_cliff: float = TerrainChunkBuilder.compute_alpine_snowline_weight(58.0, 0.55, RallyEnums.BiomeType.ALPINE_PASS)
+	if snow_flat < 0.75 or snow_cliff > 0.10:
+		return "Alpine snowline should hold on gentle high slopes (%.2f) and shed on >42 deg cliffs (%.2f)" % [snow_flat, snow_cliff]
+
+	# 2. Verify fog-matched distant vista rings span 1.2 km to 3.5 km
+	var vista: ArrayMesh = EnvironmentPropMeshBuilder.build_horizon_mountain_ring(2026)
+	if vista == null or vista.get_surface_count() == 0:
+		return "Distant vista ring mesh failed to build"
+	var verts: PackedVector3Array = vista.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var min_r: float = INF
+	var max_r: float = 0.0
+	for v: Vector3 in verts:
+		var r: float = Vector2(v.x, v.z).length()
+		min_r = minf(min_r, r)
+		max_r = maxf(max_r, r)
+	if min_r < 1000.0 or max_r < 3200.0 or max_r > 3700.0:
+		return "Distant vista ring radius out of 1.2-3.5 km envelope (min=%.0fm, max=%.0fm)" % [min_r, max_r]
+	return ""

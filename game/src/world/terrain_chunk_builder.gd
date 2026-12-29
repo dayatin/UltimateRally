@@ -5,6 +5,9 @@ const CHUNK_LENGTH_M: float = 100.0
 const STEP_M: float = RoadSplineGenerator.SAMPLE_STEP_M
 const SHOULDER_WIDTH_M: float = 3.5
 const BLEND_WIDTH_M: float = 18.0
+const CLIFF_STRATA_MIN_ANGLE_DEG: float = 42.0
+const CLIFF_STRATA_COS_THRESHOLD: float = 0.7431448 # cos(42 deg)
+const ALPINE_SNOWLINE_BASE_M: float = 32.0
 
 # Symmetric non-uniform lateral offsets (meters from centerline): dense on road/verge, expansive valley walls to ±140m
 const LATERAL_OFFSETS_M: Array[float] = [
@@ -101,9 +104,9 @@ func sample_terrain_height(
 		return -0.18
 	var smooth_t: float = blend_t * blend_t * (3.0 - 2.0 * blend_t)
 
-	# Gentle domain warp breaks up axis-aligned mounds into organic geological contours
-	var wx: float = _warp_noise.get_noise_2d(world_pos.x, world_pos.z) * 16.0
-	var wz: float = _warp_noise.get_noise_2d(world_pos.x + 137.4, world_pos.z - 91.8) * 16.0
+	# Domain-warped fBM breaks up axis-aligned mounds into sweeping eroded geological contours (S3.1.1)
+	var wx: float = _warp_noise.get_noise_2d(world_pos.x, world_pos.z) * 18.0
+	var wz: float = _warp_noise.get_noise_2d(world_pos.x + 137.4, world_pos.z - 91.8) * 18.0
 	var px: float = world_pos.x + wx
 	var pz: float = world_pos.z + wz
 
@@ -111,7 +114,7 @@ func sample_terrain_height(
 	var meso_n: float = _meso_noise.get_noise_2d(px, pz)
 	var micro_n: float = _micro_noise.get_noise_2d(world_pos.x, world_pos.z)
 
-	# Finite-difference macro slope estimate for analytical hydraulic erosion dampening
+	# Finite-difference macro slope estimate for hydraulic erosion & >42 deg cliff strata benching
 	var eps: float = 6.0
 	var dx_n: float = _macro_noise.get_noise_2d(px + eps, pz) - macro_n
 	var dz_n: float = _macro_noise.get_noise_2d(px, pz + eps) - macro_n
@@ -119,50 +122,52 @@ func sample_terrain_height(
 	var erosion_damp: float = 1.0 / (1.0 + slope_est * 3.8)
 
 	var scale_m: float = elevation_scale_override if elevation_scale_override > 0.0 else biome_def.elevation_scale_m
-	# Sweeping valley/foothill envelope + erosion-damped secondary slopes + subtle soil break-up
-	var macro_h: float = (absf(macro_n) * 0.72 + macro_n * 0.36 + 0.14) * scale_m
-	var meso_h: float = (absf(meso_n) * 0.55 + meso_n * 0.45) * scale_m * 0.46 * erosion_damp * (0.65 + 0.65 * clampf(absf(macro_n) + 0.25, 0.0, 1.2))
-	var micro_h: float = micro_n * 1.15 * erosion_damp
+	# Broad U-shaped glacial valley envelope (replaces sharp spiky cones with sweeping cirque walls)
+	var macro_u: float = clampf(macro_n * 0.5 + 0.5, 0.0, 1.0)
+	var glacial_trough: float = macro_u * macro_u * (3.0 - 2.0 * macro_u)
+	var macro_h: float = (glacial_trough * 0.84 + 0.08) * scale_m
+	var meso_h: float = (meso_n * 0.5 + 0.25) * scale_m * 0.36 * erosion_damp * (0.60 + 0.55 * macro_u)
+	var micro_h: float = micro_n * 0.85 * erosion_damp
 
-	# Outer hillside envelope ramps smoothly beyond 28m so roads nestle inside broad valleys
-	var outer_t: float = clampf((abs_lat - 28.0) / 112.0, 0.0, 1.0)
-	var outer_gain: float = 1.0 + 1.18 * pow(outer_t, 1.22)
+	# Outer glacial valley wall rises smoothly beyond 24m with a concave U-profile
+	var outer_t: float = clampf((abs_lat - 24.0) / 116.0, 0.0, 1.0)
+	var glacial_u_gain: float = 1.0 + 1.04 * pow(outer_t, 1.45)
 
-	# Ridged multifractal mountain crests rise beyond mid-slopes (exposing cliff rock in shader)
+	# Eroded arête ridges (soft-capped ridge profile eliminates needle/cone spikes)
 	var ridge_raw: float = clampf(_ridge_noise.get_noise_2d(px, pz) * 0.5 + 0.5, 0.0, 1.0)
-	var ridge_sharp: float = ridge_raw * ridge_raw
-	var ridge_weight: float = pow(outer_t, 1.28)
-	# Localized geological crag outcrops / stepped cliff buttresses beyond 38m lateral
-	var crag_mask: float = smoothstep(0.64, 0.86, ridge_raw) * clampf((abs_lat - 38.0) / 36.0, 0.0, 1.0)
-	var crag_h: float = crag_mask * scale_m * 0.48
-	var ridge_h: float = ridge_sharp * scale_m * 1.38 * ridge_weight + crag_h
+	var eroded_ridge: float = ridge_raw * (1.24 - 0.38 * ridge_raw) * erosion_damp
+	var ridge_weight: float = pow(outer_t, 1.38)
+	# Stratified rocky cliff ledges appear on steep flanks (>42 deg slope proxy)
+	var cliff_mask: float = smoothstep(0.48, 0.86, ridge_raw) * clampf((abs_lat - 38.0) / 42.0, 0.0, 1.0)
+	var ridge_h: float = eroded_ridge * scale_m * 1.12 * ridge_weight + cliff_mask * scale_m * 0.28
 
-	# Asymmetric hillside cross-slope bias (one rising embankment flank, broader opposite outlook)
+	# Asymmetric glacial valley cross-slope (broad sunny bench opposite steeper shadowed escarpment)
 	var side_sign: float = -1.0 if lat < 0.0 else 1.0
 	var asym_bias: float = _macro_noise.get_noise_2d(world_pos.x * 0.35 + 41.0, world_pos.z * 0.35 - 23.0)
-	var cross_slope: float = clampf(side_sign * asym_bias * 0.42, -0.30, 0.55) * outer_t * scale_m
+	var cross_slope: float = clampf(side_sign * asym_bias * 0.36, -0.25, 0.45) * outer_t * scale_m
 
-	# Incised drainage gullies cut V-shaped primary + dendritic tributary rills into outer hillsides
-	var gully_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 1.08, pz * 1.08)), 0.0, 1.0)
+	# Incised glacial meltwater gullies + concave talus/scree debris apron at cliff toes (18..46m)
+	var gully_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 1.05, pz * 1.05)), 0.0, 1.0)
 	var gully_channel: float = gully_base * gully_base * gully_base
-	var rill_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 2.35 + 19.2, pz * 2.35 - 13.7)), 0.0, 1.0)
-	var gully_rill: float = rill_base * rill_base * 0.35
-	var gully_lat_mask: float = clampf((abs_lat - 18.0) / 30.0, 0.0, 1.0)
-	var gully_slope_mask: float = clampf(slope_est * 2.2 + 0.28, 0.25, 1.0)
-	# Subtle talus/scree apron settles at the toe of steep mid-slopes (16..34m)
-	var scree_toe: float = exp(-pow((abs_lat - 24.0) / 8.5, 2.0)) * clampf(slope_est * 1.8, 0.0, 1.0) * 0.42
-	var gully_cut: float = (gully_channel + gully_rill) * scale_m * 0.36 * gully_lat_mask * gully_slope_mask - scree_toe * scale_m * 0.08
+	var rill_base: float = 1.0 - clampf(absf(_gully_noise.get_noise_2d(px * 2.2 + 19.2, pz * 2.2 - 13.7)), 0.0, 1.0)
+	var gully_rill: float = rill_base * rill_base * 0.28
+	var gully_lat_mask: float = clampf((abs_lat - 20.0) / 32.0, 0.0, 1.0)
+	var gully_slope_mask: float = clampf(slope_est * 2.1 + 0.25, 0.22, 1.0)
+	var talus_apron: float = exp(-pow((abs_lat - 30.0) / 11.5, 2.0)) * clampf(slope_est * 1.9 + ridge_raw * 0.4, 0.0, 1.0) * 0.48
+	var gully_cut: float = (gully_channel + gully_rill) * scale_m * 0.30 * gully_lat_mask * gully_slope_mask - talus_apron * scale_m * 0.10
 
-	# Compute raw height using biome-specific geological shaping blended smoothly across biome boundaries
-	var base_raw: float = (macro_h + meso_h) * outer_gain + ridge_h + cross_slope - gully_cut + micro_h * clampf(blend_t, 0.0, 1.0)
-	base_raw += sin(base_raw * 0.38) * 0.55 * ridge_weight
+	# Compute raw height using biome-specific geological shaping + rocky strata benching
+	var base_raw: float = (macro_h + meso_h) * glacial_u_gain + ridge_h + cross_slope - gully_cut + micro_h * clampf(blend_t, 0.0, 1.0)
+	# Subtle sedimentary/metamorphic bedding strata on steep mountain flanks (>42 deg cliff ledges)
+	var strata_bench: float = sin(base_raw * 0.42) * 0.45 * cliff_mask
+	base_raw += strata_bench
 	var raw_relief: float = base_raw
 	match biome_def.biome_type:
 		RallyEnums.BiomeType.ALPINE_PASS:
-			raw_relief = (macro_h + meso_h) * outer_gain + ridge_h * 1.48 + cross_slope * 1.15 - gully_cut * 1.2 + micro_h * clampf(blend_t, 0.0, 1.0)
-			raw_relief += sin(raw_relief * 0.44) * 0.65 * ridge_weight
+			raw_relief = (macro_h + meso_h) * glacial_u_gain + ridge_h * 1.24 + cross_slope * 1.05 - gully_cut * 1.12 + micro_h * clampf(blend_t, 0.0, 1.0)
+			raw_relief += sin(raw_relief * 0.46) * 0.50 * cliff_mask
 		RallyEnums.BiomeType.DESERT_CANYON:
-			var canyon_base: float = (macro_h * 0.85 + meso_h * 0.45) * outer_gain + ridge_h * 1.18 + cross_slope - gully_cut * 0.85
+			var canyon_base: float = (macro_h * 0.85 + meso_h * 0.45) * glacial_u_gain + ridge_h * 1.08 + cross_slope - gully_cut * 0.82
 			var step_h: float = 7.5
 			var terrace_idx: float = floor(canyon_base / step_h)
 			var terrace_frac: float = clampf((canyon_base - terrace_idx * step_h) / step_h, 0.0, 1.0)
@@ -170,8 +175,23 @@ func sample_terrain_height(
 			var terraced: float = (terrace_idx + lerpf(terrace_frac, terrace_s * terrace_s, 0.72)) * step_h
 			raw_relief = lerpf(canyon_base, terraced, clampf(outer_t * 1.35, 0.0, 0.88)) + micro_h * 0.55 * clampf(blend_t, 0.0, 1.0)
 		RallyEnums.BiomeType.NORDIC_SNOW:
-			raw_relief = (macro_h * 0.82 + meso_h * 0.58) * outer_gain + ridge_h * 0.62 + cross_slope * 0.75 - gully_cut * 0.4 + micro_h * 0.45 * clampf(blend_t, 0.0, 1.0)
+			raw_relief = (macro_h * 0.84 + meso_h * 0.52) * glacial_u_gain + ridge_h * 0.58 + cross_slope * 0.72 - gully_cut * 0.38 + micro_h * 0.42 * clampf(blend_t, 0.0, 1.0)
 	return lerpf(-0.18, raw_relief, smooth_t)
+
+
+static func compute_alpine_snowline_weight(
+	world_y: float,
+	normal_y: float,
+	biome_type: RallyEnums.BiomeType
+) -> float:
+	if biome_type == RallyEnums.BiomeType.NORDIC_SNOW or biome_type == RallyEnums.BiomeType.RUSSIAN_CITY:
+		return clampf(smoothstep(0.55, 0.82, normal_y), 0.0, 1.0)
+	if biome_type != RallyEnums.BiomeType.ALPINE_PASS and biome_type != RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+		return 0.0
+	var alt_w: float = smoothstep(ALPINE_SNOWLINE_BASE_M, ALPINE_SNOWLINE_BASE_M + 22.0, world_y)
+	# Steep cliffs (>42 deg) shed snow, exposing dark stratified rock faces
+	var slope_hold: float = smoothstep(CLIFF_STRATA_COS_THRESHOLD - 0.08, CLIFF_STRATA_COS_THRESHOLD + 0.12, normal_y)
+	return clampf(alt_w * slope_hold, 0.0, 1.0)
 
 
 func sample_blended_terrain_height(

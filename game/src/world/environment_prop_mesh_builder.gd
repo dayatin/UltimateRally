@@ -355,7 +355,7 @@ static func _append_rotated_box(st: SurfaceTool, center: Vector3, size: Vector3,
 
 
 static func build_horizon_mountain_ring(world_seed: int = 2026) -> ArrayMesh:
-	var key: String = "horizon_ring_%d" % world_seed
+	var key: String = "horizon_vista_rings_%d" % world_seed
 	if _mesh_cache.has(key):
 		return _mesh_cache[key] as ArrayMesh
 
@@ -363,82 +363,112 @@ static func build_horizon_mountain_ring(world_seed: int = 2026) -> ArrayMesh:
 	noise_a.seed = world_seed + 1117
 	noise_a.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise_a.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	noise_a.fractal_octaves = 5
-	noise_a.fractal_gain = 0.54
-	noise_a.fractal_lacunarity = 2.12
-	noise_a.frequency = 0.0068
+	noise_a.fractal_octaves = 4
+	noise_a.fractal_gain = 0.50
+	noise_a.fractal_lacunarity = 2.05
+	noise_a.frequency = 0.0014
 
 	var noise_b: FastNoiseLite = FastNoiseLite.new()
 	noise_b.seed = world_seed + 8291
 	noise_b.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise_b.fractal_type = FastNoiseLite.FRACTAL_FBM
 	noise_b.fractal_octaves = 4
-	noise_b.frequency = 0.0032
+	noise_b.frequency = 0.00095
 
-	# Two concentric multi-row distant ridged mountain silhouettes (foothills + towering jagged range)
-	var segs: int = 160
+	var warp_n: FastNoiseLite = FastNoiseLite.new()
+	warp_n.seed = world_seed + 15319
+	warp_n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	warp_n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	warp_n.fractal_octaves = 2
+	warp_n.frequency = 0.00075
+
+	# S3.1.1: Three concentric eroded glacial vista rings spanning 1.2 km to 3.5 km
+	# with domain-warped fBM massifs, talus toes, rocky cliff strata & Alpine snowlines.
+	var segs: int = 192
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
+	# [r_base, r_peak, h_min, h_max, y_base, snowline_h, base_tint, haze_mix]
 	var rings: Array[Array] = [
-		[440.0, 560.0, 48.0, 128.0, -45.0, Color(0.28, 0.31, 0.33)], # Mid-distance ridged foothills
-		[740.0, 920.0, 110.0, 265.0, -65.0, Color(0.38, 0.42, 0.48)], # Distant snow-kissed jagged peaks
+		[1080.0, 1340.0, 72.0, 185.0, -55.0, 175.0, Color(0.28, 0.31, 0.34), 0.14], # 1.2 km eroded foothills
+		[1820.0, 2280.0, 145.0, 380.0, -85.0, 275.0, Color(0.35, 0.40, 0.46), 0.30], # 2.2 km stratified massif
+		[2920.0, 3480.0, 235.0, 620.0, -120.0, 390.0, Color(0.45, 0.51, 0.60), 0.48], # 3.4 km Alpine snowline range
 	]
+	var fog_haze_col: Color = Color(0.62, 0.70, 0.80)
+	var snow_col: Color = Color(0.76, 0.80, 0.86) # Clamped <= 0.78 linear to prevent snow white-clip
+
 	for rg: Array in rings:
 		var r_base: float = float(rg[0])
 		var r_peak: float = float(rg[1])
 		var h_min: float = float(rg[2])
 		var h_max: float = float(rg[3])
 		var y_base: float = float(rg[4])
-		var tint: Color = rg[5] as Color
-		var base_pts: Array[Vector3] = []
-		var mid_pts: Array[Vector3] = []
-		var peak_pts: Array[Vector3] = []
-		var mid_cols: Array[Color] = []
-		var peak_cols: Array[Color] = []
+		var snowline_h: float = float(rg[5])
+		var tint: Color = rg[6] as Color
+		var haze_mix: float = float(rg[7])
+
+		var row0: Array[Vector3] = [] # valley base skirt
+		var row1: Array[Vector3] = [] # concave talus scree apron
+		var row2: Array[Vector3] = [] # rocky cliff strata shoulder
+		var row3: Array[Vector3] = [] # eroded glacial crest
+		var col0: Array[Color] = []
+		var col1: Array[Color] = []
+		var col2: Array[Color] = []
+		var col3: Array[Color] = []
 
 		for i: int in range(segs + 1):
 			var ang: float = float(i) / float(segs) * TAU
 			var dir: Vector2 = Vector2(cos(ang), sin(ang))
-			var sample_p: Vector2 = dir * r_peak * 0.45
-			var r_n: float = clampf(noise_a.get_noise_2d(sample_p.x, sample_p.y) * 0.5 + 0.5, 0.0, 1.0)
-			var f_n: float = clampf(noise_b.get_noise_2d(sample_p.x * 1.4, sample_p.y * 1.4) * 0.5 + 0.5, 0.0, 1.0)
-			var h: float = lerpf(h_min, h_max, pow(r_n, 2.2) * 0.76 + f_n * 0.24)
-			var r_spur: float = lerpf(r_base, r_peak, 0.48) - (r_n * 38.0 + f_n * 18.0)
-			var h_mid: float = lerpf(y_base, h, 0.46 + (f_n - 0.5) * 0.14)
-			base_pts.append(Vector3(dir.x * r_base, y_base, dir.y * r_base))
-			mid_pts.append(Vector3(dir.x * r_spur, h_mid, dir.y * r_spur))
-			peak_pts.append(Vector3(dir.x * r_peak, h, dir.y * r_peak))
-			# Weathered dark slate lower spurs transitioning to pale sunlit ridge crests / alpine snowcaps
-			var strata: float = 0.86 + 0.14 * sin(h_mid * 0.24)
-			mid_cols.append(tint * (0.78 * strata))
-			var snow_t: float = clampf((h - 140.0) / 90.0, 0.0, 1.0)
-			peak_cols.append(tint.lerp(Color(0.84, 0.87, 0.91), snow_t * 0.78))
+			var sp: Vector2 = dir * r_peak * 0.55
+			var wx: float = warp_n.get_noise_2d(sp.x, sp.y) * 260.0
+			var wz: float = warp_n.get_noise_2d(sp.x + 412.0, sp.y - 289.0) * 260.0
+			var wp: Vector2 = sp + Vector2(wx, wz)
 
-		for i: int in range(segs):
-			var b0: Vector3 = base_pts[i]
-			var b1: Vector3 = base_pts[i + 1]
-			var m0: Vector3 = mid_pts[i]
-			var m1: Vector3 = mid_pts[i + 1]
-			var p0: Vector3 = peak_pts[i]
-			var p1: Vector3 = peak_pts[i + 1]
-			var c_base: Color = tint * 0.56
-			var u0: float = float(i) / 10.0
-			var u1: float = float(i + 1) / 10.0
-			# Lower ridge skirt (base -> mid spur)
-			st.set_color(c_base); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(b0)
-			st.set_color(mid_cols[i]); st.set_uv(Vector2(u0, 0.5)); st.add_vertex(m0)
-			st.set_color(mid_cols[i + 1]); st.set_uv(Vector2(u1, 0.5)); st.add_vertex(m1)
-			st.set_color(c_base); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(b0)
-			st.set_color(mid_cols[i + 1]); st.set_uv(Vector2(u1, 0.5)); st.add_vertex(m1)
-			st.set_color(c_base); st.set_uv(Vector2(u1, 0.0)); st.add_vertex(b1)
-			# Upper jagged peak face (mid spur -> crest)
-			st.set_color(mid_cols[i]); st.set_uv(Vector2(u0, 0.5)); st.add_vertex(m0)
-			st.set_color(peak_cols[i]); st.set_uv(Vector2(u0, 1.0)); st.add_vertex(p0)
-			st.set_color(peak_cols[i + 1]); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(p1)
-			st.set_color(mid_cols[i]); st.set_uv(Vector2(u0, 0.5)); st.add_vertex(m0)
-			st.set_color(peak_cols[i + 1]); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(p1)
-			st.set_color(mid_cols[i + 1]); st.set_uv(Vector2(u1, 0.5)); st.add_vertex(m1)
+			var r_n: float = clampf(noise_a.get_noise_2d(wp.x, wp.y) * 0.5 + 0.5, 0.0, 1.0)
+			var f_n: float = clampf(noise_b.get_noise_2d(wp.x * 1.15, wp.y * 1.15) * 0.5 + 0.5, 0.0, 1.0)
+			# Soft-capped eroded ridge profile (eliminates spiky triangle cones)
+			var eroded_r: float = r_n * (1.25 - 0.35 * r_n)
+			var glacial_f: float = f_n * f_n * (3.0 - 2.0 * f_n)
+			var h_peak: float = lerpf(h_min, h_max, clampf(eroded_r * 0.56 + glacial_f * 0.44, 0.0, 1.0))
+
+			var r_talus: float = lerpf(r_base, r_peak, 0.34) - f_n * 55.0
+			var r_cliff: float = lerpf(r_base, r_peak, 0.68) - eroded_r * 45.0
+			var h_talus: float = lerpf(y_base, h_peak, 0.28 + (f_n - 0.5) * 0.08)
+			var h_cliff: float = lerpf(y_base, h_peak, 0.66 + (eroded_r - 0.5) * 0.10)
+
+			row0.append(Vector3(dir.x * r_base, y_base, dir.y * r_base))
+			row1.append(Vector3(dir.x * r_talus, h_talus, dir.y * r_talus))
+			row2.append(Vector3(dir.x * r_cliff, h_cliff, dir.y * r_cliff))
+			row3.append(Vector3(dir.x * r_peak, h_peak, dir.y * r_peak))
+
+			var strata: float = 0.88 + 0.12 * sin(h_cliff * 0.11)
+			var c_base: Color = (tint * 0.64).lerp(fog_haze_col, haze_mix * 0.85)
+			var c_talus: Color = (tint * 0.82).lerp(fog_haze_col, haze_mix * 0.72)
+			var c_cliff: Color = (tint * (0.94 * strata)).lerp(fog_haze_col, haze_mix * 0.58)
+			var snow_t: float = clampf((h_peak - snowline_h) / 115.0, 0.0, 1.0)
+			var c_peak: Color = tint.lerp(snow_col, snow_t * 0.74).lerp(fog_haze_col, haze_mix * 0.52)
+			col0.append(c_base)
+			col1.append(c_talus)
+			col2.append(c_cliff)
+			col3.append(c_peak)
+
+		var band_pts: Array[Array] = [[row0, row1, col0, col1, 0.0, 0.33], [row1, row2, col1, col2, 0.33, 0.68], [row2, row3, col2, col3, 0.68, 1.0]]
+		for bd: Array in band_pts:
+			var lo_p: Array[Vector3] = bd[0] as Array[Vector3]
+			var hi_p: Array[Vector3] = bd[1] as Array[Vector3]
+			var lo_c: Array[Color] = bd[2] as Array[Color]
+			var hi_c: Array[Color] = bd[3] as Array[Color]
+			var v0: float = float(bd[4])
+			var v1: float = float(bd[5])
+			for i: int in range(segs):
+				var u0: float = float(i) / 12.0
+				var u1: float = float(i + 1) / 12.0
+				st.set_color(lo_c[i]); st.set_uv(Vector2(u0, v0)); st.add_vertex(lo_p[i])
+				st.set_color(hi_c[i]); st.set_uv(Vector2(u0, v1)); st.add_vertex(hi_p[i])
+				st.set_color(hi_c[i + 1]); st.set_uv(Vector2(u1, v1)); st.add_vertex(hi_p[i + 1])
+				st.set_color(lo_c[i]); st.set_uv(Vector2(u0, v0)); st.add_vertex(lo_p[i])
+				st.set_color(hi_c[i + 1]); st.set_uv(Vector2(u1, v1)); st.add_vertex(hi_p[i + 1])
+				st.set_color(lo_c[i + 1]); st.set_uv(Vector2(u1, v0)); st.add_vertex(lo_p[i + 1])
 
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
@@ -450,7 +480,7 @@ static func build_horizon_mountain_ring(world_seed: int = 2026) -> ArrayMesh:
 	if ResourceLoader.exists(ROCK_ALBEDO):
 		mat.albedo_texture = load(ROCK_ALBEDO) as Texture2D
 		mat.uv1_triplanar = true
-		mat.uv1_scale = Vector3(0.028, 0.028, 0.028)
+		mat.uv1_scale = Vector3(0.010, 0.010, 0.010)
 	mesh.surface_set_material(0, mat)
 	_mesh_cache[key] = mesh
 	return mesh
