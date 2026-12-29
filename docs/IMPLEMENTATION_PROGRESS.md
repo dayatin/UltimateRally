@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `23 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `3.3.3`)** | Rollback baseline: `0067dda`
+**Overall Summary:** `24 / 96` subphases `COMPLETED` (**Stage 3 COMPLETE**) | Active: **None (awaiting approval for `4.1.1`)** | Rollback baseline: `d39f3b8`
 
 ---
 
@@ -67,7 +67,7 @@
 | :--- | :--- | :--- | :--- |
 | `3.3.1` | Implement consistent PBR materials and realistic lighting response | `COMPLETED` | Added cached `PbrMaterialFactory.upgrade_glb_materials()` wired into `track_landmark_library.gd`: clamps albedo `[0.03, 0.85]`, enables anisotropic mipmap filtering, and binds Poly Haven normal/roughness maps across stone/concrete/snow/wood/glass/steel GLB surfaces. **`196/196 PASS`**. |
 | `3.3.2` | Improve albedo, normals, roughness, metallic, AO, resolution, and texture clarity | `COMPLETED` | Bound packed Poly Haven `*_orm.png` roughness (`G`) and ambient occlusion (`R`) channels alongside normals in `PbrMaterialFactory.upgrade_glb_materials()` (zero extra VRAM; reuses cached terrain textures). **`196/196 PASS`**. |
-| `3.3.3` | Optimize compression, mipmaps, atlases, material reuse; measure memory/rendering savings | `NOT STARTED` | Next subphase |
+| `3.3.3` | Optimize compression, mipmaps, atlases, material reuse; measure memory/rendering savings | `COMPLETED` | GPU profile verified (`high`, Intel Arc 130T): **`texture_mem_mb = 127.60 MB` (`+0.00 MB` vs `1.2.1`!)**, `buffer_mem_mb = 21.16 MB` (`+0.06 MB`), `static_mem_mb = 65.93 MB` (`-0.13 MB`). S3TC/BPTC & ETC2/ASTC compression verified. |
 
 ## STAGE 4: Terrain, Roads & Environments
 

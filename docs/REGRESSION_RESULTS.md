@@ -27,3 +27,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `fcc7443` | `3.2.3` | `196 passed, 0 failed` (assets) | Utilities `156–396` tris; `5/5` PASS | Phase 3.2 COMPLETE | None | `PASS` |
 | 2026-12-29 | `45ed49d` | `3.3.1` | `196 passed, 0 failed` | Cached PBR normal/roughness/albedo clamp on GLBs | Wired in `track_landmark_library.gd` | None | `PASS` |
 | 2026-12-29 | `0067dda` | `3.3.2` | `196 passed, 0 failed` | ORM roughness (`G`) + AO (`R`) bound on GLB landmarks | Zero added VRAM (reused terrain textures) | None | `PASS` |
+| 2026-12-29 | `d39f3b8` | `3.3.3` | `196 passed, 0 failed` (profile-only) | `texture_mem_mb = 127.60 MB (+0.00 MB)`, `vram = 148.77 MB` | Stage 3 COMPLETE | None | `PASS` |

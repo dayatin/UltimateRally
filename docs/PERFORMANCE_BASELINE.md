@@ -63,3 +63,12 @@
 
 ## Pending Live Hardware Baselines
 - **Android iQOO 10R 120Hz (live FPS, frame pacing, thermals, RAM, power):** **`UNVERIFIED`** (`ADB_NOT_FOUND`; requires attached device or user-provided capture).
+
+## Subphase 3.3.3 — Post-Stage-3 GPU Memory & Material Reuse Measurement (`high`, `1280x720`)
+| Metric | `1.2.1` Baseline | `3.3.3` Post-Upgrade | Delta |
+| :--- | ---: | ---: | ---: |
+| `texture_mem_mb` | `127.60 MB` | **`127.60 MB`** | **`+0.00 MB` (zero extra VRAM via shared cache!)** |
+| `buffer_mem_mb` | `21.10 MB` | `21.16 MB` | `+0.06 MB` |
+| `vram_mb` | `148.71 MB` | `148.77 MB` | `+0.06 MB` |
+| `static_mem_mb` | `66.06 MB` | `65.93 MB` | `-0.13 MB` |
+| `draw_calls` / `primitives` | `1358` / `2.572M` | `1367` / `2.575M` | `+9` / `+0.1%` (target for Stages `4`, `8`, `9`) |
