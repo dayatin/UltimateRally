@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `75 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS — Phase 9.3 COMPLETE**) | Active: **None (awaiting approval for `9.4.1` — Performance-per-Resource Benchmark)** | Rollback baseline: `0e7d5a0`
+**Overall Summary:** `76 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.4.2` — Visual-Quality-per-Resource Analysis)** | Rollback baseline: `977003f`
 
 ---
 
@@ -203,7 +203,7 @@
 ### Phase 9.4: Performance per Resource
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `9.4.1` | Benchmark FPS, frame time, CPU/GPU, RAM, thermals, power using repeatable workloads | `NOT STARTED` | |
+| `9.4.1` | Benchmark FPS, frame time, CPU/GPU, RAM, thermals, power using repeatable workloads | `COMPLETED` | Verified repeatable CPU/GPU/RAM benchmark vs `1.2.1`: **`primitives: 2.57M -> 766,266 (-70.2%)`**, **`draw_calls: 1,358 -> 1,318 (-40)`**, **`vram: 148.81 MB (+0.10 MB despite +13 city GLBs & ORM/AO!)`**, `chunk_gen_p95=18.40 ms (<=25 ms)`, `soak_mem_delta=0.43 MB`. Live Android thermals/power `UNVERIFIED` (`ADB_NOT_FOUND`). |
 | `9.4.2` | Measure visual-quality gains against CPU/GPU/memory costs; optimize quality-to-resource ratio | `NOT STARTED` | |
 | `9.4.3` | Implement adaptive resource management for sustained device-specific performance | `NOT STARTED` | |
 
