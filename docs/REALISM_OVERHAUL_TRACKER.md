@@ -1,14 +1,14 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`11 / 56` (19.6%)**  
-**Status Breakdown:** `VERIFIED`: 11 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 45  
-**Active Subphase:** `NONE` | **Next Queued:** `S0.2.3`
+**Verified Progress:** **`12 / 56` (21.4%)**  
+**Status Breakdown:** `VERIFIED`: 12 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 44  
+**Active Subphase:** `NONE` | **Next Queued:** `S0.3.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `SG` | Antigravity IDE Governance & Best-Practices Bootstrap | 6 | 6 | 100.0% |
-| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 5 | 8 | 62.5% |
+| `S0` | P0 Bug Fixes, Garage Persistence & Perceptual QA Harness | 6 | 8 | 75.0% |
 | `S1` | gl_compatibility Render Pipeline, Instancing & Exposure | 0 | 6 | 0.0% |
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 0 | 7 | 0.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 0 | 5 | 0.0% |
@@ -32,7 +32,7 @@
 | `S0.1.3` | `S0` | `0.1` | `racing-ai-gameplay-engineer` | `VERIFIED` | Fix duplicate (CC0) labels, dynamic TrackConfig count, and live garage turntable sync | Removed duplicate (CC0) labels via VehicleRoster.format_vehicle_title(), replaced hardcoded 10 Global Tracks with dynamic TrackConfig count (13), synced live VehicleBuildSpec & CC0 GLB on Main Menu + Garage turntables; 209/209 PASS, 0 SCRIPT ERROR |
 | `S0.2.1` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `VERIFIED` | Fix TachometerDial z-order/layout so RPM needle never overlaps KM/H or gear digits | Outer-annulus RPM pointer + protected inner digital hub bezel in tachometer_dial.gd + radius non-overlap assertion in test_full_rally_stage_and_ui.gd; 209/209 PASS, 0 SCRIPT ERROR |
 | `S0.2.2` | `S0` | `0.2` | `vehicle-dynamics-engineer` | `VERIFIED` | Replace shared UR-07 plates with unique deterministic plates and distinct AI team liveries | Dynamic 5x7 bitmap plate & race-number textures in RallyCarMeshBuilder, AI_TEAM_LIVERIES (12 teams) + create_ai_team_spec() in VehicleBuildSpec, wired to RallyVehicleRig, GlbVehicleAdapter, and rally_stage.gd + test_unique_vehicle_plates_and_distinct_ai_team_liveries; 210/210 PASS, 0 SCRIPT ERROR |
-| `S0.2.3` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `TODO` | Fix AiRaceCoordinator start-grid spacing (>=6.5m longitudinal, >=3.8m lateral staggered) | — |
+| `S0.2.3` | `S0` | `0.2` | `racing-ai-gameplay-engineer` | `VERIFIED` | Fix AiRaceCoordinator start-grid spacing (>=6.5m longitudinal, >=3.8m lateral staggered) | Staggered start-grid generator in AiRaceCoordinator (7.5m longitudinal, 3.8m lateral, roadbed-clamped) + planner lane init + player/AI grid spawn in rally_stage.gd + test_start_grid_staggered_spacing_eliminates_bumper_rubbing; 211/211 PASS, 0 SCRIPT ERROR |
 | `S0.3.1` | `S0` | `0.3` | `perceptual-qa-auditor` | `TODO` | Create scripts/capture_full_lap_audit.gd capturing 0%/15%/35%/55%/75%/90% across all 13 tracks + garage/night | — |
 | `S0.3.2` | `S0` | `0.3` | `perceptual-qa-auditor` | `TODO` | Create scripts/audit_frame_metrics.py and add test_garage_stage_persistence.gd | — |
 | `S1.1.1` | `S1` | `1.1` | `shader-compat-architect` | `TODO` | Batch repeated props/curbs/trees/lights/benches/cars into MultiMeshInstance3D pools (<=650 High / <=320 Mobile) | — |

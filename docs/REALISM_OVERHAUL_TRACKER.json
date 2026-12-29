@@ -141,10 +141,10 @@
       "phase": "0.2",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Fix AiRaceCoordinator start-grid spacing (>=6.5m longitudinal, >=3.8m lateral staggered)",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Staggered start-grid generator in AiRaceCoordinator (7.5m longitudinal, 3.8m lateral, roadbed-clamped) + planner lane init + player/AI grid spawn in rally_stage.gd + test_start_grid_staggered_spacing_eliminates_bumper_rubbing; 211/211 PASS, 0 SCRIPT ERROR",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T14:56:22Z"
     },
     {
       "id": "S0.3.1",

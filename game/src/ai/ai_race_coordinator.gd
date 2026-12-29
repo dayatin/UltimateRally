@@ -1,21 +1,67 @@
 class_name AiRaceCoordinator
 extends Node
 
+const GRID_LONGITUDINAL_SPACING_M: float = 7.5
+const GRID_LATERAL_SEPARATION_M: float = 3.8
+const GRID_EDGE_MARGIN_M: float = 1.35
+
 var spline: RoadSplineGenerator
 var agents: Array[Dictionary] = [] # [{id, driver, planner, pos, forward, right, speed_mps, spline_dist}]
+var start_grid_slots: Array[Dictionary] = []
 var _opponents_buf: Array[Dictionary] = []
 
 
 func setup(road_spline: RoadSplineGenerator) -> void:
 	spline = road_spline
 	agents.clear()
+	start_grid_slots.clear()
 
 
-func register_ai(agent_id: StringName, skill: AiDifficultyProfile.SkillTier, start_dist_m: float = 0.0) -> void:
+static func compute_start_grid_slots(
+	road_spline: RoadSplineGenerator,
+	total_cars: int,
+	base_distance_m: float = 10.0
+) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	if road_spline == null or total_cars <= 0:
+		return slots
+	for k: int in range(total_cars):
+		var dist_m: float = base_distance_m + float(k) * GRID_LONGITUDINAL_SPACING_M
+		var sample: SplineSample = road_spline.sample_at_distance(dist_m)
+		var max_half_lat: float = maxf(sample.road_half_width - GRID_EDGE_MARGIN_M, 0.0)
+		var half_lat: float = minf(GRID_LATERAL_SEPARATION_M * 0.5, max_half_lat)
+		var col_sign: float = 1.0 if (k % 2) == 0 else -1.0
+		var lat_off: float = col_sign * half_lat
+		var world_pos: Vector3 = sample.position + sample.right * lat_off
+		slots.append({
+			"slot_index": k,
+			"spline_dist": dist_m,
+			"lateral_offset": lat_off,
+			"position": world_pos,
+			"forward": sample.forward,
+			"right": sample.right,
+			"sample": sample,
+		})
+	return slots
+
+
+func build_start_grid(total_cars: int, base_distance_m: float = 10.0) -> Array[Dictionary]:
+	start_grid_slots = compute_start_grid_slots(spline, total_cars, base_distance_m)
+	return start_grid_slots
+
+
+func get_start_grid_slot(slot_index: int) -> Dictionary:
+	if slot_index < 0 or slot_index >= start_grid_slots.size():
+		return {}
+	return start_grid_slots[slot_index]
+
+
+func register_ai(agent_id: StringName, skill: AiDifficultyProfile.SkillTier, start_dist_m: float = 0.0, start_lat_m: float = 0.0) -> void:
 	var profile: AiDifficultyProfile = AiDifficultyProfile.create_for_tier(skill)
 	var driver: AiDriverController = AiDriverController.new(profile)
 	driver.current_spline_distance_m = start_dist_m
 	var planner: AiTacticalPlanner = AiTacticalPlanner.new()
+	planner.current_lateral_offset_m = start_lat_m
 	agents.append({
 		"id": agent_id,
 		"driver": driver,

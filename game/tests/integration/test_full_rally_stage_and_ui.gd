@@ -616,3 +616,50 @@ func test_unique_vehicle_plates_and_distinct_ai_team_liveries() -> String:
 	await _tree.physics_frame
 	WorldOrigin.reset_origin()
 	return ""
+
+
+func test_start_grid_staggered_spacing_eliminates_bumper_rubbing() -> String:
+	StageLaunchConfig.configure_endless()
+	StageLaunchConfig.ai_opponent_count = 3
+	var scene: PackedScene = load("res://scenes/rally_stage/rally_stage.tscn") as PackedScene
+	var stage: Node3D = scene.instantiate() as Node3D
+	_tree.root.add_child(stage)
+	await _tree.physics_frame
+
+	var slots: Array[Dictionary] = stage.ai_coordinator.start_grid_slots
+	if slots.size() != 4:
+		var sz: int = slots.size()
+		stage.queue_free()
+		await _tree.physics_frame
+		return "Expected 4 staggered start grid slots (1 player + 3 AI), got %d" % sz
+
+	for k: int in range(slots.size() - 1):
+		var d0: float = float(slots[k]["spline_dist"])
+		var d1: float = float(slots[k + 1]["spline_dist"])
+		var lat0: float = float(slots[k]["lateral_offset"])
+		var lat1: float = float(slots[k + 1]["lateral_offset"])
+		if (d1 - d0) < 6.5:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Longitudinal grid spacing too small between slot %d and %d: %.2fm (< 6.5m)" % [k, k + 1, d1 - d0]
+		if absf(lat1 - lat0) < 3.79:
+			stage.queue_free()
+			await _tree.physics_frame
+			return "Lateral staggered separation too small between slot %d and %d: %.2fm (< 3.8m)" % [k, k + 1, absf(lat1 - lat0)]
+
+	# Verify actual spawned 3D vehicle bodies have zero bumper-rubbing overlap (all pairwise >= 6.5m)
+	var all_cars: Array[RallyVehicleBody] = [stage.player_vehicle]
+	for av: RallyVehicleBody in stage.ai_vehicles:
+		all_cars.append(av)
+	for a: int in range(all_cars.size()):
+		for b: int in range(a + 1, all_cars.size()):
+			var sep: float = all_cars[a].global_position.distance_to(all_cars[b].global_position)
+			if sep < 6.5:
+				stage.queue_free()
+				await _tree.physics_frame
+				return "Bumper-rubbing spawn detected between car %d and %d: %.2fm (< 6.5m)" % [a, b, sep]
+
+	stage.queue_free()
+	await _tree.physics_frame
+	WorldOrigin.reset_origin()
+	return ""

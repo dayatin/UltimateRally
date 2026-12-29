@@ -149,7 +149,19 @@ func _ready() -> void:
 	var spawn_y: float = _compute_spawn_height(base_cfg)
 	var effective_cfg: VehicleConfig = tuning_setup.apply_to_config(base_cfg)
 	effective_cfg.lsd_lock_ratio = clampf(effective_cfg.lsd_lock_ratio + 0.06 * float(clampi(player_spec.diff_level, 0, 3)), 0.20, 0.90)
-	player_vehicle = _create_rally_vehicle(effective_cfg, true, spawn_s.position + Vector3(0.0, spawn_y, 0.0), spawn_s.forward)
+	ai_coordinator = AiRaceCoordinator.new()
+	add_child(ai_coordinator)
+	ai_coordinator.setup(streamer.spline)
+	var grid_ai_count: int = clampi(StageLaunchConfig.ai_opponent_count, 0, 3) if race_mode != RaceModeController.RaceMode.TIME_TRIAL else 0
+	var player_spawn_pos: Vector3 = spawn_s.position + Vector3(0.0, spawn_y, 0.0)
+	var player_spawn_fwd: Vector3 = spawn_s.forward
+	if grid_ai_count > 0:
+		ai_coordinator.build_start_grid(1 + grid_ai_count, 10.0)
+		var p_slot: Dictionary = ai_coordinator.get_start_grid_slot(0)
+		if not p_slot.is_empty():
+			player_spawn_pos = (p_slot["position"] as Vector3) + Vector3(0.0, spawn_y, 0.0)
+			player_spawn_fwd = p_slot["forward"] as Vector3
+	player_vehicle = _create_rally_vehicle(effective_cfg, true, player_spawn_pos, player_spawn_fwd)
 	player_rig = RallyVehicleRig.new(player_vehicle.config)
 	tuning_setup.apply_to_rig(player_rig)
 	player_rig.apply_build_spec(player_spec)
@@ -177,9 +189,6 @@ func _ready() -> void:
 	add_child(player_vehicle)
 
 	# Spawn live multi-car AI opponents or Time Trial Ghost Car
-	ai_coordinator = AiRaceCoordinator.new()
-	add_child(ai_coordinator)
-	ai_coordinator.setup(streamer.spline)
 	if race_mode != RaceModeController.RaceMode.TIME_TRIAL:
 		_spawn_ai_opponents(StageLaunchConfig.ai_opponent_count, StageLaunchConfig.ai_skill)
 	else:
@@ -342,17 +351,21 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
 	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
 	var ai_tq_mults: Array[float] = [0.86, 0.92, 0.97]
-	for i: int in range(clampi(count, 0, 3)):
-		var start_d: float = 17.0 + float(i) * 10.0
-		var lat_off: float = -2.45 if (i % 2) == 0 else 2.45
-		var s: SplineSample = streamer.spline.sample_at_distance(start_d)
+	var spawn_count: int = clampi(count, 0, 3)
+	if ai_coordinator.start_grid_slots.size() < 1 + spawn_count:
+		ai_coordinator.build_start_grid(1 + spawn_count, 10.0)
+	for i: int in range(spawn_count):
+		var slot: Dictionary = ai_coordinator.get_start_grid_slot(i + 1)
+		var start_d: float = float(slot.get("spline_dist", 10.0 + float(i + 1) * AiRaceCoordinator.GRID_LONGITUDINAL_SPACING_M))
+		var lat_off: float = float(slot.get("lateral_offset", 0.0))
+		var s: SplineSample = slot.get("sample", streamer.spline.sample_at_distance(start_d)) as SplineSample
 		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
 		var base_ai_cfg: VehicleConfig = entry["config"] as VehicleConfig
 		var cfg: VehicleConfig = base_ai_cfg.duplicate(true) as VehicleConfig
 		# Keep AI performance fairly matched to the player's car while preserving unique body designs
 		cfg.peak_torque_nm = player_base_tq * ai_tq_mults[i]
 		cfg.drivetrain = player_dt
-		var spawn_pos: Vector3 = s.position + s.right * lat_off + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
+		var spawn_pos: Vector3 = (slot.get("position", s.position + s.right * lat_off) as Vector3) + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
 		ai_car.name = "AiRallyCar_%d" % i
 		var ai_spec: VehicleBuildSpec = VehicleBuildSpec.create_ai_team_spec(entry, i + 1, used_plates)
@@ -382,7 +395,7 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		ai_vehicles.append(ai_car)
 		ai_rigs.append(rig)
 		ai_glb_adapters.append(glb_ad)
-		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d)
+		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d, lat_off)
 
 
 func _spawn_ghost_car(cfg: VehicleConfig) -> void:
