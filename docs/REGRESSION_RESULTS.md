@@ -70,3 +70,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `3324d33` | `8.3.1` | `203 passed, 0 failed` | ETC2/ASTC & S3TC/BPTC verified; Mobile Balanced `mip_bias 0.35 -> 0.15` | +0 MB VRAM | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `d3c3c44` | `8.3.2` | `203 passed, 0 failed` | `Mobile Balanced` `res_scale 0.78 -> 0.80` + OLED sky debanding enabled | Sharper mobile sky & silhouettes | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `4488cc4` | `8.3.3` | `204 passed, 0 failed` | Adaptive res hysteresis verified (0 oscillation over 120 borderline frames) | **Stage 8 COMPLETE (`66/96`)**; `QG-08` -> `CONDITIONAL` | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
+| 2026-12-29 | `be29e81` | `9.1.1` | `204 passed, 0 failed` | `30 Hz` HUD/minimap/standings throttle + skip hidden GLB-backed rigs | Cuts ~75% UI/sort CPU at 120 Hz | None | `PASS` |

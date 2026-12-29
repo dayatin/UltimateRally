@@ -40,6 +40,7 @@ var _opp_positions_buf: Array[Vector3] = []
 var _ai_hold_input: InputState = null
 var _empty_hazards: Array[Vector3] = []
 var _weather_apply_accum: float = 0.0
+var _hud_update_accum: float = 0.0
 var _last_applied_res_scale: float = -1.0
 
 
@@ -484,9 +485,10 @@ func _physics_process(delta: float) -> void:
 			)
 		ai_v.set_input_state(ai_in)
 		_enforce_terrain_containment(ai_v, streamer.current_distance_m)
-		ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
 		if i < ai_glb_adapters.size() and ai_glb_adapters[i] != null:
 			ai_glb_adapters[i].update_from_telemetry(ai_v.telemetry, ai_v.config, delta)
+		else:
+			ai_rigs[i].update_from_telemetry(ai_v.telemetry, ai_in, weather_ctrl.current_weather, null, weather_ctrl.headlights_recommended, delta)
 		_opp_positions_buf.append(ai_v.global_position + origin_off)
 
 	# Update Time Trial Ghost Car playback from reference best-run ghost (not live recording)
@@ -505,18 +507,23 @@ func _physics_process(delta: float) -> void:
 			_last_applied_res_scale = next_scale
 			adaptive_res.apply_to_viewport(get_viewport())
 
-	# Compute live standings rank
+	# Compute live standings rank & refresh HUD/minimap at ~30 Hz (saves ~75% UI/sort CPU at 120 Hz physics)
 	var total_racers: int = 1 + ai_vehicles.size()
-	var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
-	_last_rank = 1
-	for idx: int in range(standings.size()):
-		if bool(standings[idx].get("is_player", false)):
-			_last_rank = idx + 1
-			break
+	_hud_update_accum += delta
+	var should_update_hud: bool = _hud_update_accum >= 0.033
+	if should_update_hud:
+		_hud_update_accum = 0.0
+		var standings: Array[Dictionary] = ai_coordinator.get_standings(streamer.current_distance_m)
+		_last_rank = 1
+		for idx: int in range(standings.size()):
+			if bool(standings[idx].get("is_player", false)):
+				_last_rank = idx + 1
+				break
 
-	player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
 	if player_glb_adapter != null:
 		player_glb_adapter.update_from_telemetry(tel, player_vehicle.config, delta)
+	else:
+		player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
 	vfx_ctrl.update_weather_precipitation(weather_ctrl.current_weather, player_vehicle.global_position)
@@ -526,8 +533,9 @@ func _physics_process(delta: float) -> void:
 	codriver_gen.update_for_vehicle(streamer.current_distance_m, tel.speed_mps, streamer.spline)
 	codriver_speech.step_queue(delta)
 	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position + origin_off, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
-	hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
-	hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, _opp_positions_buf)
+	if should_update_hud:
+		hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
+		hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, _opp_positions_buf)
 
 	if race_ctrl.state == RallyEnums.RaceState.FINISHED and not _finish_handled:
 		_handle_stage_finished()
