@@ -34,3 +34,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `9846424` | `4.2.1` | `196 passed, 0 failed` | Widened roads `+1.6 m` (`10.4–12.0 m`) across all biomes | Windows `BOOT_OK` (`9846424`) | None | `PASS` |
 | 2026-12-29 | `03988f6` | `4.2.2` | `196 passed, 0 failed` | Shader ruts/berm/spill/ditch aligned to widened roads | PBR anti-tiling/AO/puddles verified | None | `PASS` |
 | 2026-12-29 | `58092fa` | `4.2.3` | `196 passed, 0 failed` (audit) | All barriers/bollards/lamps/gantry clear widened roads | Phase 4.2 COMPLETE | None | `PASS` |
+| 2026-12-29 | `8f9b968` | `4.3.1` | `196 passed, 0 failed` | ACES exposure `0.98`, contrast `1.08–1.13`, sat `1.04–1.14` | Vibrant sunny & crisp overcast | None | `PASS` |

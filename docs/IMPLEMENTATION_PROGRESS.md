@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `30 / 96` subphases `COMPLETED` (**Phase 4.2 COMPLETE**) | Active: **None (awaiting approval for `4.3.1`)** | Rollback baseline: `58092fa`
+**Overall Summary:** `31 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.3.2`)** | Rollback baseline: `8f9b968`
 
 ---
 
@@ -88,8 +88,8 @@
 ### Phase 4.3: Environmental Realism
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `4.3.1` | Improve sunlight, shadows, ambient illumination, lighting consistency | `NOT STARTED` | |
-| `4.3.2` | Enhance sky, clouds, fog, weather, atmosphere, environmental depth | `NOT STARTED` | |
+| `4.3.1` | Improve sunlight, shadows, ambient illumination, lighting consistency | `COMPLETED` | Upgraded ACES exposure & cinematic grading in `day_night_weather_controller.gd` (`exposure: 0.90->0.98` day, `contrast: 1.08–1.13`, `saturation: 1.04–1.14`, overcast floor `0.94`). **`196/196 PASS`**. |
+| `4.3.2` | Enhance sky, clouds, fog, weather, atmosphere, environmental depth | `NOT STARTED` | Next subphase |
 | `4.3.3` | Implement performant vegetation motion, particles, environmental animations | `NOT STARTED` | |
 
 ## STAGE 5: Expansive New Tracks
