@@ -656,6 +656,7 @@ static func spawn_landmarks_for_stage(
 	)
 	if is_city_biome:
 		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
+	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
 	WaterFeatureBuilder.spawn_water_features_for_stage(root, spline, biome, stage_length_m)
 	return root
 
@@ -815,7 +816,223 @@ static func _spawn_urban_avenue_details(
 		ped_xfs.append(Transform3D(Basis.IDENTITY, sp.position + rightp * lat_p + Vector3(0.0, 0.88, 0.0)))
 		d_ped += 40.0
 		p_i += 1
-	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, true)
+	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, false)
+
+
+## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /
+## newsstands, Russian/Nordic snowbanks, marshal/spectator zones & sagging utility cables
+## using consolidated MultiMesh / merged-mesh draw calls (<= 5 draw calls total).
+static func _spawn_regional_street_furniture_and_zones(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float
+) -> void:
+	var max_d: float = maxf(stage_length_m, 600.0)
+	var sample0: SplineSample = spline.sample_at_distance(0.0)
+	var half_w: float = sample0.road_half_width
+	var is_city: bool = (
+		biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome == RallyEnums.BiomeType.DESERT_CITY
+		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+
+	var vcol_mat: StandardMaterial3D = StandardMaterial3D.new()
+	vcol_mat.vertex_color_use_as_albedo = true
+	vcol_mat.roughness = 0.72
+	vcol_mat.metallic = 0.12
+
+	if is_city:
+		# 1. Fire hydrants & dual-blade street signs every 64m (0%-100%)
+		var hs_mesh: ArrayMesh = _build_hydrant_and_sign_mesh(biome)
+		var hs_xfs: Array[Transform3D] = []
+		var d_hs: float = 18.0
+		var hs_i: int = 0
+		while d_hs < max_d:
+			var s: SplineSample = spline.sample_at_distance(fposmod(d_hs, max_d))
+			var fwd: Vector3 = Vector3(s.forward.x, 0.0, s.forward.z).normalized()
+			var right: Vector3 = fwd.cross(Vector3.UP).normalized()
+			var side: float = -1.0 if (hs_i % 2 == 0) else 1.0
+			var b: Basis = Basis.looking_at(fwd if side > 0.0 else -fwd, Vector3.UP)
+			hs_xfs.append(Transform3D(b, s.position + right * (side * (half_w + 1.05)) + Vector3(0.0, 0.16, 0.0)))
+			d_hs += 64.0
+			hs_i += 1
+		_add_multimesh(parent, "UrbanHydrantsAndSignsMMI", hs_mesh, vcol_mat, hs_xfs, 0.0, false)
+
+		# 2. Bus shelters & newsstand kiosks every 120m (0%-100%)
+		var sh_mesh: ArrayMesh = _build_bus_shelter_kiosk_mesh(biome)
+		var sh_xfs: Array[Transform3D] = []
+		var d_sh: float = 48.0
+		var sh_i: int = 0
+		while d_sh < max_d:
+			var s2: SplineSample = spline.sample_at_distance(fposmod(d_sh, max_d))
+			var fwd2: Vector3 = Vector3(s2.forward.x, 0.0, s2.forward.z).normalized()
+			var right2: Vector3 = fwd2.cross(Vector3.UP).normalized()
+			var side2: float = 1.0 if (sh_i % 2 == 0) else -1.0
+			var b2: Basis = Basis.looking_at(-right2 * side2, Vector3.UP)
+			sh_xfs.append(Transform3D(b2, s2.position + right2 * (side2 * (half_w + 3.15)) + Vector3(0.0, 0.18, 0.0)))
+			d_sh += 120.0
+			sh_i += 1
+		_add_multimesh(parent, "UrbanSheltersKiosksMMI", sh_mesh, vcol_mat, sh_xfs, 0.0, false)
+
+	# 3. Ploughed winter snowbanks (Russian City & Nordic Snow, albedo clamped <= 0.78 linear)
+	if biome == RallyEnums.BiomeType.RUSSIAN_CITY or biome == RallyEnums.BiomeType.NORDIC_SNOW:
+		var sb_mesh: BoxMesh = BoxMesh.new()
+		sb_mesh.size = Vector3(1.4, 0.65, 6.2)
+		var sb_mat: StandardMaterial3D = StandardMaterial3D.new()
+		sb_mat.albedo_color = PbrMaterialFactory.clamp_snow_albedo(Color(0.75, 0.80, 0.86))
+		sb_mat.roughness = 0.88
+		var sb_xfs: Array[Transform3D] = []
+		var d_sb: float = 20.0
+		var sb_i: int = 0
+		while d_sb < max_d:
+			var ss: SplineSample = spline.sample_at_distance(fposmod(d_sb, max_d))
+			var fwds: Vector3 = Vector3(ss.forward.x, 0.0, ss.forward.z).normalized()
+			var rights: Vector3 = fwds.cross(Vector3.UP).normalized()
+			var side_s: float = -1.0 if (sb_i % 2 == 0) else 1.0
+			var bs: Basis = Basis.looking_at(fwds, Vector3.UP)
+			sb_xfs.append(Transform3D(bs, ss.position + rights * (side_s * (half_w + 4.35)) + Vector3(0.0, 0.25, 0.0)))
+			d_sb += 44.0
+			sb_i += 1
+		_add_multimesh(parent, "RussianSnowbanksMMI", sb_mesh, sb_mat, sb_xfs, 0.0, false)
+
+	# 4. Marshal & spectator safety zones (tape fence + marshal flag posts every 180m across 0%-100%)
+	var mz_mesh: ArrayMesh = _build_marshal_spectator_zone_mesh()
+	var mz_xfs: Array[Transform3D] = []
+	var d_mz: float = 95.0
+	var mz_i: int = 0
+	while d_mz < max_d:
+		var sm: SplineSample = spline.sample_at_distance(fposmod(d_mz, max_d))
+		var fwdm: Vector3 = Vector3(sm.forward.x, 0.0, sm.forward.z).normalized()
+		var rightm: Vector3 = fwdm.cross(Vector3.UP).normalized()
+		var side_m: float = 1.0 if (mz_i % 2 == 0) else -1.0
+		var bm: Basis = Basis.looking_at(fwdm, Vector3.UP)
+		var lat_m: float = side_m * (half_w + (4.2 if is_city else 5.4))
+		mz_xfs.append(Transform3D(bm, sm.position + rightm * lat_m + Vector3(0.0, 0.14 if is_city else -0.05, 0.0)))
+		d_mz += 180.0
+		mz_i += 1
+	_add_multimesh(parent, "MarshalSpectatorZonesMMI", mz_mesh, vcol_mat, mz_xfs, 0.0, false)
+
+	# 5. Sagging overhead utility cables spanning pole-to-pole along 0%-100% (1 merged draw call)
+	_build_sagging_utility_cables(parent, spline, max_d, half_w + (4.0 if is_city else 6.8))
+
+
+static func _append_vcol_box(st: SurfaceTool, center: Vector3, size: Vector3, col: Color) -> void:
+	var hx: float = size.x * 0.5
+	var hy: float = size.y * 0.5
+	var hz: float = size.z * 0.5
+	var c000: Vector3 = center + Vector3(-hx, -hy, -hz)
+	var c100: Vector3 = center + Vector3(hx, -hy, -hz)
+	var c110: Vector3 = center + Vector3(hx, hy, -hz)
+	var c010: Vector3 = center + Vector3(-hx, hy, -hz)
+	var c001: Vector3 = center + Vector3(-hx, -hy, hz)
+	var c101: Vector3 = center + Vector3(hx, -hy, hz)
+	var c111: Vector3 = center + Vector3(hx, hy, hz)
+	var c011: Vector3 = center + Vector3(-hx, hy, hz)
+	var quads: Array[Array] = [
+		[c001, c101, c111, c011], [c100, c000, c010, c110],
+		[c000, c001, c011, c010], [c101, c100, c110, c111],
+		[c011, c111, c110, c010], [c000, c100, c101, c001],
+	]
+	for q: Array in quads:
+		st.set_color(col); st.add_vertex(q[0] as Vector3)
+		st.set_color(col); st.add_vertex(q[1] as Vector3)
+		st.set_color(col); st.add_vertex(q[2] as Vector3)
+		st.set_color(col); st.add_vertex(q[0] as Vector3)
+		st.set_color(col); st.add_vertex(q[2] as Vector3)
+		st.set_color(col); st.add_vertex(q[3] as Vector3)
+
+
+static func _build_hydrant_and_sign_mesh(biome: RallyEnums.BiomeType) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hyd_col: Color = Color(0.76, 0.14, 0.12) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.78, 0.62, 0.24) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.74, 0.24, 0.16))
+	var sign_col: Color = Color(0.10, 0.44, 0.22) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.14, 0.34, 0.56) if biome == RallyEnums.BiomeType.RUSSIAN_CITY else Color(0.16, 0.38, 0.34))
+	# Hydrant body + bonnet + side nozzles
+	_append_vcol_box(st, Vector3(0.0, 0.42, 0.0), Vector3(0.32, 0.84, 0.32), hyd_col)
+	_append_vcol_box(st, Vector3(0.0, 0.88, 0.0), Vector3(0.38, 0.14, 0.38), Color(0.22, 0.24, 0.26))
+	_append_vcol_box(st, Vector3(0.0, 0.62, 0.0), Vector3(0.48, 0.14, 0.16), Color(0.68, 0.70, 0.72))
+	# Adjacent street-sign pole + twin crossed street-name blades
+	_append_vcol_box(st, Vector3(0.0, 1.65, 1.4), Vector3(0.09, 3.30, 0.09), Color(0.30, 0.32, 0.36))
+	_append_vcol_box(st, Vector3(0.0, 3.15, 1.4), Vector3(0.95, 0.24, 0.05), sign_col)
+	_append_vcol_box(st, Vector3(0.0, 2.86, 1.4), Vector3(0.05, 0.24, 0.95), sign_col)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_bus_shelter_kiosk_mesh(biome: RallyEnums.BiomeType) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var frame_col: Color = Color(0.16, 0.18, 0.22) if biome == RallyEnums.BiomeType.NEW_YORK_CITY else (Color(0.64, 0.54, 0.40) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.22, 0.30, 0.38))
+	var roof_col: Color = PbrMaterialFactory.clamp_snow_albedo(Color(0.76, 0.80, 0.86)) if biome == RallyEnums.BiomeType.RUSSIAN_CITY else frame_col
+	# Roof canopy + 3 vertical stanchions + glass back screen + illuminated ad-panel + bench
+	_append_vcol_box(st, Vector3(0.0, 2.65, 0.0), Vector3(4.2, 0.18, 1.65), roof_col)
+	for sx: float in [-1.95, 0.0, 1.95]:
+		_append_vcol_box(st, Vector3(sx, 1.32, -0.68), Vector3(0.14, 2.64, 0.14), frame_col)
+	_append_vcol_box(st, Vector3(0.0, 1.45, -0.72), Vector3(3.85, 2.15, 0.06), Color(0.32, 0.44, 0.56))
+	_append_vcol_box(st, Vector3(1.98, 1.35, 0.0), Vector3(0.18, 2.10, 1.35), Color(0.78, 0.66, 0.24))
+	_append_vcol_box(st, Vector3(-0.35, 0.48, -0.25), Vector3(2.4, 0.12, 0.52), Color(0.42, 0.32, 0.22))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_marshal_spectator_zone_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Safety tape fence posts + high-vis orange/white rally tape + marshal flag pole
+	for sz: float in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+		_append_vcol_box(st, Vector3(0.0, 0.58, sz), Vector3(0.09, 1.16, 0.09), Color(0.24, 0.26, 0.28))
+	_append_vcol_box(st, Vector3(0.0, 0.96, 0.0), Vector3(0.04, 0.14, 8.1), Color(0.92, 0.36, 0.08))
+	_append_vcol_box(st, Vector3(0.0, 0.62, 0.0), Vector3(0.04, 0.12, 8.1), Color(0.84, 0.84, 0.82))
+	# Marshal flag post + yellow caution pennant
+	_append_vcol_box(st, Vector3(0.35, 1.35, -3.6), Vector3(0.07, 2.70, 0.07), Color(0.82, 0.82, 0.80))
+	_append_vcol_box(st, Vector3(0.35, 2.42, -3.15), Vector3(0.04, 0.46, 0.82), Color(0.94, 0.78, 0.10))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_sagging_utility_cables(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	max_d: float,
+	lat_offset: float
+) -> void:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var span_m: float = 48.0
+	var segs: int = 4
+	var cable_r: float = 0.032
+	var d_start: float = 10.0
+	while d_start + span_m < max_d:
+		var s0: SplineSample = spline.sample_at_distance(fposmod(d_start, max_d))
+		var s1: SplineSample = spline.sample_at_distance(fposmod(d_start + span_m, max_d))
+		var r0: Vector3 = Vector3(s0.forward.x, 0.0, s0.forward.z).normalized().cross(Vector3.UP).normalized()
+		var r1: Vector3 = Vector3(s1.forward.x, 0.0, s1.forward.z).normalized().cross(Vector3.UP).normalized()
+		var p_a: Vector3 = s0.position + r0 * lat_offset + Vector3(0.0, 6.2, 0.0)
+		var p_b: Vector3 = s1.position + r1 * lat_offset + Vector3(0.0, 6.2, 0.0)
+		if p_a.distance_to(p_b) < 75.0:
+			var prev: Vector3 = p_a
+			for k: int in range(1, segs + 1):
+				var t: float = float(k) / float(segs)
+				var sag: float = 0.68 * 4.0 * t * (1.0 - t)
+				var cur: Vector3 = p_a.lerp(p_b, t) - Vector3(0.0, sag, 0.0)
+				var perp: Vector3 = Vector3(0.0, cable_r, 0.0)
+				st.add_vertex(prev - perp); st.add_vertex(cur - perp); st.add_vertex(cur + perp)
+				st.add_vertex(prev - perp); st.add_vertex(cur + perp); st.add_vertex(prev + perp)
+				prev = cur
+		d_start += span_m
+	st.generate_normals()
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "SaggingUtilityCables"
+	mi.mesh = st.commit()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.13, 0.15)
+	mat.roughness = 0.75
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta(&"full_loop_mesh", true)
+	parent.add_child(mi)
 
 
 ## Builds a continuous spline-extruded road edge cross-section (gutter -> bevelled curb with

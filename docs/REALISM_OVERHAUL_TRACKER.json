@@ -441,10 +441,10 @@
       "phase": "4.3",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Populate 0%-100% of all tracks with regional street furniture, rally chevrons & cables + test_urban_lap_wrap_density.gd",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Consolidated MultiMesh 0%-100% regional street furniture in TrackLandmarkLibrary (hydrants + dual-blade street signs, bus shelters/kiosks, Russian/Nordic ploughed snowbanks <=0.78 linear, marshal/spectator safety zones, parabolic sagging utility cables) + test_urban_lap_wrap_density.gd; 229/229 PASS, live OpenGL3 NYC props150m=175 dc=614 / Desert props150m=126 dc=622 / Russian props150m=149 dc=641 (all <=650), security_audit PASS",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T17:37:46Z"
     },
     {
       "id": "S4.4.1",

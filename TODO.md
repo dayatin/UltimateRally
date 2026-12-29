@@ -14,7 +14,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S4.1.2`: Rebuild NYC, Desert & Russian buildings (`>= 8` archetypes/city) with shopfronts, doors, signage, awnings, cornices, fire escapes, mashrabiya, onion domes & rooftop HVAC
 - [x] `S4.2.1`: Eliminate icosphere tree fallbacks; rebuild regional trees with tapered bark trunks/branches + layered alpha-scissor leaf/needle cards with wind sway
 - [x] `S4.2.2`: Replace moss pillow blobs with `MultiMesh` grass tufts, shrubs, ferns, wildflowers, desert scrub, fallen leaves & rock scree
-- [ ] `S4.3.1`: Populate NYC, Desert, Russian & Rural tracks `0%–100%` with regional streetlamps, traffic signals, signage, shelters, snowbanks, chevrons & spectator zones + `test_urban_lap_wrap_density.gd`
+- [x] `S4.3.1`: Populate NYC, Desert, Russian & Rural tracks `0%–100%` with regional streetlamps, traffic signals, signage, shelters, snowbanks, chevrons & spectator zones + `test_urban_lap_wrap_density.gd`
 - [ ] `S4.4.1`: Build `UrbanTrafficController` (spline-lane civilian traffic synced to traffic lights; parked cars & cross-street traffic in closed GP circuits)
 - [ ] `S4.4.2`: Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators
 
