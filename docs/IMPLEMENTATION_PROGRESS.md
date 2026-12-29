@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `85 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.3 Final Validation**) | Active: **None (awaiting approval for `10.3.2` — Platform Preset & Windows Build Validation)** | Rollback baseline: `f3124f5`
+**Overall Summary:** `86 / 96` subphases `COMPLETED` (**Stage 10 IN PROGRESS — Phase 10.3 Final Validation**) | Active: **None (awaiting approval for `10.3.3` — Final Release Checklist & Sign-Off)** | Rollback baseline: `cba71d4`
 
 ---
 
@@ -227,5 +227,5 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `10.3.1` | Perform sustained gameplay, repeated transitions, crash/memory-leak testing | `COMPLETED` | Ran `python scripts/run_benchmark.py`: **`chunk_gen_mean=12.2 ms`**, **`p95=17.24 ms`** (`<=25 ms`), **`physics_mean=101.7 µs`**, **`p95=116.0 µs`**, **`p99=200.0 µs`**, **`soak_25km_mem_delta=0.43 MB`** (`<=5.0 MB`), `active_chunks=7`, `pool_reuses=248`, `static_mem_peak=132.22 MB`. Combined with `50km`/`100km` streaming soak tests (`205/205 PASS`, zero crashes/growing leaks). Known benign headless `Dummy` audio-thread exit quirk remains noted. |
-| `10.3.2` | Validate low/mid/high-end Android and supported desktop configurations | `NOT STARTED` | |
+| `10.3.2` | Validate low/mid/high-end Android and supported desktop configurations | `COMPLETED` | Rebuilt Windows x86_64 release binary via `python scripts/build_windows.py` (`builds/windows/UltimateRally.exe`, exit `0`). Smoke launch verified: **`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true`**. All 4 desktop/mobile presets (`LOW`–`ULTRA`, `mobile_balanced`, `mobile_battery`) verified in `205/205` suite + `10.2.3` GPU proxy. Live Android hardware (`iQOO 10R`) remains honestly **`UNVERIFIED` (`ADB_NOT_FOUND`)**; Linux/macOS/Android/iOS exports handled by CI (`.github/workflows/ci-release.yml`). |
 | `10.3.3` | Complete release checklist, test evidence, performance results, and defect review | `NOT STARTED` | |

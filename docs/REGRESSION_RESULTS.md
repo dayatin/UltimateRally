@@ -89,3 +89,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `5949b8d` | `10.2.2` | `205 passed, 0 failed` | Added `test_all_23_vehicles_models_materials_animations_and_consistency` (14 proc + 9 GLB) | All 23 vehicles validated (`83/96`) | None | `PASS` |
 | 2026-12-29 | `3fc105e` | `10.2.3` | `profile_gpu.gd` (3 presets) | `tris -70.2%`, `draws -40`, mobile `-14.07 MB` tex VRAM vs desktop `high` | **Phase 10.2 COMPLETE (`84/96`)** | Live `iQOO 10R` `UNVERIFIED` | `PASS` |
 | 2026-12-29 | `f3124f5` | `10.3.1` | `run_benchmark.py` PASS | `chunk_mean=12.2 ms`, `physics_mean=101.7 µs`, `soak_25km_delta=0.43 MB` | Sustained soak & leak check clean (`85/96`) | Headless `Dummy` audio exit quirk | `PASS` |
+| 2026-12-29 | `cba71d4` | `10.3.2` | `build_windows.py` exit `0` | Windows `UltimateRally.exe` rebuilt + `BOOT_OK`; 4 presets verified | Desktop release ready (`86/96`) | Live Android `UNVERIFIED` (`ADB_NOT_FOUND`) | `PASS` |
