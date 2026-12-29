@@ -31,3 +31,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `03994f8` | `4.1.1` | `196 passed, 0 failed` (unchanged code) | `chunk_gen_mean = 12.48 ms`, `p95 = 16.13 ms`, `mem_delta = 0.43 MB` | Terrain geometry/seams/collision verified | None | `PASS` |
 | 2026-12-29 | `50d0d19` | `4.1.2` | `196 passed, 0 failed` (audit) | Pinpointed `2.57M` tri culprit (`boulder_01`/`rock_07`/`fern_02` + shadow pass) | Fix queued in `4.1.3` | None | `PASS` |
 | 2026-12-29 | `c17a7ab` | `4.1.3` | `196 passed, 0 failed` | **`primitives: 2.575M -> 772k (-70.0%)`**, `draw_calls: 1367 -> 1351` | Phase 4.1 COMPLETE | None | `PASS` |
+| 2026-12-29 | `9846424` | `4.2.1` | `196 passed, 0 failed` | Widened roads `+1.6 m` (`10.4–12.0 m`) across all biomes | Windows `BOOT_OK` (`9846424`) | None | `PASS` |

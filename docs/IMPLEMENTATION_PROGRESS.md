@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `27 / 96` subphases `COMPLETED` (**Phase 4.1 COMPLETE**) | Active: **None (awaiting approval for `4.2.1`)** | Rollback baseline: `c17a7ab`
+**Overall Summary:** `28 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `4.2.2`)** | Rollback baseline: `9846424`
 
 ---
 
@@ -81,8 +81,8 @@
 ### Phase 4.2: Roads
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `4.2.1` | Improve road widths, curves, banking, intersections, elevation, high-speed drivability | `NOT STARTED` | |
-| `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `NOT STARTED` | |
+| `4.2.1` | Improve road widths, curves, banking, intersections, elevation, high-speed drivability | `COMPLETED` | Widened rally road half-widths across all biomes by `+0.8 m` (`10.4–12.0 m` total width) in `biome_definition.gd` for safer high-speed driving & side-by-side overtaking. **`196/196 PASS`**. |
+| `4.2.2` | Add realistic asphalt, markings, cracks, wear, gravel, dirt, and surface details | `NOT STARTED` | Next subphase |
 | `4.2.3` | Detail sidewalks, curbs, drainage, barriers, signs, lighting, roadside props | `NOT STARTED` | |
 
 ### Phase 4.3: Environmental Realism

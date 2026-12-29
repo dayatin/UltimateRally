@@ -21,7 +21,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Alpine Pass"
 			def.primary_surface = RallyEnums.SurfaceType.TARMAC
 			def.secondary_surface = RallyEnums.SurfaceType.GRAVEL
-			def.road_half_width_m = 4.4
+			def.road_half_width_m = 5.2
 			def.max_grade_rad = 0.16
 			def.max_curvature = 0.028
 			def.banking_factor = 2.4
@@ -31,7 +31,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Forest Gravel"
 			def.primary_surface = RallyEnums.SurfaceType.GRAVEL
 			def.secondary_surface = RallyEnums.SurfaceType.MUD
-			def.road_half_width_m = 4.6
+			def.road_half_width_m = 5.4
 			def.max_grade_rad = 0.13
 			def.max_curvature = 0.022
 			def.banking_factor = 1.8
@@ -41,7 +41,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Desert Canyon"
 			def.primary_surface = RallyEnums.SurfaceType.SAND
 			def.secondary_surface = RallyEnums.SurfaceType.GRAVEL
-			def.road_half_width_m = 5.2
+			def.road_half_width_m = 6.0
 			def.max_grade_rad = 0.12
 			def.max_curvature = 0.018
 			def.banking_factor = 1.5
@@ -51,7 +51,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Nordic Snow"
 			def.primary_surface = RallyEnums.SurfaceType.SNOW
 			def.secondary_surface = RallyEnums.SurfaceType.ICE
-			def.road_half_width_m = 4.8
+			def.road_half_width_m = 5.6
 			def.max_grade_rad = 0.11
 			def.max_curvature = 0.020
 			def.banking_factor = 1.4
@@ -61,7 +61,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Volcanic Ash"
 			def.primary_surface = RallyEnums.SurfaceType.VOLCANIC_ASH
 			def.secondary_surface = RallyEnums.SurfaceType.GRAVEL
-			def.road_half_width_m = 4.6
+			def.road_half_width_m = 5.4
 			def.max_grade_rad = 0.16
 			def.max_curvature = 0.025
 			def.banking_factor = 2.0
@@ -71,7 +71,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Tropical Rainforest"
 			def.primary_surface = RallyEnums.SurfaceType.MUD
 			def.secondary_surface = RallyEnums.SurfaceType.GRAVEL
-			def.road_half_width_m = 4.4
+			def.road_half_width_m = 5.2
 			def.max_grade_rad = 0.14
 			def.max_curvature = 0.026
 			def.banking_factor = 1.7
@@ -81,7 +81,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Coastal Cliff"
 			def.primary_surface = RallyEnums.SurfaceType.TARMAC
 			def.secondary_surface = RallyEnums.SurfaceType.GRAVEL
-			def.road_half_width_m = 4.5
+			def.road_half_width_m = 5.3
 			def.max_grade_rad = 0.13
 			def.max_curvature = 0.024
 			def.banking_factor = 2.1
@@ -91,7 +91,7 @@ static func create_default(b_type: RallyEnums.BiomeType) -> BiomeDefinition:
 			def.display_name = "Autumn Highland"
 			def.primary_surface = RallyEnums.SurfaceType.GRAVEL
 			def.secondary_surface = RallyEnums.SurfaceType.MUD
-			def.road_half_width_m = 4.6
+			def.road_half_width_m = 5.4
 			def.max_grade_rad = 0.14
 			def.max_curvature = 0.023
 			def.banking_factor = 1.9
