@@ -78,3 +78,4 @@ Append-only verification history per completed subphase. Never overwrite prior e
 | 2026-12-29 | `0c26f2d` | `9.2.3` | `204 passed, 0 failed` | `camera.far 1500 -> 950 m` + full LOD/vis-range verification | **Phase 9.2 COMPLETE (`72/96` = 75%)** | None | `PASS` |
 | 2026-12-29 | `4af477f` | `9.3.1` | Diagnostic-only (`204/204` baseline) | 5 static caches audited; **pinpointed 3× `AudioStreamGeneratorPlayback` exit leaks** | Fix queued in `9.3.3` | 3 ObjectDB exit leaks | `PASS` |
 | 2026-12-29 | `4b53347` | `9.3.2` | `204 passed, 0 failed` | `PbrMaterialFactory.clear_caches()` + `TrackLandmarkLibrary.clear_scene_cache()` on exit | Prevents cross-track RAM retention | 3 ObjectDB exit leaks (`9.3.3`) | `PASS` |
+| 2026-12-29 | `0e7d5a0` | `9.3.3` | `204 passed, 0 failed` | Explicit audio teardown + `0.43 MB` 25 km soak delta verified | **Phase 9.3 COMPLETE (`75/96`)** | Headless `Dummy` audio exit quirk | `PASS` |
