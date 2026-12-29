@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `67 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.1.2` — Collision & Physics Simulation Efficiency)** | Rollback baseline: `be29e81`
+**Overall Summary:** `68 / 96` subphases `COMPLETED` (**Stage 9 IN PROGRESS**) | Active: **None (awaiting approval for `9.1.3` — AI Navigation & Scheduling Efficiency)** | Rollback baseline: `11ead51`
 
 ---
 
@@ -183,7 +183,7 @@
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
 | `9.1.1` | Optimize main-thread processing and per-frame workload | `COMPLETED` | Throttled HUD, minimap & `ai_coordinator.get_standings()` sort from `60–120 Hz` down to `30 Hz` (`_hud_update_accum >= 0.033 s`), and skipped updating hidden procedural `RallyVehicleRig`s whenever an external CC0 GLB adapter is active (`rally_stage.gd`). **`204/204 PASS`**. |
-| `9.1.2` | Optimize collision detection, physics frequency, simulation efficiency | `NOT STARTED` | |
+| `9.1.2` | Optimize collision detection, physics frequency, simulation efficiency | `COMPLETED` | Verified physics step efficiency via `run_benchmark.py`: **`mean=103.3 µs`** (1.2% of 120 Hz budget), **`p95=116.0 µs`** (`-9.4%` vs `5.4.3`), **`p99=168.0 µs`** (`-13.4%` vs `5.4.3`), `chunk_gen_p95=17.07 ms` (`<=25 ms`), `mem_delta=0.43 MB`. `60 Hz` mobile / `120 Hz` desktop interpolated physics confirmed. |
 | `9.1.3` | Optimize AI navigation, decisions, update scheduling | `NOT STARTED` | |
 
 ### Phase 9.2: GPU
