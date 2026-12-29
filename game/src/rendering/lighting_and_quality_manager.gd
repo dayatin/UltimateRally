@@ -184,11 +184,17 @@ static func configure_sun_light(sun: DirectionalLight3D, profile: GraphicsQualit
 				sun.directional_shadow_split_2 = 0.22
 				sun.directional_shadow_split_3 = 0.50
 	sun.directional_shadow_blend_splits = profile.tier != RallyEnums.QualityTier.LOW
-	sun.directional_shadow_fade_start = 0.84
-	sun.directional_shadow_pancake_size = 24.0
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.25
-	sun.shadow_blur = 1.0 if profile.tier != RallyEnums.QualityTier.LOW else 0.75
+	sun.directional_shadow_fade_start = 0.86
+	sun.directional_shadow_pancake_size = 22.0
+	sun.shadow_bias = 0.025
+	sun.shadow_normal_bias = 1.05
+	match profile.tier:
+		RallyEnums.QualityTier.LOW:
+			sun.shadow_blur = 0.65
+		RallyEnums.QualityTier.MEDIUM:
+			sun.shadow_blur = 0.85
+		_:
+			sun.shadow_blur = 1.15
 
 
 static var _filmic_lut_tex: GradientTexture1D
