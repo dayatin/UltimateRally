@@ -153,10 +153,10 @@
       "phase": "0.3",
       "agent": "perceptual-qa-auditor",
       "title": "Create scripts/capture_full_lap_audit.gd capturing 0%/15%/35%/55%/75%/90% across all 13 tracks + garage/night",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Created scripts/capture_full_lap_audit.gd (0/15/35/55/75/90% checkpoints across all 13 tracks + garage + night_mountain_rally headlight throw + vehicle close-ups + audit_manifest.json); verified live OpenGL3 capture (13/13 smoke frames in 11s, 0 SCRIPT ERROR, 0 leaks)",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-29T15:03:57Z"
     },
     {
       "id": "S0.3.2",

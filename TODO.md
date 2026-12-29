@@ -12,7 +12,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S0.2.1`: Fix `TachometerDial` z-order/layout so RPM needle never overlaps `KM/H` or gear digits
 - [x] `S0.2.2`: Replace shared `UR-07` plates with unique per-vehicle plates & distinct AI team liveries
 - [x] `S0.2.3`: Fix `AiRaceCoordinator` start-grid spacing (`>= 6.5 m` longitudinal, `>= 3.8 m` lateral staggered)
-- [ ] `S0.3.1`: Create `scripts/capture_full_lap_audit.gd` (`0%`–`90%` across all 13 tracks + garage/night)
+- [x] `S0.3.1`: Create `scripts/capture_full_lap_audit.gd` (`0%`–`90%` across all 13 tracks + garage/night)
 - [ ] `S0.3.2`: Create `scripts/audit_frame_metrics.py` + `test_garage_stage_persistence.gd`
 
 ## Upcoming Stages
