@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `32 / 96` subphases `COMPLETED` (**1/3 milestone!**) | Active: **None (awaiting approval for `4.3.3`)** | Rollback baseline: `a41249e`
+**Overall Summary:** `33 / 96` subphases `COMPLETED` (**Stage 4 COMPLETE**) | Active: **None (awaiting approval for `5.1.1` — New York City!)** | Rollback baseline: `bceb83a`
 
 ---
 
@@ -90,7 +90,7 @@
 | :--- | :--- | :--- | :--- |
 | `4.3.1` | Improve sunlight, shadows, ambient illumination, lighting consistency | `COMPLETED` | Upgraded ACES exposure & cinematic grading in `day_night_weather_controller.gd` (`exposure: 0.90->0.98` day, `contrast: 1.08–1.13`, `saturation: 1.04–1.14`, overcast floor `0.94`). **`196/196 PASS`**. |
 | `4.3.2` | Enhance sky, clouds, fog, weather, atmosphere, environmental depth | `COMPLETED` | Sharpened atmospheric depth & clear-day horizon clarity in `day_night_weather_controller.gd` (`base_fog: 0.00072->0.00058`, `fog_sun_scatter: 0.30->0.36`, clear `haze_strength: 0.32->0.24`). **`196/196 PASS`**. |
-| `4.3.3` | Implement performant vegetation motion, particles, environmental animations | `NOT STARTED` | Next subphase |
+| `4.3.3` | Implement performant vegetation motion, particles, environmental animations | `COMPLETED` | Verified GPU vertex-shader foliage wind sway & vehicle wake deflection (`EnvironmentPropMeshBuilder.update_foliage_interactions`) and tier-scaled dust/gravel/mud/spray/weather particles (`SurfaceVfxController.apply_quality_profile`). **`196/196 PASS`**. |
 
 ## STAGE 5: Expansive New Tracks
 
