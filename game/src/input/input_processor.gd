@@ -134,6 +134,7 @@ func build_input_state(
 		0.0,
 		1.0
 	)
+	out.nitrous = bool(kb_raw.get("nitrous", false)) or bool(pad_raw.get("nitrous", false)) or bool(touch_raw.get("nitrous", false))
 	out.shift_up = bool(kb_raw.get("shift_up", false)) or bool(pad_raw.get("shift_up", false)) or bool(touch_raw.get("shift_up", false))
 	out.shift_down = bool(kb_raw.get("shift_down", false)) or bool(pad_raw.get("shift_down", false)) or bool(touch_raw.get("shift_down", false))
 	out.camera_cycle = bool(kb_raw.get("camera_cycle", false)) or bool(pad_raw.get("camera_cycle", false)) or bool(touch_raw.get("camera_cycle", false))

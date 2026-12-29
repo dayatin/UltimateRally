@@ -6,6 +6,7 @@ var throttle: float = 0.0
 var brake: float = 0.0
 var handbrake: float = 0.0
 var clutch: float = 0.0
+var nitrous: bool = false
 var shift_up: bool = false
 var shift_down: bool = false
 var camera_cycle: bool = false
@@ -19,6 +20,7 @@ func reset() -> void:
 	brake = 0.0
 	handbrake = 0.0
 	clutch = 0.0
+	nitrous = false
 	shift_up = false
 	shift_down = false
 	camera_cycle = false
@@ -33,6 +35,7 @@ func clamped_copy() -> InputState:
 	copy.brake = clampf(brake, 0.0, 1.0)
 	copy.handbrake = clampf(handbrake, 0.0, 1.0)
 	copy.clutch = clampf(clutch, 0.0, 1.0)
+	copy.nitrous = nitrous
 	copy.shift_up = shift_up
 	copy.shift_down = shift_down
 	copy.camera_cycle = camera_cycle

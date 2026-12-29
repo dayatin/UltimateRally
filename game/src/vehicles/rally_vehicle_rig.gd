@@ -574,17 +574,28 @@ func update_from_telemetry(
 			_edge_wear = maxf(_edge_wear, dmg_f)
 			apply_wear_state(_dirt_wear, _edge_wear, _dirt_tint)
 
-	# Exhaust anti-lag backfire flame pulse on high-RPM throttle lift-off
+	# Exhaust anti-lag backfire flame pulse & active cyan-blue N2O jet flames (S2.3.2)
 	if telemetry.rpm > 5000.0 and _prev_throttle > 0.65 and input.throttle < 0.25:
 		_backfire_timer = 0.14
 	_prev_throttle = input.throttle
 	if _backfire_timer > 0.0:
 		_backfire_timer = maxf(_backfire_timer - dt, 0.0)
-	var flame_on: bool = _backfire_timer > 0.01
-	var flame_scale: float = clampf(_backfire_timer / 0.14, 0.2, 1.0)
+	var n2o_firing: bool = telemetry.nitrous_active
+	var flame_on: bool = n2o_firing or (_backfire_timer > 0.01)
+	var flame_scale: float = 1.65 if n2o_firing else clampf(_backfire_timer / 0.14, 0.2, 1.0)
+	if exhaust_flame_material != null:
+		if n2o_firing:
+			exhaust_flame_material.albedo_color = Color(0.24, 0.80, 1.0)
+			exhaust_flame_material.emission = Color(0.16, 0.68, 1.0)
+			exhaust_flame_material.emission_energy_multiplier = 7.2
+		else:
+			exhaust_flame_material.albedo_color = Color(1.0, 0.56, 0.14)
+			exhaust_flame_material.emission = Color(1.0, 0.45, 0.08)
+			exhaust_flame_material.emission_energy_multiplier = 4.8
 	for flame: MeshInstance3D in exhaust_flames:
 		flame.visible = flame_on
-		flame.scale = Vector3(1.0, flame_scale, 1.0)
+		if flame_on:
+			flame.scale = Vector3(1.15 if n2o_firing else 1.0, flame_scale, 1.15 if n2o_firing else 1.0)
 
 	# Sync interior steering wheel to actual front wheel knuckle angle (reflects Ackermann + countersteer)
 	var avg_knuckle_rad: float = 0.0

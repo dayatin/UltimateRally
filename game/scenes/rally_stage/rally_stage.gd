@@ -162,6 +162,7 @@ func _ready() -> void:
 			player_spawn_pos = (p_slot["position"] as Vector3) + Vector3(0.0, spawn_y, 0.0)
 			player_spawn_fwd = p_slot["forward"] as Vector3
 	player_vehicle = _create_rally_vehicle(effective_cfg, true, player_spawn_pos, player_spawn_fwd)
+	player_vehicle.nitrous.configure_level(player_spec.nitrous_level)
 	player_rig = RallyVehicleRig.new(player_vehicle.config)
 	tuning_setup.apply_to_rig(player_rig)
 	player_rig.apply_build_spec(player_spec)

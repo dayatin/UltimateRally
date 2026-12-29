@@ -6,6 +6,7 @@ extends RigidBody3D
 @export var collision_mask_wheels: int = 1
 
 var drivetrain: DrivetrainModel = DrivetrainModel.new()
+var nitrous: NitrousSystem = NitrousSystem.new()
 var tyre_model: TyreModel = TyreModel.new()
 var wheels: Array[SuspensionWheel] = []
 var telemetry: VehicleTelemetry = VehicleTelemetry.new()
@@ -171,10 +172,14 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 		wheels[3].angular_vel_rad_s,
 	]
 	var drive_torques: Array[float] = drivetrain.step(clamped_in, wheel_omegas, forward_speed, dt, config)
-	var engine_mult: float = clampf(float(damage_modifiers.get("engine_power_mult", 1.0)), 0.35, 1.0)
-	if engine_mult < 0.999:
+	var pre_slip_angle: float = atan2(lateral_speed, maxf(absf(forward_speed), 1.0))
+	var n2o_mult: float = nitrous.step(clamped_in.nitrous, linear_velocity.length(), pre_slip_angle, grounded_count == 0, dt)
+	var engine_mult: float = clampf(float(damage_modifiers.get("engine_power_mult", 1.0)), 0.35, 1.0) * n2o_mult
+	if not is_equal_approx(engine_mult, 1.0):
 		for ti: int in range(drive_torques.size()):
 			drive_torques[ti] *= engine_mult
+	if nitrous.is_active and grounded_count > 0:
+		apply_central_force(forward_dir * config.mass_kg * 2.4 * (n2o_mult - 1.0))
 
 	var grip_mults: Array = damage_modifiers.get("wheel_grip_mults", []) as Array
 
@@ -252,6 +257,9 @@ func step_vehicle_physics(input: InputState, delta: float) -> void:
 	telemetry.rpm = drivetrain.rpm
 	telemetry.gear = drivetrain.gear
 	telemetry.boost_bar = drivetrain.boost_bar
+	telemetry.nitrous_charge = nitrous.charge
+	telemetry.nitrous_active = nitrous.is_active
+	telemetry.nitrous_cooldown_s = nitrous.cooldown_s
 	telemetry.throttle_load = clamped_in.throttle
 	telemetry.slip_angle_rad = atan2(lateral_speed, maxf(absf(forward_speed), 1.0))
 	telemetry.is_airborne = grounded_count == 0

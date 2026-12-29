@@ -33,6 +33,7 @@ enum ControlScheme {
 	"brake": KEY_S,
 	"handbrake": KEY_SPACE,
 	"clutch": KEY_SHIFT,
+	"nitrous": KEY_N,
 	"shift_up": KEY_E,
 	"shift_down": KEY_Q,
 	"camera_cycle": KEY_C,

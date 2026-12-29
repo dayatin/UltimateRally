@@ -11,6 +11,7 @@ const REQUIRED_ACTIONS: Array[StringName] = [
 	&"brake",
 	&"handbrake",
 	&"clutch",
+	&"nitrous",
 	&"shift_up",
 	&"shift_down",
 	&"camera_cycle",
@@ -118,6 +119,7 @@ func poll_input(speed_mps: float, delta: float) -> InputState:
 		"brake": Input.get_action_strength(&"brake"),
 		"handbrake": Input.get_action_strength(&"handbrake"),
 		"clutch": Input.get_action_strength(&"clutch"),
+		"nitrous": Input.is_action_pressed(&"nitrous"),
 		"shift_up": Input.is_action_just_pressed(&"shift_up"),
 		"shift_down": Input.is_action_just_pressed(&"shift_down"),
 		"camera_cycle": Input.is_action_just_pressed(&"camera_cycle"),
@@ -161,6 +163,7 @@ func _sample_primary_gamepad() -> Dictionary:
 		"brake": Input.get_joy_axis(dev_id, JOY_AXIS_TRIGGER_LEFT),
 		"handbrake": 1.0 if Input.is_joy_button_pressed(dev_id, JOY_BUTTON_B) else 0.0,
 		"clutch": 1.0 if Input.is_joy_button_pressed(dev_id, JOY_BUTTON_LEFT_SHOULDER) else 0.0,
+		"nitrous": Input.is_joy_button_pressed(dev_id, JOY_BUTTON_A),
 		"shift_up": Input.is_joy_button_pressed(dev_id, JOY_BUTTON_RIGHT_SHOULDER),
 		"shift_down": Input.is_joy_button_pressed(dev_id, JOY_BUTTON_X),
 		"camera_cycle": Input.is_joy_button_pressed(dev_id, JOY_BUTTON_Y),
@@ -172,6 +175,7 @@ func _sample_primary_gamepad() -> Dictionary:
 func _bind_default_gamepad_events() -> void:
 	var btn_map: Dictionary = {
 		&"handbrake": JOY_BUTTON_B,
+		&"nitrous": JOY_BUTTON_A,
 		&"shift_up": JOY_BUTTON_RIGHT_SHOULDER,
 		&"shift_down": JOY_BUTTON_LEFT_SHOULDER,
 		&"camera_cycle": JOY_BUTTON_Y,

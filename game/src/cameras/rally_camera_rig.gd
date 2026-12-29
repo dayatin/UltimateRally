@@ -128,7 +128,8 @@ func update_camera(
 	var speed_t: float = clampf(speed / 68.0, 0.0, 1.0)
 	var boost_bar: float = telemetry.boost_bar if telemetry != null else 0.0
 	var boost_fov_bonus: float = clampf((boost_bar - 0.5) / 1.1, 0.0, 1.0) * 3.0 * speed_t
-	var target_fov: float = base_fov_deg + max_speed_fov_bonus_deg * speed_t + boost_fov_bonus
+	var n2o_fov_kick: float = 7.5 if (telemetry != null and telemetry.nitrous_active) else 0.0
+	var target_fov: float = base_fov_deg + max_speed_fov_bonus_deg * speed_t + boost_fov_bonus + n2o_fov_kick
 	if active_mode == CameraMode.COCKPIT:
 		target_fov -= 4.0
 	elif active_mode == CameraMode.CHASE_FAR:
