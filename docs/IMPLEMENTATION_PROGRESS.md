@@ -3,7 +3,7 @@
 **Allowed Statuses:** `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `FAILED` | `COMPLETED`  
 **Rule:** Exactly **one** subphase may be `IN PROGRESS` at any time. Never advance without verified PASS evidence and explicit user approval.
 
-**Overall Summary:** `15 / 96` subphases `COMPLETED` (**Stage 2 COMPLETE**) | Active: **None (awaiting approval for `3.1.1`)** | Rollback baseline: `5c1a35f`
+**Overall Summary:** `16 / 96` subphases `COMPLETED` | Active: **None (awaiting approval for `3.1.2`)** | Rollback baseline: `dec1cbb`
 
 ---
 
@@ -51,8 +51,8 @@
 ### Phase 3.1: Geometry
 | ID | Description | Status | Notes / Evidence |
 | :--- | :--- | :--- | :--- |
-| `3.1.1` | Fix inverted roofs, normals, winding, transforms, orientation, clipping; verify all camera angles | `NOT STARTED` | Target for `DEF-ROOF-001` |
-| `3.1.2` | Fix malformed meshes, scaling, floating/intersecting props, and geometry defects | `NOT STARTED` | |
+| `3.1.1` | Fix inverted roofs, normals, winding, transforms, orientation, clipping; verify all camera angles | `COMPLETED` | Fixed `DEF-ROOF-001/002/003/004` in `tools/blender/build_buildings.py` + added watertight gable wall prisms, ridge caps & `recalc_face_normals`. Re-exported via Blender 3.4.1 & vertex-verified: Nordic `ridge_y=6.30 > eave=4.04` (`A_FRAME=True`), Chalet `ridge_y=7.89 > eave=5.30` (`A_FRAME=True`). `6/6` buildings pass `validate_glb.py`. |
+| `3.1.2` | Fix malformed meshes, scaling, floating/intersecting props, and geometry defects | `NOT STARTED` | Next subphase |
 | `3.1.3` | Implement automated mesh/import/transform/normal validation; reject invalid assets | `NOT STARTED` | |
 
 ### Phase 3.2: Blender Asset Pipeline

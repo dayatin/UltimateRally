@@ -69,7 +69,29 @@ def add_box(
         bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
 
 
+def add_gable_prism(
+    bm: bmesh.types.BMesh,
+    half_x: float,
+    half_y: float,
+    z_base: float,
+    z_peak: float,
+) -> None:
+    """Create a solid watertight triangular gable wall prism from z_base to z_peak."""
+    v0 = bm.verts.new((-half_x, -half_y, z_base))
+    v1 = bm.verts.new((-half_x, half_y, z_base))
+    v2 = bm.verts.new((-half_x, 0.0, z_peak))
+    v3 = bm.verts.new((half_x, -half_y, z_base))
+    v4 = bm.verts.new((half_x, half_y, z_base))
+    v5 = bm.verts.new((half_x, 0.0, z_peak))
+    bm.faces.new((v0, v2, v1))
+    bm.faces.new((v3, v4, v5))
+    bm.faces.new((v0, v1, v4, v3))
+    bm.faces.new((v0, v3, v5, v2))
+    bm.faces.new((v1, v2, v5, v4))
+
+
 def finalize_mesh_obj(name: str, bm: bmesh.types.BMesh, mat: bpy.types.Material) -> None:
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     uv_layer = bm.loops.layers.uv.verify()
     for face in bm.faces:
         n = face.normal
@@ -117,7 +139,7 @@ def build_service_garage() -> None:
 
     bm_w = bmesh.new()
     add_box(bm_w, (0.0, 0.0, 2.6), (14.0, 8.6, 5.2), bevel=0.06)
-    add_box(bm_w, (0.0, -5.2, 4.3), (14.4, 2.4, 0.32), rot_x=-0.10, bevel=0.04)
+    add_box(bm_w, (0.0, -5.2, 4.3), (14.4, 2.4, 0.32), rot_x=0.10, bevel=0.04)
     # Rooftop HVAC boxes
     add_box(bm_w, (-3.4, 1.2, 5.65), (1.8, 1.5, 0.9), bevel=0.04)
     add_box(bm_w, (3.2, 1.5, 5.55), (1.4, 1.2, 0.7), bevel=0.04)
@@ -198,10 +220,10 @@ def build_grandstand() -> None:
     finalize_mesh_obj("SeatRows", bm_s, m_seat)
 
     bm_r = bmesh.new()
-    add_box(bm_r, (0.0, 3.0, 6.2), (length + 1.0, 7.6, 0.34), rot_x=0.14, bevel=0.04)
+    add_box(bm_r, (0.0, 3.0, 6.2), (length + 1.0, 7.6, 0.34), rot_x=-0.14, bevel=0.04)
     for x_p in (-10.0, -3.4, 3.4, 10.0):
-        add_box(bm_r, (x_p, 5.6, 5.4), (0.28, 0.28, 2.4))
-        add_box(bm_r, (x_p, 0.2, 3.1), (0.24, 0.24, 6.2))
+        add_box(bm_r, (x_p, 5.6, 5.6), (0.28, 0.28, 0.6))
+        add_box(bm_r, (x_p, 0.2, 3.3), (0.24, 0.24, 6.6))
     finalize_mesh_obj("CanopyRoof", bm_r, m_roof)
 
     export_bldg("bldg_grandstand_01")
@@ -222,14 +244,18 @@ def build_alpine_chalet() -> None:
 
     bm_w = bmesh.new()
     add_box(bm_w, (0.0, 0.0, 4.0), (9.4, 7.2, 3.0), bevel=0.05)
+    add_gable_prism(bm_w, 4.7, 3.6, 5.45, 7.58)
     # Upper wooden balcony
     add_box(bm_w, (0.0, -4.25, 2.75), (8.2, 1.4, 0.25), bevel=0.03)
     add_box(bm_w, (0.0, -4.85, 3.3), (8.2, 0.14, 0.95))
     finalize_mesh_obj("TimberUpper", bm_w, m_wood)
 
     bm_r = bmesh.new()
-    add_box(bm_r, (0.0, -2.25, 6.4), (11.4, 5.8, 0.38), rot_x=-0.46, bevel=0.04)
-    add_box(bm_r, (0.0, 2.25, 6.4), (11.4, 5.8, 0.38), rot_x=0.46, bevel=0.04)
+    # A-frame pitched gable roof: front (-Y) lifts toward +Y ridge (+rot_x), back (+Y) lifts toward -Y ridge (-rot_x)
+    add_box(bm_r, (0.0, -2.25, 6.4), (11.4, 5.8, 0.38), rot_x=0.46, bevel=0.04)
+    add_box(bm_r, (0.0, 2.25, 6.4), (11.4, 5.8, 0.38), rot_x=-0.46, bevel=0.04)
+    # Ridge cap beam sealing the peak seam
+    add_box(bm_r, (0.0, 0.0, 7.72), (11.5, 0.56, 0.34), bevel=0.05)
     finalize_mesh_obj("GableRoof", bm_r, m_roof)
 
     bm_l = bmesh.new()
@@ -284,6 +310,7 @@ def build_nordic_cabin() -> None:
 
     bm_r = bmesh.new()
     add_box(bm_r, (0.0, 0.0, 1.95), (8.6, 6.2, 3.9), bevel=0.05)
+    add_gable_prism(bm_r, 4.3, 3.1, 3.85, 5.92)
     finalize_mesh_obj("CabinWalls", bm_r, m_red)
 
     bm_t = bmesh.new()
@@ -296,9 +323,11 @@ def build_nordic_cabin() -> None:
     finalize_mesh_obj("WhiteTrim", bm_t, m_trim)
 
     bm_s = bmesh.new()
-    add_box(bm_s, (0.0, -1.95, 4.85), (9.8, 4.8, 0.62), rot_x=-0.50, bevel=0.14)
-    add_box(bm_s, (0.0, 1.95, 4.85), (9.8, 4.8, 0.62), rot_x=0.50, bevel=0.14)
-    add_box(bm_s, (0.0, -4.05, 2.88), (4.4, 2.1, 0.32), rot_x=-0.22, bevel=0.08)
+    # A-frame snow-capped pitched roof + forward-sloping porch awning + sealed ridge cap
+    add_box(bm_s, (0.0, -1.95, 4.85), (9.8, 4.8, 0.62), rot_x=0.50, bevel=0.14)
+    add_box(bm_s, (0.0, 1.95, 4.85), (9.8, 4.8, 0.62), rot_x=-0.50, bevel=0.14)
+    add_box(bm_s, (0.0, 0.0, 6.08), (9.9, 0.72, 0.44), bevel=0.10)
+    add_box(bm_s, (0.0, -4.05, 2.88), (4.4, 2.1, 0.32), rot_x=0.22, bevel=0.08)
     finalize_mesh_obj("SnowRoof", bm_s, m_snow)
 
     bm_w = bmesh.new()
