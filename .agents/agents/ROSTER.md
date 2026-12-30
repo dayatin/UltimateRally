@@ -51,3 +51,11 @@
 | `vehicle-dynamics-engineer` | `.agents/agents/vehicle-dynamics-engineer/agent.md` | `VehicleBuildSpec` SSOT, per-wheel surface truth, Pacejka/nitrous/jump physics, non-rideable guardrail deflection |
 | `perceptual-qa-auditor` | `.agents/agents/perceptual-qa-auditor/agent.md` | Full-lap `0%–90%` captures, `audit_frame_metrics.py`, regression suites, honest acceptance gating |
 | `racing-ai-gameplay-engineer` | `.agents/agents/racing-ai-gameplay-engineer/agent.md` | 12-car competitive AI, staggered start grids, wrap-safe urban traffic, 10-view camera rig, career & audio |
+
+## All-Track & All-Vehicle Upgrade Overhaul Alignment (`S0`–`S5`)
+| Responsibility | Assigned Agent(s) | Scope |
+| :--- | :--- | :--- |
+| **Asset & Material Parity** | `blender-microdetail-artist` + `shader-compat-architect` | `1024`/`2048` Desktop High/Ultra atlases vs `512` Mobile, `max_slots <= 3`, zero ungrounded props, sculpted widebody vehicle GLBs & wear masks |
+| **Corridor-First Set Dressing** | `blender-microdetail-artist` + `racing-ai-gameplay-engineer` | Dense `0–35 m` roadside dressing for NYC, Russian, Desert & 10 natural rally stages (barriers, poles, wires, signs, foliage, crowds) |
+| **Tiered Budgets & Log Hygiene** | `shader-compat-architect` + `perceptual-qa-auditor` | Baseline/Mobile `<= 650` DC vs Desktop High/Ultra `<= 950` DC, clean test/profiler logs, `82/82+` perceptual audits (`0` violations) |
+| **One-Subphase Gate & Tracker** | `perceptual-qa-auditor` (`AGENT 01` / `AGENT 15`) | Strict single-subphase turns via `scripts/manage_upgrade_tracker.py` & `docs/UPGRADE_OVERHAUL_TRACKER.{json,md}` |
