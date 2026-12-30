@@ -115,28 +115,35 @@ static func get_cracked_glass_texture() -> ImageTexture:
 	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
 	img.fill(Color(0.14, 0.22, 0.30, 0.44))
 	var center: Vector2 = Vector2(float(sz) * 0.42, float(sz) * 0.48)
-	# Draw radial spiderweb windshield fracture lines & concentric impact rings
-	for ray_i: int in range(11):
-		var ang: float = float(ray_i) * (TAU / 11.0) + sin(float(ray_i) * 2.1) * 0.14
+	# Draw radial spiderweb windshield fracture lines & concentric impact rings with crisp bevel
+	for ray_i: int in range(13):
+		var ang: float = float(ray_i) * (TAU / 13.0) + sin(float(ray_i) * 2.1) * 0.14
 		var dir: Vector2 = Vector2(cos(ang), sin(ang))
-		for step_i: int in range(52):
+		for step_i: int in range(56):
 			var p: Vector2 = center + dir * float(step_i)
 			var px: int = clampi(int(round(p.x)), 0, sz - 1)
 			var py: int = clampi(int(round(p.y)), 0, sz - 1)
-			img.set_pixel(px, py, Color(0.84, 0.88, 0.92, 0.82))
-	for rad: float in [10.0, 22.0, 36.0]:
-		for seg: int in range(64):
-			var a: float = float(seg) / 64.0 * TAU
+			img.set_pixel(px, py, Color(0.90, 0.94, 0.98, 0.88))
+			if px + 1 < sz:
+				img.set_pixel(px + 1, py, Color(0.28, 0.34, 0.42, 0.62))
+	for rad: float in [9.0, 20.0, 34.0, 46.0]:
+		for seg: int in range(72):
+			var a: float = float(seg) / 72.0 * TAU
 			var p2: Vector2 = center + Vector2(cos(a), sin(a)) * rad
 			var px2: int = clampi(int(round(p2.x)), 0, sz - 1)
 			var py2: int = clampi(int(round(p2.y)), 0, sz - 1)
-			img.set_pixel(px2, py2, Color(0.80, 0.85, 0.90, 0.72))
+			img.set_pixel(px2, py2, Color(0.84, 0.90, 0.95, 0.78))
 	img.generate_mipmaps()
 	_cracked_glass_tex = ImageTexture.create_from_image(img)
 	return _cracked_glass_tex
 
 
-func spawn_detached_debris(parent: Node3D, world_pos: Vector3, tint: Color = Color(0.14, 0.15, 0.17)) -> RigidBody3D:
+func spawn_detached_debris(
+	parent: Node3D,
+	world_pos: Vector3,
+	tint: Color = Color(0.14, 0.15, 0.17),
+	ground_y: float = NAN
+) -> RigidBody3D:
 	if parent == null:
 		return null
 	var rb: RigidBody3D = RigidBody3D.new()
@@ -144,7 +151,11 @@ func spawn_detached_debris(parent: Node3D, world_pos: Vector3, tint: Color = Col
 	rb.mass = 2.4
 	rb.collision_layer = 0
 	rb.collision_mask = 1
-	rb.position = world_pos
+	var clamped_pos: Vector3 = world_pos
+	if not is_nan(ground_y):
+		clamped_pos.y = maxf(world_pos.y, ground_y + 0.04)
+		rb.set_meta("grounded_y", ground_y)
+	rb.position = clamped_pos
 	var col: CollisionShape3D = CollisionShape3D.new()
 	var bx: BoxShape3D = BoxShape3D.new()
 	bx.size = Vector3(0.42, 0.06, 0.24)
@@ -154,9 +165,7 @@ func spawn_detached_debris(parent: Node3D, world_pos: Vector3, tint: Color = Col
 	var bm: BoxMesh = BoxMesh.new()
 	bm.size = bx.size
 	mi.mesh = bm
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = tint
-	mat.roughness = 0.55
+	var mat: StandardMaterial3D = PbrMaterialFactory.create_carbon_fiber_material() if tint.r < 0.22 and tint.g < 0.22 else PbrMaterialFactory.create_matte_plastic_material(tint)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rb.add_child(mi)
@@ -165,6 +174,42 @@ func spawn_detached_debris(parent: Node3D, world_pos: Vector3, tint: Color = Col
 	rb.apply_torque_impulse(Vector3(randf() * 2.5, randf() * 3.5, randf() * 2.0))
 	debris_spawned_count += 1
 	return rb
+
+
+## S2.1.5 — Lightweight gl_compatibility titanium impact spark burst (0 custom samplers).
+func spawn_impact_sparks(
+	parent: Node3D,
+	world_pos: Vector3,
+	impact_normal: Vector3 = Vector3.UP,
+	severity: float = 0.65
+) -> CPUParticles3D:
+	if parent == null:
+		return null
+	var pts: CPUParticles3D = CPUParticles3D.new()
+	pts.name = "ImpactSparks_%d" % total_impacts_taken
+	pts.position = world_pos
+	pts.amount = clampi(int(round(lerpf(12.0, 32.0, clampf(severity, 0.0, 1.0)))), 10, 36)
+	pts.lifetime = 0.36
+	pts.one_shot = true
+	pts.explosiveness = 0.92
+	pts.direction = impact_normal.normalized() if impact_normal.length_squared() > 0.001 else Vector3.UP
+	pts.spread = 58.0
+	pts.initial_velocity_min = 4.5
+	pts.initial_velocity_max = 12.5
+	pts.gravity = Vector3(0.0, -14.0, 0.0)
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(0.025, 0.025, 0.14)
+	var smat: StandardMaterial3D = StandardMaterial3D.new()
+	smat.albedo_color = Color(1.0, 0.72, 0.24)
+	smat.emission_enabled = true
+	smat.emission = Color(1.0, 0.56, 0.12)
+	smat.emission_energy_multiplier = 3.2
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.material = smat
+	pts.mesh = bm
+	parent.add_child(pts)
+	pts.emitting = true
+	return pts
 
 
 func compute_mechanical_modifiers() -> Dictionary:

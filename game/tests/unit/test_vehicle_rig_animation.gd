@@ -716,6 +716,50 @@ func test_shared_class_matched_cockpit_interiors_all_vehicles() -> String:
 	return ""
 
 
+func test_s215_cockpit_material_separation_and_damage_polish() -> String:
+	var host: Node3D = Node3D.new()
+	var h: Dictionary = CockpitInteriorBuilder.build_cockpit_extras(host, 0.0, true)
+	var mats: Dictionary = h.get("materials", {}) as Dictionary
+	var alc: StandardMaterial3D = mats.get("alcantara") as StandardMaterial3D
+	var carb: StandardMaterial3D = mats.get("carbon") as StandardMaterial3D
+	var cage: StandardMaterial3D = mats.get("roll_cage") as StandardMaterial3D
+	var gauge: StandardMaterial3D = mats.get("gauge_backlight") as StandardMaterial3D
+	var sep_ok: bool = (
+		alc != null and carb != null and cage != null and gauge != null
+		and alc.roughness >= 0.90 and alc.metallic < 0.05
+		and carb.clearcoat_enabled and carb.albedo_texture != null
+		and cage.metallic >= 0.90
+		and gauge.emission_enabled and gauge.emission_energy_multiplier >= 0.5
+		and host.find_child("DigitalDashBacklight", true, false) != null
+		and host.find_child("CarbonCenterConsole", true, false) != null
+	)
+	host.free()
+	if not sep_ok:
+		return "CockpitInteriorBuilder failed S2.1.5 material separation (Alcantara/carbon/roll cage/backlit gauges)"
+
+	var dmg_ctrl: VehicleDamageController = VehicleDamageController.new()
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var world_n: Node3D = Node3D.new()
+	dmg_ctrl.apply_impact(Vector3(0.0, 0.3, -1.8), 15000.0, 1.0)
+	dmg_ctrl.apply_impact(Vector3(0.0, 0.3, 1.8), 15000.0, 1.0)
+	dmg_ctrl.apply_visual_damage(rig)
+	var deb: RigidBody3D = dmg_ctrl.spawn_detached_debris(world_n, Vector3(0.0, -2.0, 0.0), Color(0.12, 0.13, 0.15), 0.5)
+	var spk: CPUParticles3D = dmg_ctrl.spawn_impact_sparks(world_n, Vector3.ZERO, Vector3.UP, 0.85)
+	var glass_n: MeshInstance3D = rig.body_root.get_node_or_null("GreenhouseGlass") as MeshInstance3D
+	var dmg_ok: bool = (
+		dmg_ctrl.glass_cracked and dmg_ctrl.rear_wing_detached and dmg_ctrl.headlights_broken
+		and glass_n != null and glass_n.material_override != null
+		and rig.body_root.scale.z < 0.98
+		and deb != null and deb.position.y >= 0.5
+		and spk != null and spk.one_shot and spk.amount >= 20
+	)
+	world_n.free()
+	rig.free()
+	if not dmg_ok:
+		return "VehicleDamageController failed S2.1.5 crumple/cracked-glass/sparks/grounded-debris checks"
+	return ""
+
+
 func test_dual_beam_headlights_cones_and_brake_bounce() -> String:
 	var cone_src: String = FileAccess.get_file_as_string("res://src/rendering/shaders/headlight_cone.gdshader")
 	if cone_src.is_empty() or cone_src.contains("sampler2D") or cone_src.contains("hint_depth_texture"):

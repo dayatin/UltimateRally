@@ -267,13 +267,19 @@
       "phase": "2.1",
       "title": "Refine CockpitInteriorBuilder material separation & verify VehicleDamageController crumple/glass/sparks/debris",
       "owner_agent": "vehicle-dynamics-engineer",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/vehicles/cockpit_interior_builder.gd",
+        "game/src/vehicles/vehicle_damage_controller.gd",
+        "game/tests/unit/test_vehicle_rig_animation.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/run_tests.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=251/251_PASS,TOTAL_LINES=255,errors=0,leaks=0,cockpit_materials=4_distinct,digital_dash_flipped=fixed,damage_sparks=CPUParticles3D,debris_ground_clamp=OK,visual=2/2_OK",
+      "evidence_path": "docs/visual_checks/s215_cockpit_damage_check/cockpit_interior.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:41:27Z"
     },
     {
       "id": "S3.1.1",
