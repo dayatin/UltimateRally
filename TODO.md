@@ -33,4 +33,4 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 ## Stage 8 — 10-View Camera Rig, Audio Polish & Final Release Validation
 - [x] `S8.1.1`: 11-perspective `RallyCameraRig` (10 views + Cinematic TV) with collision avoidance, impact shake & persisted FOV/height settings
 - [x] `S8.2.1`: Layered engine profiles (flat-4, I4 turbo, V6/V8), straight-cut whine, BOV/anti-lag pops, nitrous jet hiss, surface/splash/crunch audio, tunnel/bridge reverb, barrier scrapes & crowd ambience
-- [ ] `S8.3.1`: Full regression suite, `build_windows.py` (`BOOT_OK`) & `docs/FINAL_ACCEPTANCE_REPORT.md`
+- [x] `S8.3.1`: Full regression suite, `build_windows.py` (`BOOT_OK`) & `docs/FINAL_ACCEPTANCE_REPORT.md` (`56 / 56 VERIFIED` — Realism Overhaul COMPLETE; Android `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`), 2 dark-shadow perceptual audit warnings disclosed)

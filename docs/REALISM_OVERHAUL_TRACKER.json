@@ -669,10 +669,10 @@
       "phase": "8.3",
       "agent": "perceptual-qa-auditor",
       "title": "Run full regression, perceptual audit, GPU/CPU benchmarks, Windows BOOT_OK build & FINAL_ACCEPTANCE_REPORT.md",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "247/247 tests (exit 0); 58/58 GLBs PASS; 125 assets/126 manifest entries PASS; 359 files security audit PASS; framework valid (skills=30, rules=8, workflows=17, subphases=159); bench chunk_gen_p95=11.73ms physics_mean=114.6us soak_25km=0.46MB; OpenGL3 GPU dc=476 vram=151.38MB; Windows BOOT_OK ShadersPrewarmed=11; 82-frame OpenGL3 perceptual audit 80/82 PASS (max_dc=626<=650, wc<=0.21%, 2 disclosed shadow black-crush warnings: volcanic_ash_rally@cp00% bc=34.13% & new_york_city_gp@cp90% bc=17.20%); Android iQOO 10R UNVERIFIED (ADB_NOT_FOUND); docs/FINAL_ACCEPTANCE_REPORT.md updated",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T01:21:41Z"
     }
   ]
 }
