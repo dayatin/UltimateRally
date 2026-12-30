@@ -474,6 +474,53 @@ func apply_wear_state(dirt_amount: float, tint_color: Color) -> void:
 		pm.clearcoat = lerpf(0.88, 0.12, d * 0.85)
 
 
+func apply_damage_state(
+	crumple_scale: Vector3,
+	splitter_off: bool,
+	mirror_l_off: bool,
+	mirror_r_off: bool,
+	lights_broken: bool,
+	glass_cracked: bool
+) -> void:
+	if _body_pivot == null:
+		return
+	_body_pivot.scale = crumple_scale
+	var det: Node3D = _body_pivot.get_node_or_null("ExteriorMicrodetails") as Node3D
+	if det != null:
+		var sp: Node3D = det.get_node_or_null("FrontSplitter") as Node3D
+		if sp != null:
+			sp.visible = not splitter_off
+		var ml: Node3D = det.get_node_or_null("Mirror_L") as Node3D
+		if ml != null:
+			ml.visible = not mirror_l_off
+		var mr: Node3D = det.get_node_or_null("Mirror_R") as Node3D
+		if mr != null:
+			mr.visible = not mirror_r_off
+	if _headlight_mat != null:
+		_headlight_mat.emission_energy_multiplier = 0.0 if lights_broken else 1.4
+	if _model_root != null:
+		_set_glb_glass_cracked(_model_root, glass_cracked)
+
+
+static func _set_glb_glass_cracked(node: Node, cracked: bool) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for si: int in range(mi.mesh.get_surface_count()):
+			var std: StandardMaterial3D = mi.get_active_material(si) as StandardMaterial3D
+			if std == null:
+				continue
+			var mname: String = std.resource_name.to_lower()
+			if mname.contains("glass") or mname.contains("window") or mname.contains("windshield"):
+				if cracked:
+					std.albedo_texture = VehicleDamageController.get_cracked_glass_texture()
+					std.albedo_color = Color(0.86, 0.90, 0.94, 0.72)
+				else:
+					std.albedo_texture = null
+					std.albedo_color = Color(0.14, 0.22, 0.30, 0.46)
+	for ch: Node in node.get_children():
+		_set_glb_glass_cracked(ch, cracked)
+
+
 static func _add_detail_box(parent: Node3D, node_name: String, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = node_name

@@ -6,20 +6,35 @@ const SEVERE_IMPACT_IMPULSE_NS: float = 16000.0
 
 var state: DamageState = DamageState.new()
 var rear_wing_detached: bool = false
+var front_splitter_detached: bool = false
+var mirror_left_detached: bool = false
+var mirror_right_detached: bool = false
+var glass_cracked: bool = false
+var headlights_broken: bool = false
 var total_impacts_taken: int = 0
+var debris_spawned_count: int = 0
+
+static var _cracked_glass_tex: ImageTexture = null
 
 
 func reset_damage() -> void:
 	state = DamageState.new()
 	rear_wing_detached = false
+	front_splitter_detached = false
+	mirror_left_detached = false
+	mirror_right_detached = false
+	glass_cracked = false
+	headlights_broken = false
 	total_impacts_taken = 0
+	debris_spawned_count = 0
 
 
 func apply_impact(local_hit_pos: Vector3, impulse_ns: float, sensitivity: float = 1.0) -> Dictionary:
 	if impulse_ns < MIN_IMPACT_IMPULSE_NS:
-		return {"damaged": false, "severity": 0.0, "zone": "none"}
+		return {"damaged": false, "severity": 0.0, "zone": "none", "detached_parts": []}
 
 	total_impacts_taken += 1
+	var detached_now: Array[StringName] = []
 	var norm_sev: float = clampf(
 		((impulse_ns - MIN_IMPACT_IMPULSE_NS) / (SEVERE_IMPACT_IMPULSE_NS - MIN_IMPACT_IMPULSE_NS)) * sensitivity,
 		0.03,
@@ -38,6 +53,13 @@ func apply_impact(local_hit_pos: Vector3, impulse_ns: float, sensitivity: float 
 		if local_hit_pos.x >= 0.0:
 			state.suspension_fr = clampf(state.suspension_fr - norm_sev * 0.55, 0.0, 1.0)
 			state.tyre_fr = clampf(state.tyre_fr - norm_sev * 0.50, 0.0, 1.0)
+		if state.body_front < 0.35 and not front_splitter_detached:
+			front_splitter_detached = true
+			detached_now.append(&"front_splitter")
+		if state.headlights < 0.25:
+			headlights_broken = true
+		if state.body_front < 0.60:
+			glass_cracked = true
 	elif local_hit_pos.z > 0.6:
 		zone = "rear"
 		state.body_rear = clampf(state.body_rear - norm_sev, 0.0, 1.0)
@@ -48,28 +70,101 @@ func apply_impact(local_hit_pos: Vector3, impulse_ns: float, sensitivity: float 
 		if local_hit_pos.x >= 0.0:
 			state.suspension_rr = clampf(state.suspension_rr - norm_sev * 0.50, 0.0, 1.0)
 			state.tyre_rr = clampf(state.tyre_rr - norm_sev * 0.45, 0.0, 1.0)
-		if state.body_rear < 0.35:
+		if state.body_rear < 0.35 and not rear_wing_detached:
 			rear_wing_detached = true
+			detached_now.append(&"rear_wing")
 	elif local_hit_pos.x < 0.0:
 		zone = "left"
 		state.body_left = clampf(state.body_left - norm_sev, 0.0, 1.0)
 		state.suspension_fl = clampf(state.suspension_fl - norm_sev * 0.45, 0.0, 1.0)
 		state.suspension_rl = clampf(state.suspension_rl - norm_sev * 0.45, 0.0, 1.0)
 		state.tyre_fl = clampf(state.tyre_fl - norm_sev * 0.35, 0.0, 1.0)
+		if state.body_left < 0.45 and not mirror_left_detached:
+			mirror_left_detached = true
+			detached_now.append(&"mirror_left")
 	else:
 		zone = "right"
 		state.body_right = clampf(state.body_right - norm_sev, 0.0, 1.0)
 		state.suspension_fr = clampf(state.suspension_fr - norm_sev * 0.45, 0.0, 1.0)
 		state.suspension_rr = clampf(state.suspension_rr - norm_sev * 0.45, 0.0, 1.0)
 		state.tyre_fr = clampf(state.tyre_fr - norm_sev * 0.35, 0.0, 1.0)
+		if state.body_right < 0.45 and not mirror_right_detached:
+			mirror_right_detached = true
+			detached_now.append(&"mirror_right")
+
+	if state.overall_integrity() < 0.62:
+		glass_cracked = true
 
 	return {
 		"damaged": true,
 		"severity": norm_sev,
 		"zone": zone,
 		"rear_wing_detached": rear_wing_detached,
+		"front_splitter_detached": front_splitter_detached,
+		"glass_cracked": glass_cracked,
+		"headlights_broken": headlights_broken,
+		"detached_parts": detached_now,
 		"overall_integrity": state.overall_integrity(),
 	}
+
+
+static func get_cracked_glass_texture() -> ImageTexture:
+	if _cracked_glass_tex != null:
+		return _cracked_glass_tex
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGBA8)
+	img.fill(Color(0.14, 0.22, 0.30, 0.44))
+	var center: Vector2 = Vector2(float(sz) * 0.42, float(sz) * 0.48)
+	# Draw radial spiderweb windshield fracture lines & concentric impact rings
+	for ray_i: int in range(11):
+		var ang: float = float(ray_i) * (TAU / 11.0) + sin(float(ray_i) * 2.1) * 0.14
+		var dir: Vector2 = Vector2(cos(ang), sin(ang))
+		for step_i: int in range(52):
+			var p: Vector2 = center + dir * float(step_i)
+			var px: int = clampi(int(round(p.x)), 0, sz - 1)
+			var py: int = clampi(int(round(p.y)), 0, sz - 1)
+			img.set_pixel(px, py, Color(0.84, 0.88, 0.92, 0.82))
+	for rad: float in [10.0, 22.0, 36.0]:
+		for seg: int in range(64):
+			var a: float = float(seg) / 64.0 * TAU
+			var p2: Vector2 = center + Vector2(cos(a), sin(a)) * rad
+			var px2: int = clampi(int(round(p2.x)), 0, sz - 1)
+			var py2: int = clampi(int(round(p2.y)), 0, sz - 1)
+			img.set_pixel(px2, py2, Color(0.80, 0.85, 0.90, 0.72))
+	img.generate_mipmaps()
+	_cracked_glass_tex = ImageTexture.create_from_image(img)
+	return _cracked_glass_tex
+
+
+func spawn_detached_debris(parent: Node3D, world_pos: Vector3, tint: Color = Color(0.14, 0.15, 0.17)) -> RigidBody3D:
+	if parent == null:
+		return null
+	var rb: RigidBody3D = RigidBody3D.new()
+	rb.name = "DetachedDebris_%d" % debris_spawned_count
+	rb.mass = 2.4
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	rb.position = world_pos
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var bx: BoxShape3D = BoxShape3D.new()
+	bx.size = Vector3(0.42, 0.06, 0.24)
+	col.shape = bx
+	rb.add_child(col)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = bx.size
+	mi.mesh = bm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = 0.55
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rb.add_child(mi)
+	parent.add_child(rb)
+	rb.apply_central_impulse(Vector3((randf() - 0.5) * 6.0, 4.5, (randf() - 0.5) * 6.0))
+	rb.apply_torque_impulse(Vector3(randf() * 2.5, randf() * 3.5, randf() * 2.0))
+	debris_spawned_count += 1
+	return rb
 
 
 func compute_mechanical_modifiers() -> Dictionary:
@@ -98,30 +193,73 @@ func compute_mechanical_modifiers() -> Dictionary:
 	}
 
 
-func apply_visual_damage(rig: RallyVehicleRig) -> void:
-	if rig == null:
-		return
-	if rig.rear_wing != null:
-		rig.rear_wing.visible = not rear_wing_detached
-
+func apply_visual_damage(rig: RallyVehicleRig, glb_adapter: GlbVehicleAdapter = null) -> void:
 	var integrity: float = state.overall_integrity()
 	var dmg_frac: float = 1.0 - integrity
-	rig.apply_wear_state(rig.get_dirt_wear(), dmg_frac, rig._dirt_tint)
-	if rig.body_root != null:
-		var tilt_x: float = (state.body_front - state.body_rear) * 0.04
-		var tilt_z: float = (state.body_left - state.body_right) * 0.04
-		rig.set_damage_tilt(tilt_x, tilt_z)
-		rig.body_root.rotation = Vector3(tilt_x, 0.0, tilt_z)
+	var lon_crush: float = clampf(((1.0 - state.body_front) + (1.0 - state.body_rear)) * 0.045, 0.0, 0.09)
+	var lat_crush: float = clampf(((1.0 - state.body_left) + (1.0 - state.body_right)) * 0.040, 0.0, 0.08)
+	var hood_drop: float = clampf((1.0 - state.body_front) * 0.035, 0.0, 0.04)
+	var crumple_scale: Vector3 = Vector3(1.0 - lat_crush, 1.0 - hood_drop, 1.0 - lon_crush)
+	var tilt_x: float = (state.body_front - state.body_rear) * 0.04
+	var tilt_z: float = (state.body_left - state.body_right) * 0.04
+
+	if rig != null:
+		if rig.rear_wing != null:
+			rig.rear_wing.visible = not rear_wing_detached
+		rig.apply_wear_state(rig.get_dirt_wear(), dmg_frac, rig._dirt_tint)
+		if rig.body_root != null:
+			rig.set_damage_tilt(tilt_x, tilt_z)
+			rig.body_root.rotation = Vector3(tilt_x, 0.0, tilt_z)
+			rig.body_root.scale = crumple_scale
+			# Toggle detachable aero/body parts when damaged beyond thresholds
+			var split_n: Node3D = rig.body_root.find_child("FrontSplitter", true, false) as Node3D
+			if split_n != null:
+				split_n.visible = not front_splitter_detached
+			var ml_n: Node3D = rig.body_root.find_child("Mirror_L", true, false) as Node3D
+			if ml_n != null:
+				ml_n.visible = not mirror_left_detached
+			var mr_n: Node3D = rig.body_root.find_child("Mirror_R", true, false) as Node3D
+			if mr_n != null:
+				mr_n.visible = not mirror_right_detached
+			# Cracked safety glass overlay on GreenhouseGlass
+			var glass_n: MeshInstance3D = rig.body_root.get_node_or_null("GreenhouseGlass") as MeshInstance3D
+			if glass_n != null:
+				if glass_cracked:
+					var cg_mat: StandardMaterial3D = PbrMaterialFactory.create_automotive_glass_material(0.56)
+					cg_mat.albedo_texture = get_cracked_glass_texture()
+					cg_mat.albedo_color = Color(0.86, 0.90, 0.94, 0.72)
+					glass_n.material_override = cg_mat
+				else:
+					glass_n.material_override = null
+		# Broken headlights kill lens & SpotLight3D beams
+		if headlights_broken and rig.headlight_lens_material != null:
+			rig.headlight_lens_material.emission_energy_multiplier = 0.0
+			for spot: SpotLight3D in rig.headlights:
+				spot.light_energy = 0.0
+
+	if glb_adapter != null and glb_adapter.is_loaded():
+		glb_adapter.apply_damage_state(
+			crumple_scale,
+			front_splitter_detached,
+			mirror_left_detached,
+			mirror_right_detached,
+			headlights_broken,
+			glass_cracked
+		)
 
 
 func estimate_repair_cost(cost_per_damage_percent: int = 25) -> int:
 	var dmg_percent: float = (1.0 - state.overall_integrity()) * 100.0
 	var wing_fee: int = 400 if rear_wing_detached else 0
-	return int(round(dmg_percent * float(cost_per_damage_percent))) + wing_fee
+	var split_fee: int = 250 if front_splitter_detached else 0
+	var glass_fee: int = 200 if glass_cracked else 0
+	return int(round(dmg_percent * float(cost_per_damage_percent))) + wing_fee + split_fee + glass_fee
 
 
-func repair_all(rig: RallyVehicleRig = null) -> void:
+func repair_all(rig: RallyVehicleRig = null, glb_adapter: GlbVehicleAdapter = null) -> void:
 	reset_damage()
 	if rig != null:
 		rig.reset_wear()
-		apply_visual_damage(rig)
+		apply_visual_damage(rig, glb_adapter)
+	elif glb_adapter != null:
+		apply_visual_damage(null, glb_adapter)

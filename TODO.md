@@ -14,7 +14,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S5.1.1`: Upgrade all 14 procedural + 9 CC0 GLB cars with weighted smooth normals, panel-gap normal maps, grilles, splitters, mirrors, handles, wipers, tow hooks, mudflaps, exhaust tips & tucked suspension
 - [x] `S5.1.2`: Add multi-spoke rims, lug nuts, treaded tyres, visible brake rotors + painted calipers, transparent tinted safety glass, 3D headlight housings, multi-segment taillights & dirt/mud/snow masks
 - [x] `S5.2.1`: Add shared class-matched cockpit interiors (dash, roll-cage, A-pillars, seats, animated wheel, live digital speed/gear/RPM + shift LEDs, handbrake/shifter, rearview mirror)
-- [ ] `S5.3.1`: Wire `VehicleDamageController` to mesh crumple/debris detachment, cracked glass overlay, broken lights, radiator/engine smoke & garage repair
+- [x] `S5.3.1`: Wire `VehicleDamageController` to mesh crumple/debris detachment, cracked glass overlay, broken lights, radiator/engine smoke & garage repair
 - [ ] `S5.3.2`: Expand Garage UI with full paint/finish/livery/plate/rim/tyre/aero/caliper/nitrous/performance customization & lit motorsport service bay showroom
 
 ## Upcoming Stages

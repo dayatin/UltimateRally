@@ -520,8 +520,10 @@ func _physics_process(delta: float) -> void:
 		hud.set_camera_mode_name(camera_rig.get_mode_name())
 		audio_synth.set_interior_mix(camera_rig.get_mode_name().to_upper().contains("COCKPIT"))
 	if tel.impact_impulse > VehicleDamageController.MIN_IMPACT_IMPULSE_NS:
-		damage_ctrl.apply_impact(Vector3(0.0, 0.3, -1.5), tel.impact_impulse)
-		damage_ctrl.apply_visual_damage(player_rig)
+		var dmg_res: Dictionary = damage_ctrl.apply_impact(Vector3(0.0, 0.3, -1.5), tel.impact_impulse)
+		damage_ctrl.apply_visual_damage(player_rig, player_glb_adapter)
+		if not (dmg_res.get("detached_parts", []) as Array).is_empty():
+			damage_ctrl.spawn_detached_debris(self, player_vehicle.global_position + Vector3(0.0, 0.6, 0.0))
 		player_vehicle.set_damage_modifiers(damage_ctrl.compute_mechanical_modifiers())
 
 	# Step live AI opponents & collect world-space positions (reusing buffers to eliminate 60–120Hz GC churn)
