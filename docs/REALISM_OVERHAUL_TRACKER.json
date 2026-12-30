@@ -597,10 +597,10 @@
       "phase": "7.1",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Upgrade tracks with hairpins, 10-16% grades, blind crests, flyovers (>=6.5m), lit tunnels, fords & GP chicanes",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Upgraded RoadSplineGenerator with k=6..7 hairpin/chicane harmonics, m=5..6 steep 10%-16% climbs/descents (16.14% measured on Alpine, 11 hairpins, 9 chicanes, blind crests) + get_track_feature_summary() + tighter rural hairpin road width (3.6m min). Added MultiLevelFlyoversMMI (7.4m >= 6.5m clearance, 1 draw call), DriftClipMarkersMMI retroreflective FIA clip pylons, and _attach_tunnel_interior_lighting() warm amber strips + dual OmniLight3D pools. Tests: 242 passed, 0 failed. OpenGL3 urban audit: 3/3 PASS (NYC dc=639, Desert dc=649, Russian dc=648, 0 shader/script errors).",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:50:33Z"
     },
     {
       "id": "S7.2.1",

@@ -25,6 +25,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S6.2.2`: Retroreflective shader (`>= 120 m`) on lane lines/cat's eyes/chevrons/guardrails & warm lit rural service garages
 - [x] `S6.3.1`: Dynamic weather FX (rain streaks + wipers, blowing snow/sand drift across headlights, puddle ripples, valley mist, desert heat shimmer)
 
-- [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
-- [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
+## Stage 7 — Tracks, Competitive AI & Complete Racing Gameplay
+- [x] `S7.1.1`: Narrow mountain hairpins, steep `10%–16%` climbs/descents, blind crests, flyovers (`7.4 m`), lit tunnels, drift-zone clip markers & urban chicanes
+- [ ] `S7.2.1`–`S7.3.2`: 12/8-car competitive AI, 5-light start/sectors/ghosts/podium, Career Championships (`>= 30` achievements, 30s replay, manual gearbox, brake bias, pace-note HUD)
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation

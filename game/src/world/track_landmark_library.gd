@@ -609,6 +609,8 @@ static func spawn_landmarks_for_stage(
 			_attach_foundation_and_collider(inst, aid)
 			if aid == "bldg_service_garage_01":
 				_attach_service_garage_lighting(inst)
+		elif aid.begins_with("tunnel_"):
+			_attach_tunnel_interior_lighting(inst)
 		elif aid == "prop_urban_race_arch_01" or aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
@@ -669,6 +671,8 @@ static func spawn_landmarks_for_stage(
 	if is_city_biome:
 		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
 	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
+	_spawn_multi_level_flyovers(root, spline, biome, stage_length_m)
+	_spawn_drift_zone_clip_markers(root, spline, stage_length_m)
 	WaterFeatureBuilder.spawn_water_features_for_stage(root, spline, biome, stage_length_m)
 	return root
 
@@ -1351,6 +1355,145 @@ static func _apply_visibility_range(node: Node, vis_end: float, cast_shadows: bo
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child: Node in node.get_children():
 		_apply_visibility_range(child, vis_end, cast_shadows)
+
+
+## S7.1.1 — Overhead interior sodium/LED strips & shadow-free light pools inside rally tunnels.
+static func _attach_tunnel_interior_lighting(tunnel_root: Node3D) -> void:
+	if tunnel_root == null:
+		return
+	var strip_mat: StandardMaterial3D = StandardMaterial3D.new()
+	strip_mat.albedo_color = Color(1.0, 0.86, 0.58)
+	strip_mat.emission_enabled = true
+	strip_mat.emission = Color(1.0, 0.80, 0.44)
+	strip_mat.emission_energy_multiplier = 2.4
+	strip_mat.roughness = 0.22
+
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tz: float in [-16.0, 0.0, 16.0]:
+		var center: Vector3 = Vector3(0.0, 6.2, tz)
+		var hs: Vector3 = Vector3(0.32, 0.14, 4.2) * 0.5
+		_append_lit_box(st, center, hs)
+	st.generate_normals()
+	var strip_mi: MeshInstance3D = MeshInstance3D.new()
+	strip_mi.name = "TunnelCeilingLightStrips"
+	strip_mi.mesh = st.commit()
+	strip_mi.material_override = strip_mat
+	strip_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tunnel_root.add_child(strip_mi)
+
+	for lz: float in [-10.0, 10.0]:
+		var omni: OmniLight3D = OmniLight3D.new()
+		omni.name = "TunnelInteriorLight_%.0f" % lz
+		omni.position = Vector3(0.0, 5.4, lz)
+		omni.light_color = Color(1.0, 0.82, 0.52)
+		omni.light_energy = 2.6
+		omni.omni_range = 24.0
+		omni.omni_attenuation = 1.15
+		omni.shadow_enabled = false
+		tunnel_root.add_child(omni)
+
+
+static func _append_lit_box(st: SurfaceTool, c: Vector3, hs: Vector3) -> void:
+	var p: Array[Vector3] = [
+		c + Vector3(-hs.x, -hs.y, -hs.z), c + Vector3(hs.x, -hs.y, -hs.z),
+		c + Vector3(hs.x, -hs.y, hs.z), c + Vector3(-hs.x, -hs.y, hs.z),
+		c + Vector3(-hs.x, hs.y, -hs.z), c + Vector3(hs.x, hs.y, -hs.z),
+		c + Vector3(hs.x, hs.y, hs.z), c + Vector3(-hs.x, hs.y, hs.z),
+	]
+	var tris: Array[int] = [
+		0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
+		0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6,
+		1, 2, 6, 1, 6, 5, 3, 0, 4, 3, 4, 7,
+	]
+	for idx: int in tris:
+		st.add_vertex(p[idx])
+
+
+const FLYOVER_CLEARANCE_M: float = 7.4
+
+
+## S7.1.1 — Multi-level concrete highway flyovers / overpasses (>= 6.5 m vertical clearance)
+## merged into 1 MultiMeshInstance3D draw call across urban GP & Alpine pass stages.
+static func _spawn_multi_level_flyovers(
+	root: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float
+) -> void:
+	var wants_flyover: bool = (
+		biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or biome == RallyEnums.BiomeType.DESERT_CITY
+		or biome == RallyEnums.BiomeType.RUSSIAN_CITY
+		or biome == RallyEnums.BiomeType.ALPINE_PASS
+	)
+	if not wants_flyover or stage_length_m < 1000.0:
+		return
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var span_hw: float = 12.6
+	# Bridge deck & girder soffit at FLYOVER_CLEARANCE_M (7.4 m >= 6.5 m clearance requirement)
+	_append_lit_box(st, Vector3(0.0, FLYOVER_CLEARANCE_M + 0.65, 0.0), Vector3(span_hw + 1.8, 0.65, 5.2))
+	# Side parapet guardrails along upper roadway
+	_append_lit_box(st, Vector3(0.0, FLYOVER_CLEARANCE_M + 1.65, -4.95), Vector3(span_hw + 1.8, 0.45, 0.25))
+	_append_lit_box(st, Vector3(0.0, FLYOVER_CLEARANCE_M + 1.65, 4.95), Vector3(span_hw + 1.8, 0.45, 0.25))
+	# Twin grounded support piers safely outside the shoulders (+-12.4 m)
+	for sx: float in [-span_hw, span_hw]:
+		_append_lit_box(st, Vector3(sx, (FLYOVER_CLEARANCE_M + 0.2) * 0.5 - 1.2, 0.0), Vector3(1.15, (FLYOVER_CLEARANCE_M + 0.2) * 0.5 + 1.2, 4.2))
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.54, 0.55, 0.56) if biome != RallyEnums.BiomeType.DESERT_CITY else Color(0.68, 0.60, 0.48)
+	mat.roughness = 0.86
+
+	var fracs: Array[float] = [0.50]
+	if stage_length_m >= 2400.0:
+		fracs = [0.34, 0.72]
+	var xfs: Array[Transform3D] = []
+	for fr: float in fracs:
+		var d_m: float = stage_length_m * fr
+		var sp: SplineSample = spline.sample_at_distance(d_m)
+		var f_xz: Vector3 = Vector3(sp.forward.x, 0.0, sp.forward.z).normalized()
+		if f_xz.length_squared() < 0.01:
+			f_xz = Vector3(0.0, 0.0, -1.0)
+		var r_xz: Vector3 = f_xz.cross(Vector3.UP).normalized()
+		var b: Basis = Basis(r_xz, Vector3.UP, -f_xz)
+		xfs.append(Transform3D(b, sp.position))
+	_add_multimesh(root, "MultiLevelFlyoversMMI", mesh, mat, xfs, 0.0, false)
+
+
+## S7.1.1 — Consolidated retroreflective FIA Drift-Zone Clip Markers on tight corners & chicanes.
+static func _spawn_drift_zone_clip_markers(
+	root: Node3D,
+	spline: RoadSplineGenerator,
+	stage_length_m: float
+) -> void:
+	if stage_length_m < 400.0:
+		return
+	var xfs: Array[Transform3D] = []
+	var d_m: float = 80.0
+	var last_clip_d: float = -200.0
+	while d_m < stage_length_m - 60.0:
+		var sp: SplineSample = spline.sample_at_distance(d_m)
+		if absf(sp.curvature) >= 0.0055 and (d_m - last_clip_d) >= 180.0:
+			var outside_sign: float = -1.0 if sp.curvature > 0.0 else 1.0
+			var clip_pos: Vector3 = sp.position + sp.right * (outside_sign * (sp.road_half_width + 0.85))
+			var f_xz: Vector3 = Vector3(sp.forward.x, 0.0, sp.forward.z).normalized()
+			if f_xz.length_squared() < 0.01:
+				f_xz = Vector3(0.0, 0.0, -1.0)
+			var r_xz: Vector3 = f_xz.cross(Vector3.UP).normalized()
+			xfs.append(Transform3D(Basis(r_xz, Vector3.UP, -f_xz), clip_pos))
+			last_clip_d = d_m
+		d_m += 20.0
+	if xfs.is_empty():
+		return
+	var pylon: CylinderMesh = CylinderMesh.new()
+	pylon.top_radius = 0.09
+	pylon.bottom_radius = 0.22
+	pylon.height = 1.45
+	pylon.radial_segments = 10
+	var clip_mat: Material = PbrMaterialFactory.create_retroreflector_material(Color(1.0, 0.34, 0.06), 1.65, 165.0)
+	_add_multimesh(root, "DriftClipMarkersMMI", pylon, clip_mat, xfs, 0.0, false)
 
 
 ## S6.2.2 — Warm tungsten lit windows & apron floodlight on rural rally service garages.

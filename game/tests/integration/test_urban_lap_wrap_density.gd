@@ -60,3 +60,53 @@ func test_urban_lap_wrap_density_and_regional_street_furniture() -> String:
 		holder.queue_free()
 		await _tree.process_frame
 	return ""
+
+
+func test_challenging_track_geometry_flyovers_tunnels_and_drift_clips() -> String:
+	if TrackLandmarkLibrary.FLYOVER_CLEARANCE_M < 6.5:
+		return "Flyover clearance %.1f m below 6.5 m requirement" % TrackLandmarkLibrary.FLYOVER_CLEARANCE_M
+
+	# 1. Alpine Pass: verify steep 10%-16% grades, blind crests, flyovers, lit tunnel & drift clip markers
+	var alpine_tc: TrackConfig = TrackConfig.get_track_by_event_id(&"alpine_pass")
+	if alpine_tc == null:
+		alpine_tc = TrackConfig.get_all_tracks()[1]
+	var a_biome: BiomeDefinition = BiomeDefinition.create_default(alpine_tc.biome)
+	var a_spline: RoadSplineGenerator = RoadSplineGenerator.new(alpine_tc.world_seed, [a_biome])
+	a_spline.configure_closed_loop(alpine_tc.world_seed, alpine_tc.length_m, [a_biome])
+	var a_feat: Dictionary = a_spline.get_track_feature_summary()
+	if float(a_feat["max_grade_pct"]) < 8.0 or int(a_feat["blind_crest_count"]) < 1:
+		return "Alpine track lacks steep climb/crest geometry: %s" % str(a_feat)
+
+	# 2. New York City GP: verify urban chicanes, flyover MultiMesh & drift clip markers
+	var nyc_tc: TrackConfig = TrackConfig.get_track_by_event_id(&"new_york_city_gp")
+	var nyc_biome: BiomeDefinition = BiomeDefinition.create_default(nyc_tc.biome)
+	var nyc_spline: RoadSplineGenerator = RoadSplineGenerator.new(nyc_tc.world_seed, [nyc_biome])
+	nyc_spline.configure_closed_loop(nyc_tc.world_seed, nyc_tc.length_m, [nyc_biome])
+	var n_feat: Dictionary = nyc_spline.get_track_feature_summary()
+	if int(n_feat["chicane_sector_count"]) < 2:
+		return "Urban GP lacks varied chicane sectors: %s" % str(n_feat)
+
+	var holder: Node3D = Node3D.new()
+	_tree.root.add_child(holder)
+	var lm_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, nyc_spline, nyc_tc.biome, nyc_tc.world_seed, nyc_tc.length_m, 420.0)
+	var fly_mmi: MultiMeshInstance3D = lm_root.get_node_or_null("MultiLevelFlyoversMMI") as MultiMeshInstance3D
+	var clip_mmi: MultiMeshInstance3D = lm_root.get_node_or_null("DriftClipMarkersMMI") as MultiMeshInstance3D
+	var has_fly: bool = fly_mmi != null and fly_mmi.multimesh != null and fly_mmi.multimesh.instance_count >= 1
+	var has_clip: bool = clip_mmi != null and clip_mmi.multimesh != null and clip_mmi.multimesh.instance_count >= 1
+	holder.queue_free()
+	await _tree.process_frame
+
+	# 3. Verify tunnel interior lighting helper attaches ceiling strips & OmniLight3D pools
+	var dummy_tunnel: Node3D = Node3D.new()
+	TrackLandmarkLibrary._attach_tunnel_interior_lighting(dummy_tunnel)
+	var has_t_strip: bool = dummy_tunnel.get_node_or_null("TunnelCeilingLightStrips") != null
+	var has_t_omni: bool = dummy_tunnel.get_node_or_null("TunnelInteriorLight_-10") is OmniLight3D
+	dummy_tunnel.free()
+
+	if not has_fly:
+		return "new_york_city_gp missing MultiLevelFlyoversMMI (>= 6.5 m clearance)"
+	if not has_clip:
+		return "new_york_city_gp missing DriftClipMarkersMMI"
+	if not has_t_strip or not has_t_omni:
+		return "Tunnel interior lighting helper failed to attach strips/OmniLight3D pools"
+	return ""

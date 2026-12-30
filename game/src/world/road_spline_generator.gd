@@ -98,52 +98,86 @@ func configure_closed_loop(
 	var primary_biome: BiomeDefinition = biomes[0]
 	var max_harm_amp: float = 0.24
 	var elev_amp_scale: float = 0.55
+	var max_k_harm: int = 6
+	var chicane_boost: float = 0.0
+	var crest_amp: float = 0.0
 	match primary_biome.biome_type:
-		RallyEnums.BiomeType.ALPINE_PASS:
+		RallyEnums.BiomeType.ALPINE_PASS, RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+			max_harm_amp = 0.30
+			elev_amp_scale = 0.88
+			max_k_harm = 8
+			crest_amp = 10.5
+		RallyEnums.BiomeType.VOLCANIC_ASH:
 			max_harm_amp = 0.28
-			elev_amp_scale = 0.72
-		RallyEnums.BiomeType.DESERT_CANYON:
-			max_harm_amp = 0.20
-			elev_amp_scale = 0.45
-		RallyEnums.BiomeType.NORDIC_SNOW:
+			elev_amp_scale = 0.82
+			max_k_harm = 7
+			crest_amp = 9.0
+		RallyEnums.BiomeType.FOREST_GRAVEL, RallyEnums.BiomeType.AUTUMN_HIGHLAND, RallyEnums.BiomeType.COASTAL_CLIFF:
+			max_harm_amp = 0.26
+			elev_amp_scale = 0.68
+			max_k_harm = 7
+			crest_amp = 7.5
+		RallyEnums.BiomeType.NEW_YORK_CITY, RallyEnums.BiomeType.DESERT_CITY, RallyEnums.BiomeType.RUSSIAN_CITY:
 			max_harm_amp = 0.22
 			elev_amp_scale = 0.42
+			max_k_harm = 8
+			chicane_boost = 0.032
+		RallyEnums.BiomeType.DESERT_CANYON:
+			max_harm_amp = 0.22
+			elev_amp_scale = 0.52
+			max_k_harm = 7
+			crest_amp = 6.0
+		RallyEnums.BiomeType.NORDIC_SNOW:
+			max_harm_amp = 0.24
+			elev_amp_scale = 0.48
+			max_k_harm = 7
+			crest_amp = 5.5
 		_:
 			max_harm_amp = 0.24
 			elev_amp_scale = 0.55
+			max_k_harm = 6
 
 	# Star-shaped radial Fourier perturbation: min(r) >= 0.48 * R0 guarantees zero self-intersection
+	# S7.1.1: k = 6..7 adds technical mountain hairpins & varied urban GP chicanes/sectors
 	var base_r: float = loop_length_m / TAU
 	var a_coeffs: Array[float] = [0.0, 0.0]
 	var b_coeffs: Array[float] = [0.0, 0.0]
-	for k: int in range(2, 6):
-		var decay: float = 1.0 / (float(k) * 0.75)
-		a_coeffs.append(rng.randf_range(-max_harm_amp, max_harm_amp) * decay)
-		b_coeffs.append(rng.randf_range(-max_harm_amp, max_harm_amp) * decay)
+	for k: int in range(2, max_k_harm):
+		var decay: float = 1.0 / (float(k) * 0.72)
+		var amp: float = max_harm_amp * decay + (chicane_boost if k >= 6 else 0.0)
+		a_coeffs.append(rng.randf_range(-amp, amp))
+		b_coeffs.append(rng.randf_range(-amp, amp))
 
 	# Normalize radial perturbation so minimum radius never collapses or self-intersects
 	var min_factor: float = 1.0
 	for probe_i: int in range(512):
 		var th: float = TAU * float(probe_i) / 512.0
 		var fac: float = 1.0
-		for k: int in range(2, 6):
+		for k: int in range(2, max_k_harm):
 			fac += a_coeffs[k] * cos(float(k) * th) + b_coeffs[k] * sin(float(k) * th)
 		if fac < min_factor:
 			min_factor = fac
 	if min_factor < 0.50:
 		var scale_down: float = 0.48 / maxf(1.0 - min_factor, 0.001)
-		for k: int in range(2, 6):
+		for k: int in range(2, max_k_harm):
 			a_coeffs[k] *= scale_down
 			b_coeffs[k] *= scale_down
 
 	# Periodic Fourier elevation harmonics (guaranteed y(0)==y(2pi) and smooth slope across seam)
+	# S7.1.1: m = 5..6 adds steep 10%-16% climbs/descents and blind crest jump undulations
 	var elev_base: float = primary_biome.elevation_scale_m * elev_amp_scale
 	var c_elev: Array[float] = [0.0]
 	var d_elev: Array[float] = [0.0]
-	for m: int in range(1, 5):
+	for m: int in range(1, 7):
 		var e_decay: float = 1.0 / float(m * m)
-		c_elev.append(rng.randf_range(-elev_base, elev_base) * e_decay)
-		d_elev.append(rng.randf_range(-elev_base, elev_base) * e_decay)
+		var e_amp: float = elev_base * e_decay + (crest_amp / float(m * 0.72) if m >= 5 else 0.0)
+		var c_val: float = rng.randf_range(-e_amp, e_amp)
+		var d_val: float = rng.randf_range(-e_amp, e_amp)
+		# Guarantee authentic steep 10%-16% climbs & blind crest jumps on rally/mountain stages
+		if m >= 5 and crest_amp >= 6.0 and absf(c_val) < crest_amp * 0.55:
+			c_val = crest_amp * 0.75 * (1.0 if c_val >= 0.0 else -1.0)
+		c_elev.append(c_val)
+		d_elev.append(d_val)
 
 	# Sample dense raw closed curve and compute cumulative arc length
 	var dense_n: int = maxi(sample_count * 4, 1024)
@@ -156,11 +190,11 @@ func configure_closed_loop(
 	for i: int in range(dense_n + 1):
 		var th: float = TAU * float(i % dense_n) / float(dense_n)
 		var r_fac: float = 1.0
-		for k: int in range(2, 6):
+		for k: int in range(2, max_k_harm):
 			r_fac += a_coeffs[k] * cos(float(k) * th) + b_coeffs[k] * sin(float(k) * th)
 		var rad: float = base_r * r_fac
 		var py: float = 0.0
-		for m: int in range(1, 5):
+		for m: int in range(1, 7):
 			py += c_elev[m] * cos(float(m) * th) + d_elev[m] * sin(float(m) * th)
 		raw_pts[i] = Vector3(cos(th) * rad, py, sin(th) * rad)
 		if i > 0:
@@ -240,19 +274,56 @@ func configure_closed_loop(
 		s.grade_rad = grade
 		s.camber_rad = camber
 		var curv_norm: float = clampf(absf(curv) / maxf(biome.max_curvature, 0.005), 0.0, 1.0)
-		s.road_half_width = maxf(3.8, biome.road_half_width_m - curv_norm * 0.35)
-		s.biome_id = biome.biome_type
-		# S2.2.1: Urban asphalt avenues (NYC, Desert City, Russian City) stay paved TARMAC across the entire roadbed
 		var is_urban_paved: bool = (
 			biome.biome_type == RallyEnums.BiomeType.NEW_YORK_CITY
 			or biome.biome_type == RallyEnums.BiomeType.DESERT_CITY
 			or biome.biome_type == RallyEnums.BiomeType.RUSSIAN_CITY
 		)
+		var pinch_m: float = 0.35 if is_urban_paved else 0.72
+		s.road_half_width = maxf(3.6, biome.road_half_width_m - curv_norm * pinch_m)
+		s.biome_id = biome.biome_type
+		# S2.2.1: Urban asphalt avenues (NYC, Desert City, Russian City) stay paved TARMAC across the entire roadbed
 		var patch_wave: float = sin(TAU * float(i) / maxf(float(sample_count) * 0.25, 1.0) + float(world_seed % 17))
 		s.surface_type = biome.primary_surface if is_urban_paved else (biome.secondary_surface if patch_wave > 0.72 else biome.primary_surface)
 		_loop_samples[i] = s
 
 	_cursor_dist_m = loop_length_m
+
+
+## S7.1.1 — Quantitative geometry telemetry for hairpins, steep grades, crests, chicanes & road width.
+func get_track_feature_summary() -> Dictionary:
+	var list: Array[SplineSample] = _loop_samples if closed_loop else _samples
+	var max_grade: float = 0.0
+	var min_hw: float = 99.0
+	var hairpins: int = 0
+	var chicanes: int = 0
+	var crests: int = 0
+	var last_hp_i: int = -20
+	var last_crest_i: int = -20
+	var prev_sign: int = 0
+	for i: int in range(list.size()):
+		var s: SplineSample = list[i]
+		max_grade = maxf(max_grade, absf(s.grade_rad))
+		min_hw = minf(min_hw, s.road_half_width)
+		if absf(s.curvature) >= 0.0065 and (i - last_hp_i) >= 24:
+			hairpins += 1
+			last_hp_i = i
+		var cur_sign: int = 1 if s.curvature > 0.0035 else (-1 if s.curvature < -0.0035 else 0)
+		if cur_sign != 0 and prev_sign != 0 and cur_sign != prev_sign:
+			chicanes += 1
+		if cur_sign != 0:
+			prev_sign = cur_sign
+		if i >= 8 and i < list.size() - 8:
+			if list[i - 8].grade_rad > 0.025 and list[i + 8].grade_rad < -0.020 and (i - last_crest_i) >= 28:
+				crests += 1
+				last_crest_i = i
+	return {
+		"max_grade_pct": tan(max_grade) * 100.0,
+		"hairpin_count": hairpins,
+		"chicane_sector_count": chicanes,
+		"blind_crest_count": crests,
+		"min_road_half_width_m": min_hw if not list.is_empty() else 0.0,
+	}
 
 
 ## Returns mathematical closure continuity metrics across the seam (d = loop_length_m -> d = 0.0).
