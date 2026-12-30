@@ -29,5 +29,5 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S7.1.1`: Narrow mountain hairpins, steep `10%–16%` climbs/descents, blind crests, flyovers (`7.4 m`), lit tunnels, drift-zone clip markers & urban chicanes
 - [x] `S7.2.1`: 12-car Desktop / 8-car Mobile competitive AI grids, 12 personas, late-apex braking, slipstreaming, strategic N2O, pack separation & fast stuck recovery
 - [x] `S7.3.1`: 5-light start countdown, live sector split deltas, position/gap HUD, track-limits penalties, drift-zone combo badge, best-lap ghosts & checkered-flag podium breakdown
-- [ ] `S7.3.2`: Tiered Career Championships (`>= 30` achievements, sponsors, daily seeds, 30s replay, manual gearbox, brake bias, animated pace-note HUD)
+- [x] `S7.3.2`: Tiered Career Championships (`>= 30` achievements, sponsors, daily seeds, 30s replay, manual gearbox, brake bias, animated pace-note HUD)
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation

@@ -28,6 +28,8 @@ var pause_overlay: PauseSettingsOverlay
 
 var high_contrast_mode: bool = false
 var hud_scale: float = 1.0
+var _last_pacenote_text: String = ""
+var _pacenote_pulse_tween: Tween = null
 
 
 func _init() -> void:
@@ -421,6 +423,7 @@ func show_podium_breakdown(breakdown: Dictionary) -> void:
 func show_pace_note(text: String, event: PaceNoteEvent = null) -> void:
 	if text.is_empty():
 		pacenote_panel.visible = false
+		_last_pacenote_text = ""
 		return
 	pacenote_panel.visible = true
 	pacenote_label.text = text
@@ -428,6 +431,16 @@ func show_pace_note(text: String, event: PaceNoteEvent = null) -> void:
 	var col: Color = Color(1.0, 0.25, 0.20) if sev <= 2 else (Color(1.0, 0.74, 0.15) if sev <= 4 else Color(0.42, 0.94, 0.52))
 	pacenote_label.add_theme_color_override("font_color", col)
 	pacenote_panel.add_theme_stylebox_override("panel", _make_card_style(col, 0, 4))
+	# S7.3.2: Animated co-driver pace-note pop when a new call arrives
+	if text != _last_pacenote_text:
+		_last_pacenote_text = text
+		if pacenote_panel.is_inside_tree():
+			pacenote_panel.pivot_offset = pacenote_panel.size * 0.5
+			pacenote_panel.scale = Vector2(1.12, 1.12) if sev <= 3 else Vector2(1.06, 1.06)
+			if _pacenote_pulse_tween != null and _pacenote_pulse_tween.is_valid():
+				_pacenote_pulse_tween.kill()
+			_pacenote_pulse_tween = pacenote_panel.create_tween()
+			_pacenote_pulse_tween.tween_property(pacenote_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 static func _make_card_style(accent: Color, left_w: int, top_w: int) -> StyleBoxFlat:

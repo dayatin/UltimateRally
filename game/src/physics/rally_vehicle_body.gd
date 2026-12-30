@@ -381,3 +381,21 @@ func _write_wheel_telemetry(wt: WheelTelemetry, w: SuspensionWheel, slip_ratio: 
 	wt.surface_type = w.surface.surface_type
 	wt.angular_vel_rad_s = w.angular_vel_rad_s
 	wt.steer_angle_rad = w.steer_angle_rad
+
+
+## S7.3.2 — Toggle between automatic and manual/sequential gearbox.
+func set_manual_transmission(enabled: bool) -> void:
+	if config != null:
+		config.automatic_gearbox = not enabled
+
+
+func is_manual_transmission() -> bool:
+	return config != null and not config.automatic_gearbox
+
+
+## S7.3.2 — Live front/rear brake bias adjustment clamped to safe rally bounds [0.45, 0.78].
+func adjust_brake_bias(delta_bias: float) -> float:
+	if config == null:
+		return 0.62
+	config.brake_bias_front = clampf(config.brake_bias_front + delta_bias, 0.45, 0.78)
+	return config.brake_bias_front

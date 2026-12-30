@@ -37,6 +37,7 @@ var ai_glb_adapters: Array[GlbVehicleAdapter] = []
 var ai_build_specs: Array[VehicleBuildSpec] = []
 var ghost_rig: RallyVehicleRig
 var _reference_ghost: GhostRecorder
+var replay_buffer: InstantReplayBuffer = InstantReplayBuffer.new()
 
 var _finish_overlay: Control
 var _finish_handled: bool = false
@@ -502,8 +503,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_paused(not get_tree().paused)
 	elif event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
-		if ke.pressed and not ke.echo and ke.keycode == KEY_H and player_rig != null:
-			player_rig.set_high_beams(not player_rig.is_high_beam_enabled())
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_H and player_rig != null:
+				player_rig.set_high_beams(not player_rig.is_high_beam_enabled())
+			elif ke.keycode == KEY_M and player_vehicle != null:
+				player_vehicle.set_manual_transmission(not player_vehicle.is_manual_transmission())
+			elif ke.keycode == KEY_E and player_vehicle != null and player_vehicle.is_manual_transmission():
+				player_vehicle.drivetrain.request_shift_up(player_vehicle.config)
+			elif ke.keycode == KEY_Q and player_vehicle != null and player_vehicle.is_manual_transmission():
+				player_vehicle.drivetrain.request_shift_down(player_vehicle.config)
+			elif ke.keycode == KEY_BRACKETLEFT and player_vehicle != null:
+				player_vehicle.adjust_brake_bias(-0.02)
+			elif ke.keycode == KEY_BRACKETRIGHT and player_vehicle != null:
+				player_vehicle.adjust_brake_bias(0.02)
+			elif ke.keycode == KEY_P and replay_buffer != null:
+				if replay_buffer.is_active():
+					replay_buffer.stop_replay()
+				else:
+					replay_buffer.start_replay()
 
 
 func _physics_process(delta: float) -> void:
@@ -629,6 +646,17 @@ func _physics_process(delta: float) -> void:
 		player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
+	# 30-second instant replay recording / playback (S7.3.2)
+	if replay_buffer != null:
+		if replay_buffer.is_active():
+			var rep_f: Dictionary = replay_buffer.step_replay(delta)
+			if bool(rep_f.get("valid", false)):
+				player_vehicle.global_transform = Transform3D(rep_f["basis"] as Basis, rep_f["pos"] as Vector3)
+				camera_rig.update_camera(player_vehicle.global_transform, tel, delta)
+				return
+		elif race_ctrl.state == RallyEnums.RaceState.RACING:
+			replay_buffer.record_sample(player_vehicle.global_position, player_vehicle.global_transform.basis, tel.speed_mps, tel.gear, tel.rpm, inp.steer, inp.brake, delta)
+
 	vfx_ctrl.update_weather_precipitation(
 		weather_ctrl.current_weather,
 		player_vehicle.global_position,

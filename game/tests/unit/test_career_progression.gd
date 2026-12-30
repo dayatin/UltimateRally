@@ -109,3 +109,46 @@ func test_track_config_registry_and_roundtrip() -> String:
 	if TrackConfig.get_track_by_event_id(&"nordic_ice_masters").biome != RallyEnums.BiomeType.NORDIC_SNOW:
 		return "TrackConfig lookup failed for nordic_ice_masters"
 	return ""
+
+
+func test_tiered_career_32_achievements_daily_replay_and_controls() -> String:
+	# 1. Tiered championships, rival standings, sponsors, daily challenge seed & >= 30 achievements
+	var tiers: Array[Dictionary] = CareerManager.get_championship_tiers()
+	if tiers.size() < 4:
+		return "Expected >= 4 championship tiers, got %d" % tiers.size()
+	var achs: Array[Dictionary] = CareerManager.get_achievement_definitions()
+	if achs.size() < 30:
+		return "Expected >= 30 achievements, got %d" % achs.size()
+	var prof: SaveProfileData = SaveProfileData.new()
+	var standings: Array[Dictionary] = CareerManager.build_rival_standings(prof)
+	if standings.size() != 12:
+		return "Expected 12-entry rival standings table (player + 11 personas), got %d" % standings.size()
+	var sponsors: Array[Dictionary] = CareerManager.get_sponsor_objectives(prof)
+	if sponsors.size() < 4:
+		return "Expected >= 4 sponsor objectives, got %d" % sponsors.size()
+	var dc1: Dictionary = CareerManager.get_daily_challenge({"year": 2026, "month": 12, "day": 30})
+	var dc2: Dictionary = CareerManager.get_daily_challenge({"year": 2026, "month": 12, "day": 30})
+	var dc3: Dictionary = CareerManager.get_daily_challenge({"year": 2026, "month": 12, "day": 31})
+	if int(dc1["seed"]) != int(dc2["seed"]) or int(dc1["seed"]) == int(dc3["seed"]):
+		return "Daily challenge seed must be deterministic per date and vary across days"
+
+	# 2. 30-second InstantReplayBuffer ring recording + playback
+	var rep: InstantReplayBuffer = InstantReplayBuffer.new()
+	for i: int in range(650):
+		rep.record_sample(Vector3(0.0, 0.0, -float(i) * 0.5), Basis.IDENTITY, 20.0, 3, 4500.0, 0.0, 0.0, 0.05)
+	if rep.get_sample_count() != InstantReplayBuffer.MAX_SAMPLES or rep.get_duration_s() < 28.0:
+		return "Replay ring buffer failed 30s cap/duration (count=%d dur=%.1f)" % [rep.get_sample_count(), rep.get_duration_s()]
+	if not rep.start_replay() or not bool(rep.step_replay(1.5).get("valid", false)):
+		return "InstantReplayBuffer failed playback step"
+
+	# 3. Manual/sequential gearbox & live brake-bias adjustment
+	var car: RallyVehicleBody = RallyVehicleBody.new()
+	car.set_manual_transmission(true)
+	var manual_ok: bool = car.is_manual_transmission() and not car.config.automatic_gearbox
+	var bias_before: float = car.config.brake_bias_front
+	var bias_after: float = car.adjust_brake_bias(0.06)
+	var bias_clamped: float = car.adjust_brake_bias(0.50)
+	car.free()
+	if not manual_ok or bias_after <= bias_before or bias_clamped > 0.781:
+		return "Manual gearbox or live brake bias adjustment invalid"
+	return ""

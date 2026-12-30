@@ -210,7 +210,70 @@ static func pay_for_service_repair(
 	return {"ok": true, "cost": cost, "remaining_credits": profile.credits}
 
 
+static func get_championship_tiers() -> Array[Dictionary]:
+	return [
+		{"tier": 1, "name": "Clubman Rally", "min_events": 0, "prize_bonus_cr": 5000, "events": ["club_forest_rally", "alpine_tarmac_cup", "savannah_dirt_rally"]},
+		{"tier": 2, "name": "Regional GT", "min_events": 2, "prize_bonus_cr": 15000, "events": ["desert_canyon_run", "autumn_highland_rally", "coastal_cliff_rally"]},
+		{"tier": 3, "name": "Urban Grand Prix", "min_events": 4, "prize_bonus_cr": 30000, "events": ["new_york_city_gp", "desert_city_mirage", "russian_city_winter_gp"]},
+		{"tier": 4, "name": "World Legend", "min_events": 7, "prize_bonus_cr": 60000, "events": ["nordic_ice_masters", "volcanic_ash_sprint", "tropical_rain_rally", "night_mountain_rally"]},
+	]
+
+
+static func build_rival_standings(profile: SaveProfileData) -> Array[Dictionary]:
+	var summary: Dictionary = get_championship_summary(profile)
+	var player_pts: int = int(summary["championship_points"])
+	var done_ev: int = int(summary["completed_events"])
+	var rows: Array[Dictionary] = [{"name": profile.player_name, "points": player_pts, "is_player": true}]
+	for i: int in range(mini(11, AiDifficultyProfile.DRIVER_PERSONAS.size())):
+		var persona: Dictionary = AiDifficultyProfile.DRIVER_PERSONAS[i]
+		var avg_per_ev: float = 21.5 - float(i) * 1.4
+		var pts: int = int(round(maxf(float(done_ev) * avg_per_ev + float((11 - i) * 2), 0.0)))
+		rows.append({"name": str(persona["name"]), "points": pts, "is_player": false})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["points"]) > int(b["points"]))
+	return rows
+
+
+static func get_sponsor_objectives(profile: SaveProfileData) -> Array[Dictionary]:
+	var summary: Dictionary = get_championship_summary(profile)
+	var done_ev: int = int(summary["completed_events"])
+	var golds: int = int(summary["gold_medals"])
+	var cars: int = profile.unlocked_vehicles.size()
+	return [
+		{"id": "sponsor_rookie", "sponsor": "Apex Oil", "title": "Complete 3 Championship Events", "progress": mini(done_ev, 3), "target": 3, "reward_cr": 6000, "completed": done_ev >= 3},
+		{"id": "sponsor_gold", "sponsor": "Volt Turbo", "title": "Claim 3 Gold Medals", "progress": mini(golds, 3), "target": 3, "reward_cr": 12000, "completed": golds >= 3},
+		{"id": "sponsor_distance", "sponsor": "Horizon Tyres", "title": "Drive 50 Total km", "progress": mini(int(profile.total_distance_km), 50), "target": 50, "reward_cr": 8500, "completed": profile.total_distance_km >= 50.0},
+		{"id": "sponsor_garage", "sponsor": "Forge Wheels", "title": "Own 6 Rally Vehicles", "progress": mini(cars, 6), "target": 6, "reward_cr": 14000, "completed": cars >= 6},
+	]
+
+
+static func get_daily_challenge(date_dict: Dictionary = {}) -> Dictionary:
+	var dt: Dictionary = date_dict if not date_dict.is_empty() else Time.get_date_dict_from_system()
+	var y: int = int(dt.get("year", 2026))
+	var m: int = int(dt.get("month", 12))
+	var d: int = int(dt.get("day", 30))
+	var seed_val: int = (y * 10000 + m * 100 + d) ^ 0x51A7C3
+	var tracks: Array[TrackConfig] = TrackConfig.get_all_tracks()
+	var tc: TrackConfig = tracks[absi(seed_val) % tracks.size()]
+	var weathers: Array[WeatherState.WeatherType] = [
+		WeatherState.WeatherType.CLEAR,
+		WeatherState.WeatherType.OVERCAST,
+		WeatherState.WeatherType.LIGHT_RAIN,
+		WeatherState.WeatherType.DENSE_FOG,
+		WeatherState.WeatherType.SNOWFALL,
+	]
+	return {
+		"date_key": "%04d-%02d-%02d" % [y, m, d],
+		"seed": absi(seed_val),
+		"event_id": tc.event_id,
+		"track_name": tc.display_name,
+		"weather": weathers[absi(seed_val / 7) % weathers.size()],
+		"target_time_s": 95.0 + float(absi(seed_val) % 45),
+		"reward_cr": 15000,
+	}
+
+
 static func get_achievement_definitions() -> Array[Dictionary]:
+	# Preserve the 4 original early-game milestones + expand catalog to 32 total achievements (>= 30).
 	return [
 		{"id": "first_finish", "title": "First Stage Cleared", "reward_cr": 1000},
 		{"id": "endless_5km", "title": "Horizon Explorer", "reward_cr": 2500},
@@ -218,30 +281,79 @@ static func get_achievement_definitions() -> Array[Dictionary]:
 		{"id": "first_gold", "title": "Podium Winner", "reward_cr": 2500},
 		{"id": "season_champion", "title": "Championship Crown", "reward_cr": 10000},
 		{"id": "collector", "title": "Full Garage", "reward_cr": 7500},
+		{"id": "events_2", "title": "Momentum Builder", "reward_cr": 1500},
+		{"id": "events_4", "title": "Series Contender", "reward_cr": 3000},
+		{"id": "events_6", "title": "Halfway Legend", "reward_cr": 5000},
+		{"id": "events_8", "title": "Globe Trotter", "reward_cr": 6500},
+		{"id": "events_10", "title": "Ten Stage Master", "reward_cr": 8500},
+		{"id": "events_12", "title": "Almost Immortal", "reward_cr": 10000},
+		{"id": "golds_2", "title": "Double Gold", "reward_cr": 3000},
+		{"id": "golds_4", "title": "Golden Streak", "reward_cr": 5000},
+		{"id": "golds_6", "title": "Dominant Force", "reward_cr": 7500},
+		{"id": "golds_8", "title": "Ace of Stages", "reward_cr": 9500},
+		{"id": "golds_10", "title": "Unstoppable", "reward_cr": 12000},
+		{"id": "golds_13", "title": "Perfect Season", "reward_cr": 25000},
+		{"id": "endless_10km", "title": "Long Haul", "reward_cr": 4000},
+		{"id": "endless_20km", "title": "Endless Nomad", "reward_cr": 7500},
+		{"id": "distance_50km", "title": "Half Century", "reward_cr": 4500},
+		{"id": "distance_100km", "title": "Centurion Driver", "reward_cr": 8000},
+		{"id": "distance_250km", "title": "Iron Marathon", "reward_cr": 15000},
+		{"id": "collector_8", "title": "Curator", "reward_cr": 9000},
+		{"id": "collector_12", "title": "Works Fleet", "reward_cr": 14000},
+		{"id": "collector_18", "title": "Museum Owner", "reward_cr": 20000},
+		{"id": "collector_23", "title": "Complete Collection", "reward_cr": 30000},
+		{"id": "credits_50k", "title": "High Roller", "reward_cr": 5000},
+		{"id": "credits_150k", "title": "Factory Patron", "reward_cr": 10000},
+		{"id": "urban_nyc", "title": "Manhattan King", "reward_cr": 4000},
+		{"id": "urban_desert", "title": "Mirage Master", "reward_cr": 4000},
+		{"id": "urban_russian", "title": "Winter Tsar", "reward_cr": 4000},
 	]
 
 
 static func evaluate_and_unlock_achievements(profile: SaveProfileData) -> Array[Dictionary]:
 	var summary: Dictionary = get_championship_summary(profile)
 	var unlocked_now: Array[Dictionary] = []
+	var done_ev: int = int(summary["completed_events"])
+	var golds: int = int(summary["gold_medals"])
+	var cars: int = profile.unlocked_vehicles.size()
 	for ach: Dictionary in get_achievement_definitions():
 		var aid: String = str(ach["id"])
 		if aid in profile.unlocked_achievements:
 			continue
 		var earned: bool = false
 		match aid:
-			"first_finish":
-				earned = int(summary["completed_events"]) >= 1 or profile.best_endless_distance_m >= 500.0
-			"endless_5km":
-				earned = profile.best_endless_distance_m >= 5000.0
-			"distance_25km":
-				earned = profile.total_distance_km >= 25.0
-			"first_gold":
-				earned = int(summary["gold_medals"]) >= 1
-			"season_champion":
-				earned = bool(summary["season_complete"])
-			"collector":
-				earned = profile.unlocked_vehicles.size() >= 4
+			"first_finish": earned = done_ev >= 1 or profile.best_endless_distance_m >= 500.0
+			"endless_5km": earned = profile.best_endless_distance_m >= 5000.0
+			"distance_25km": earned = profile.total_distance_km >= 25.0
+			"first_gold": earned = golds >= 1
+			"season_champion": earned = bool(summary["season_complete"])
+			"collector": earned = cars >= 4
+			"events_2": earned = done_ev >= 2
+			"events_4": earned = done_ev >= 4
+			"events_6": earned = done_ev >= 6
+			"events_8": earned = done_ev >= 8
+			"events_10": earned = done_ev >= 10
+			"events_12": earned = done_ev >= 12
+			"golds_2": earned = golds >= 2
+			"golds_4": earned = golds >= 4
+			"golds_6": earned = golds >= 6
+			"golds_8": earned = golds >= 8
+			"golds_10": earned = golds >= 10
+			"golds_13": earned = golds >= 13
+			"endless_10km": earned = profile.best_endless_distance_m >= 10000.0
+			"endless_20km": earned = profile.best_endless_distance_m >= 20000.0
+			"distance_50km": earned = profile.total_distance_km >= 50.0
+			"distance_100km": earned = profile.total_distance_km >= 100.0
+			"distance_250km": earned = profile.total_distance_km >= 250.0
+			"collector_8": earned = cars >= 8
+			"collector_12": earned = cars >= 12
+			"collector_18": earned = cars >= 18
+			"collector_23": earned = cars >= 23
+			"credits_50k": earned = profile.credits >= 50000
+			"credits_150k": earned = profile.credits >= 150000
+			"urban_nyc": earned = int(profile.career_events_completed.get("new_york_city_gp", 99)) == 1
+			"urban_desert": earned = int(profile.career_events_completed.get("desert_city_mirage", 99)) == 1
+			"urban_russian": earned = int(profile.career_events_completed.get("russian_city_winter_gp", 99)) == 1
 		if earned:
 			profile.unlocked_achievements.append(aid)
 			profile.credits += int(ach["reward_cr"])

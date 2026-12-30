@@ -146,6 +146,9 @@ func test_ai_coordinator_full_stage_soak_and_career_progression() -> String:
 		CareerManager.purchase_vehicle(prof, vid)
 
 	var achs: Array[Dictionary] = CareerManager.evaluate_and_unlock_achievements(prof)
-	if achs.size() != 6 or prof.unlocked_achievements.size() != 6:
-		return "Expected all 6 achievements unlocked after full season (got %d)" % prof.unlocked_achievements.size()
+	for core_id: String in ["first_finish", "endless_5km", "distance_25km", "first_gold", "season_champion", "collector"]:
+		if not (core_id in prof.unlocked_achievements):
+			return "Missing core achievement after full season: %s" % core_id
+	if achs.size() < 6 or prof.unlocked_achievements.size() < 6:
+		return "Expected >= 6 achievements unlocked after full season (got %d)" % prof.unlocked_achievements.size()
 	return ""
