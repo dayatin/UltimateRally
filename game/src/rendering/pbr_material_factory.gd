@@ -345,6 +345,25 @@ static func prewarm_biome(b_type: RallyEnums.BiomeType) -> void:
 static var _prewarmed_shaders: Array[Shader] = []
 
 
+## S6.2.2 — Shared gl_compatibility retroreflector material for chevrons, delineators & guardrail tabs.
+static func create_retroreflector_material(color: Color, strength: float = 1.65, max_distance_m: float = 165.0) -> Material:
+	var sh: Shader = load("res://src/rendering/shaders/retroreflector.gdshader") as Shader
+	if sh != null:
+		var sm: ShaderMaterial = ShaderMaterial.new()
+		sm.shader = sh
+		sm.set_shader_parameter("reflector_color", color)
+		sm.set_shader_parameter("reflect_strength", strength)
+		sm.set_shader_parameter("max_distance_m", max_distance_m)
+		return sm
+	var fallback: StandardMaterial3D = StandardMaterial3D.new()
+	fallback.albedo_color = color
+	fallback.emission_enabled = true
+	fallback.emission = color
+	fallback.emission_energy_multiplier = strength
+	fallback.roughness = 0.22
+	return fallback
+
+
 static func prewarm_shaders() -> int:
 	if not _prewarmed_shaders.is_empty():
 		return _prewarmed_shaders.size()
@@ -358,6 +377,7 @@ static func prewarm_shaders() -> int:
 		"res://src/rendering/shaders/dynamic_rally_sky.gdshader",
 		"res://src/rendering/shaders/speed_motion_blur.gdshader",
 		"res://src/rendering/shaders/headlight_cone.gdshader",
+		"res://src/rendering/shaders/retroreflector.gdshader",
 	]
 	for p: String in paths:
 		if ResourceLoader.exists(p):

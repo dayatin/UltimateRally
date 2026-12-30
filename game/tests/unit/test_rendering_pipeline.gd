@@ -480,3 +480,33 @@ func test_building_window_parallax_shader_compat() -> String:
 	if mat == null or mat.shader != sh:
 		return "Failed to create building window parallax material"
 	return ""
+
+
+func test_retroreflector_shader_and_rural_service_garage_lighting() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/retroreflector.gdshader") as Shader
+	if sh == null:
+		return "Failed to load retroreflector.gdshader"
+	var code: String = sh.code
+	if code.contains("sampler2D") or code.contains("hint_depth_texture") or not code.contains("max_distance_m"):
+		return "retroreflector.gdshader must be 0-sampler gl_compatibility with max_distance_m"
+	var tcode: String = FileAccess.get_file_as_string("res://src/rendering/shaders/pbr_terrain.gdshader")
+	if not tcode.contains("line_cam_d") or not tcode.contains("stud_cam_d"):
+		return "pbr_terrain.gdshader missing retroreflective lane-line / cat's-eye distance terms"
+
+	var chev: ArrayMesh = EnvironmentPropMeshBuilder._build_rally_chevron_post_mesh()
+	var gr: ArrayMesh = EnvironmentPropMeshBuilder._build_guardrail_section_mesh()
+	var bol: ArrayMesh = EnvironmentPropMeshBuilder._build_road_bollard_mesh()
+	if not (chev.surface_get_material(1) is ShaderMaterial) or not (gr.surface_get_material(1) is ShaderMaterial) or not (bol.surface_get_material(1) is ShaderMaterial):
+		return "Chevron, guardrail reflector, and road bollard must use retroreflector ShaderMaterial"
+	var chev_max: float = float((chev.surface_get_material(1) as ShaderMaterial).get_shader_parameter("max_distance_m"))
+	if chev_max < 120.0:
+		return "Chevron retroreflector max_distance_m %.1f < 120 m" % chev_max
+
+	var dummy_garage: Node3D = Node3D.new()
+	TrackLandmarkLibrary._attach_service_garage_lighting(dummy_garage)
+	var has_wins: bool = dummy_garage.find_child("GarageLitWindow_L", false, false) != null and dummy_garage.find_child("GarageLitWindow_R", false, false) != null
+	var has_flood: bool = dummy_garage.find_child("GarageApronFlood", false, false) is OmniLight3D
+	dummy_garage.free()
+	if not has_wins or not has_flood:
+		return "Rural service garage missing warm lit windows or GarageApronFlood OmniLight3D"
+	return ""

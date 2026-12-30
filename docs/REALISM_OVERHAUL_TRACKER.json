@@ -573,10 +573,10 @@
       "phase": "6.2",
       "agent": "shader-compat-architect",
       "title": "Add retroreflective spatial shader (>=120m legibility) on markings/chevrons/guardrails + lit service garages",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Authored gl_compatibility retroreflector.gdshader (0 samplers, 165-175m legibility, ShadersPrewarmed: 10) wired onto rally chevrons, guardrail reflector tabs, and delineator bollards. Added retroreflective headlight-return glow to lane lines & cat's-eye studs in pbr_terrain.gdshader. Added warm lit windows & GarageApronFlood OmniLight3D to rural bldg_service_garage_01. Tests: 240 passed, 0 failed. OpenGL3 night_mountain_rally audit: 2/2 PASS (wc=0.12%, bc=8.10%, dc=589, 0 shader errors).",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:36:51Z"
     },
     {
       "id": "S6.3.1",

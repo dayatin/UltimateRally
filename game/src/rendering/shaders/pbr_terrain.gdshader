@@ -278,6 +278,14 @@ void fragment() {
 		col_road = mix(col_road, mark_white, clamp((center_white + edge_line) * paint_chip * 0.82 * w_road, 0.0, 0.85));
 		col_road = mix(col_road, mark_yellow, clamp(dbl_yellow * paint_chip * 0.86 * w_road, 0.0, 0.88));
 
+		// S6.2.2: Glass-bead retroreflective return on lane lines (visible >= 120 m in headlights)
+		float line_cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+		float line_vis = smoothstep(168.0, 22.0, line_cam_d) * smoothstep(2.0, 14.0, line_cam_d);
+		float white_line_mask = clamp((center_white + edge_line) * paint_chip * w_road, 0.0, 1.0);
+		float yellow_line_mask = clamp(dbl_yellow * paint_chip * w_road, 0.0, 1.0);
+		road_emission += vec3(0.84, 0.87, 0.92) * white_line_mask * line_vis * 0.24;
+		road_emission += vec3(0.95, 0.72, 0.18) * yellow_line_mask * line_vis * 0.28;
+
 		// 4. FIA red/white apex kerbs along circuit edges in corner sectors
 		float kerb_sector = smoothstep(0.52, 0.76, value_noise(vec2(lon_m * 0.014, 3.1)));
 		float kerb_band = smoothstep(4.78, 4.86, abs_l) * (1.0 - smoothstep(5.32, 5.42, abs_l)) * kerb_sector * w_road;
@@ -325,8 +333,10 @@ void fragment() {
 		float stud_e_lon = abs((fract(lon_m / 16.0) - 0.5) * 16.0);
 		float stud_e = (1.0 - smoothstep(0.055, 0.085, abs(abs_l - 4.55))) * (1.0 - smoothstep(0.06, 0.095, stud_e_lon)) * w_road;
 		if (stud_c > 0.05 || stud_e > 0.05) {
+			float stud_cam_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+			float stud_vis = smoothstep(165.0, 18.0, stud_cam_d) * mix(0.65, 1.35, smoothstep(12.0, 65.0, stud_cam_d));
 			col_road = mix(col_road, vec3(0.75, 0.72, 0.65), max(stud_c, stud_e) * 0.85);
-			road_emission = vec3(0.95, 0.72, 0.22) * stud_c * 0.55 + vec3(0.82, 0.88, 0.96) * stud_e * 0.45;
+			road_emission += (vec3(0.98, 0.76, 0.24) * stud_c * 0.95 + vec3(0.86, 0.92, 1.0) * stud_e * 0.82) * stud_vis;
 		}
 		if (tar_crack > 0.2) {
 			road_rough_override = 0.26;

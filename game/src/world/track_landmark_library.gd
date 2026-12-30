@@ -607,6 +607,8 @@ static func spawn_landmarks_for_stage(
 		PbrMaterialFactory.upgrade_glb_materials(inst, aid)
 		if aid.begins_with("bldg_") and absf(lat_m) > 12.0:
 			_attach_foundation_and_collider(inst, aid)
+			if aid == "bldg_service_garage_01":
+				_attach_service_garage_lighting(inst)
 		elif aid == "prop_urban_race_arch_01" or aid == "bridge_nyc_suspension_01" or aid == "bldg_desert_arch_gate_01" or aid == "bldg_russian_avenue_gate_01":
 			_attach_span_pier_colliders(inst, 10.6 if aid == "prop_urban_race_arch_01" else 12.2)
 		var asset_vis_end: float = vis_range_end
@@ -1349,6 +1351,50 @@ static func _apply_visibility_range(node: Node, vis_end: float, cast_shadows: bo
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child: Node in node.get_children():
 		_apply_visibility_range(child, vis_end, cast_shadows)
+
+
+## S6.2.2 — Warm tungsten lit windows & apron floodlight on rural rally service garages.
+static func _attach_service_garage_lighting(garage_root: Node3D) -> void:
+	if garage_root == null:
+		return
+	var win_mat: StandardMaterial3D = StandardMaterial3D.new()
+	win_mat.albedo_color = Color(1.0, 0.84, 0.56)
+	win_mat.emission_enabled = true
+	win_mat.emission = Color(1.0, 0.78, 0.42)
+	win_mat.emission_energy_multiplier = 2.1
+	win_mat.roughness = 0.25
+
+	for side_x: float in [-3.4, 3.4]:
+		var win_mi: MeshInstance3D = MeshInstance3D.new()
+		win_mi.name = "GarageLitWindow_%s" % ("L" if side_x < 0.0 else "R")
+		var wm: BoxMesh = BoxMesh.new()
+		wm.size = Vector3(2.4, 1.35, 0.14)
+		wm.material = win_mat
+		win_mi.mesh = wm
+		# Place flush outside road-facing garage facade (garage yaw = -PI/2 -> +Z local faces road)
+		win_mi.position = Vector3(side_x, 2.05, 4.12)
+		win_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		garage_root.add_child(win_mi)
+
+	var fixture_mi: MeshInstance3D = MeshInstance3D.new()
+	fixture_mi.name = "GarageFloodFixture"
+	var fm: BoxMesh = BoxMesh.new()
+	fm.size = Vector3(2.6, 0.18, 0.26)
+	fm.material = win_mat
+	fixture_mi.mesh = fm
+	fixture_mi.position = Vector3(0.0, 3.95, 4.35)
+	fixture_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	garage_root.add_child(fixture_mi)
+
+	var flood: OmniLight3D = OmniLight3D.new()
+	flood.name = "GarageApronFlood"
+	flood.position = Vector3(0.0, 3.65, 5.4)
+	flood.light_color = Color(1.0, 0.82, 0.56)
+	flood.light_energy = 2.3
+	flood.omni_range = 16.5
+	flood.omni_attenuation = 1.15
+	flood.shadow_enabled = false
+	garage_root.add_child(flood)
 
 
 ## S6.1.2 — Extract tunnel ranges and streetlamp spline distances for zone-aware exposure adaptation.

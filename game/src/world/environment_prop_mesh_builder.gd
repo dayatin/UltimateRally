@@ -839,10 +839,8 @@ static func _build_rally_chevron_post_mesh() -> ArrayMesh:
 	st_post.commit(mesh)
 	mesh.surface_set_material(0, post_mat)
 
-	# Surface 1: High-visibility yellow rally corner chevron sign board
-	var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sign_mat.albedo_color = Color(0.95, 0.74, 0.06)
-	sign_mat.roughness = 0.32
+	# Surface 1: High-visibility retroreflective yellow rally corner chevron sign board (S6.2.2)
+	var sign_mat: Material = PbrMaterialFactory.create_retroreflector_material(Color(0.96, 0.76, 0.08), 1.65, 175.0)
 	var st_sign: SurfaceTool = SurfaceTool.new()
 	st_sign.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_box(st_sign, Vector3(0.0, 1.12, 0.055), Vector3(0.66, 0.50, 0.025))
@@ -902,13 +900,9 @@ static func _build_guardrail_section_mesh(profile: BiomeVisualProfile = null) ->
 	st_rail.commit(mesh)
 	mesh.surface_set_material(0, rail_mat)
 
-	# Surface 1: High-visibility red/orange reflective tabs (+ tall snow pole on Nordic Snow)
-	var ref_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ref_mat.albedo_color = Color(0.95, 0.36, 0.08) if biome == int(RallyEnums.BiomeType.NORDIC_SNOW) else Color(0.92, 0.22, 0.12)
-	ref_mat.emission_enabled = true
-	ref_mat.emission = ref_mat.albedo_color * 0.9
-	ref_mat.emission_energy_multiplier = 0.50
-	ref_mat.roughness = 0.24
+	# Surface 1: High-visibility retroreflective red/orange guardrail tabs (+ tall snow pole on Nordic Snow, S6.2.2)
+	var tab_col: Color = Color(0.95, 0.36, 0.08) if biome == int(RallyEnums.BiomeType.NORDIC_SNOW) else Color(0.95, 0.22, 0.12)
+	var ref_mat: Material = PbrMaterialFactory.create_retroreflector_material(tab_col, 1.55, 165.0)
 	var st_ref: SurfaceTool = SurfaceTool.new()
 	st_ref.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tab_x: float = -0.20 if biome == int(RallyEnums.BiomeType.ALPINE_PASS) else -0.052
@@ -937,13 +931,8 @@ static func _build_road_bollard_mesh() -> ArrayMesh:
 	st_post.commit(mesh)
 	mesh.surface_set_material(0, white_mat)
 
-	# Surface 1: High-visibility reflective orange-amber collar band
-	var ref_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ref_mat.albedo_color = Color(0.96, 0.42, 0.06)
-	ref_mat.emission_enabled = true
-	ref_mat.emission = Color(1.0, 0.45, 0.08)
-	ref_mat.emission_energy_multiplier = 0.72
-	ref_mat.roughness = 0.20
+	# Surface 1: High-visibility retroreflective orange-amber delineator collar band (S6.2.2)
+	var ref_mat: Material = PbrMaterialFactory.create_retroreflector_material(Color(0.98, 0.46, 0.08), 1.75, 170.0)
 	var st_band: SurfaceTool = SurfaceTool.new()
 	st_band.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_box(st_band, Vector3(0.0, 0.76, 0.0), Vector3(0.098, 0.14, 0.062))
