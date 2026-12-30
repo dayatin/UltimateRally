@@ -529,3 +529,63 @@ func test_retroreflector_shader_and_rural_service_garage_lighting() -> String:
 	if not has_wins or not has_flood:
 		return "Rural service garage missing warm lit windows or GarageApronFlood OmniLight3D"
 	return ""
+
+
+func test_bounded_rocker_diffuser_wheel_well_wear_mask() -> String:
+	var sh: Shader = load("res://src/rendering/shaders/compat_hdri_reflection.gdshader") as Shader
+	if sh == null:
+		return "Failed to load compat_hdri_reflection.gdshader"
+	var code: String = sh.code
+	if not code.contains("compute_bounded_wear_mask") or not code.contains("wetness_sheen") or not code.contains("clearcoat_val"):
+		return "compat_hdri_reflection.gdshader missing S2.1.3 wear mask / clearcoat / wetness uniforms"
+	if code.contains("hint_depth_texture") or code.contains("hint_screen_texture") or code.count("uniform sampler2D") > 2:
+		return "compat_hdri_reflection.gdshader violates gl_compatibility sampler safety"
+
+	var w_rocker: float = PbrMaterialFactory.compute_localized_wear_weight(Vector3(0.95, 0.14, 0.0))
+	var w_diffuser: float = PbrMaterialFactory.compute_localized_wear_weight(Vector3(0.0, 0.22, 1.98))
+	var w_fwell: float = PbrMaterialFactory.compute_localized_wear_weight(Vector3(0.88, 0.26, -1.28))
+	var w_rwell: float = PbrMaterialFactory.compute_localized_wear_weight(Vector3(0.88, 0.26, 1.28))
+	var w_roof: float = PbrMaterialFactory.compute_localized_wear_weight(Vector3(0.0, 1.05, 0.1))
+	if w_rocker < 0.80 or w_diffuser < 0.85 or w_fwell < 0.70 or w_rwell < 0.70:
+		return "Lower wear zones too weak (rocker=%.2f, diffuser=%.2f, fwell=%.2f, rwell=%.2f)" % [w_rocker, w_diffuser, w_fwell, w_rwell]
+	if w_roof > 0.001:
+		return "Roof wear weight must remain clean (got %.3f)" % w_roof
+
+	var snow_col: Color = PbrMaterialFactory.get_surface_dirt_color(RallyEnums.SurfaceType.SNOW).srgb_to_linear()
+	if maxf(snow_col.r, maxf(snow_col.g, snow_col.b)) > 0.785:
+		return "Snow dirt tint exceeds 0.78 linear ceiling"
+
+	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(&"rally_awd_wrc")
+	var cfg: VehicleConfig = entry["config"] as VehicleConfig
+	var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
+	var wm: ShaderMaterial = rig.get_wear_shader_material()
+	if wm == null:
+		rig.free()
+		return "RallyVehicleRig missing wear_shader_material"
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	var inp: InputState = InputState.new()
+	tel.speed_mps = 30.0
+	for i: int in range(4):
+		tel.wheel_states[i].grounded = true
+		tel.wheel_states[i].surface_type = RallyEnums.SurfaceType.GRAVEL
+	for _s: int in range(20):
+		rig.update_from_telemetry(tel, inp, null, null, false, 0.5)
+	var d_gravel: float = rig.get_dirt_wear()
+	var u_gravel: float = float(wm.get_shader_parameter("dirt_wear"))
+
+	for i: int in range(4):
+		tel.wheel_states[i].surface_type = RallyEnums.SurfaceType.WET_TARMAC
+	for _s2: int in range(10):
+		rig.update_from_telemetry(tel, inp, null, null, false, 0.5)
+	var wet_after: float = rig.get_wetness_sheen()
+	rig.reset_wear()
+	var reset_ok: bool = rig.get_dirt_wear() == 0.0 and rig.get_wetness_sheen() == 0.0 and float(wm.get_shader_parameter("dirt_wear")) == 0.0
+	rig.free()
+
+	if d_gravel <= 0.05 or absf(u_gravel - d_gravel) > 0.001:
+		return "Distance-scaled gravel wear not synced to shader (dirt=%.3f, shader=%.3f)" % [d_gravel, u_gravel]
+	if wet_after <= 0.40:
+		return "Wet tarmac failed to raise wetness_sheen (got %.2f)" % wet_after
+	if not reset_ok:
+		return "reset_wear() failed to clear shader dirt_wear and wetness_sheen"
+	return ""

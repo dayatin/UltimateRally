@@ -8,6 +8,7 @@ var config: VehicleConfig = VehicleConfig.new()
 
 var body_root: Node3D
 var paint_material: StandardMaterial3D
+var wear_shader_material: ShaderMaterial
 var secondary_paint_material: StandardMaterial3D
 var carbon_material: StandardMaterial3D
 var brake_light_material: StandardMaterial3D
@@ -58,6 +59,7 @@ var _flicker_phase: float = 0.0
 var _damage_tilt: Vector2 = Vector2.ZERO
 var _dirt_wear: float = 0.0
 var _edge_wear: float = 0.0
+var _wetness_sheen: float = 0.0
 var _brake_heat: float = 0.0
 var _mudflap_nodes: Array[Node3D] = []
 var _brake_disc_materials: Array[StandardMaterial3D] = []
@@ -195,7 +197,7 @@ func _bind_widebody_materials(node: Node) -> void:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		var nm: String = String(mi.name)
 		if nm.contains("WidebodyShell"):
-			mi.set_surface_override_material(0, paint_material)
+			mi.set_surface_override_material(0, wear_shader_material if wear_shader_material != null else paint_material)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		elif nm.contains("WidebodyCarbon"):
 			mi.set_surface_override_material(0, carbon_material)
@@ -209,6 +211,7 @@ func _bind_widebody_materials(node: Node) -> void:
 
 func _build_rig() -> void:
 	paint_material = PbrMaterialFactory.create_vehicle_paint_material(Color(0.80, 0.11, 0.09), 0.62, 0.19, 0.98)
+	wear_shader_material = PbrMaterialFactory.create_vehicle_clearcoat_wear_shader_material(Color(0.80, 0.11, 0.09), 0.62, 0.19, 0.98)
 	secondary_paint_material = PbrMaterialFactory.create_vehicle_paint_material(Color(0.11, 0.13, 0.16), 0.40, 0.26, 0.78)
 	carbon_material = PbrMaterialFactory.create_carbon_fiber_material()
 
@@ -692,27 +695,42 @@ func update_from_telemetry(
 		body_root.rotation.z = lerpf(body_root.rotation.z, target_roll + _damage_tilt.y, body_blend)
 		body_root.position.y = lerpf(body_root.position.y, target_heave + vib_y, body_blend)
 
-	# Accumulate progressive surface-matched grime, dust, brake dust & edge wear on bodywork
+	# Accumulate progressive surface-matched grime, dust, brake dust & wetness proportional to distance driven (S2.1.3)
 	if telemetry.speed_mps > 3.0 and dt > 0.0:
+		var step_dist_m: float = telemetry.speed_mps * dt
 		var has_grounded_wheel: bool = false
 		var dominant_surface: RallyEnums.SurfaceType = RallyEnums.SurfaceType.GRAVEL
-		var dirt_rate: float = 0.0012
+		var dirt_per_m: float = 0.00004
+		var target_wet: float = weather.rain_intensity if weather != null else 0.0
 		for wt_d: WheelTelemetry in telemetry.wheel_states:
 			if wt_d.grounded:
 				has_grounded_wheel = true
 				dominant_surface = wt_d.surface_type
-				if wt_d.surface_type == RallyEnums.SurfaceType.MUD:
-					dirt_rate = maxf(dirt_rate, 0.012)
-				elif wt_d.surface_type == RallyEnums.SurfaceType.SAND or wt_d.surface_type == RallyEnums.SurfaceType.VOLCANIC_ASH:
-					dirt_rate = maxf(dirt_rate, 0.009)
-				elif wt_d.surface_type == RallyEnums.SurfaceType.SNOW:
-					dirt_rate = maxf(dirt_rate, 0.007)
-				elif wt_d.surface_type != RallyEnums.SurfaceType.TARMAC:
-					dirt_rate = maxf(dirt_rate, 0.005)
-				elif input.brake > 0.4:
-					dirt_rate = maxf(dirt_rate, 0.0025)
+				match wt_d.surface_type:
+					RallyEnums.SurfaceType.MUD:
+						dirt_per_m = maxf(dirt_per_m, 0.00055)
+						target_wet = maxf(target_wet, 0.55)
+					RallyEnums.SurfaceType.SLUSH:
+						dirt_per_m = maxf(dirt_per_m, 0.00042)
+						target_wet = maxf(target_wet, 0.68)
+					RallyEnums.SurfaceType.SAND, RallyEnums.SurfaceType.VOLCANIC_ASH:
+						dirt_per_m = maxf(dirt_per_m, 0.00040)
+					RallyEnums.SurfaceType.SNOW, RallyEnums.SurfaceType.ICE:
+						dirt_per_m = maxf(dirt_per_m, 0.00032)
+					RallyEnums.SurfaceType.GRAVEL, RallyEnums.SurfaceType.DIRT, RallyEnums.SurfaceType.GRASS:
+						dirt_per_m = maxf(dirt_per_m, 0.00024)
+					RallyEnums.SurfaceType.WET_TARMAC:
+						dirt_per_m = maxf(dirt_per_m, 0.00014 if input.brake > 0.4 else 0.00009)
+						target_wet = maxf(target_wet, 0.85)
+					RallyEnums.SurfaceType.SHALLOW_WATER:
+						dirt_per_m = maxf(dirt_per_m, 0.00010)
+						target_wet = maxf(target_wet, 1.0)
+					_:
+						if input.brake > 0.4:
+							dirt_per_m = maxf(dirt_per_m, 0.00010)
 		if has_grounded_wheel:
-			_dirt_wear = clampf(_dirt_wear + dt * dirt_rate, 0.0, 1.0)
+			_dirt_wear = clampf(_dirt_wear + step_dist_m * dirt_per_m, 0.0, 1.0)
+			_wetness_sheen = lerpf(_wetness_sheen, clampf(target_wet, 0.0, 1.0), clampf(dt * 0.9, 0.0, 1.0))
 			var target_tint: Color = PbrMaterialFactory.get_surface_dirt_color(dominant_surface)
 			_dirt_tint = _dirt_tint.lerp(target_tint, clampf(dt * 0.85, 0.0, 1.0))
 			var dmg_f: float = (1.0 - damage.overall_integrity()) if damage != null else 0.0
@@ -904,9 +922,15 @@ func _build_headlight_cone(cone_name: String, near_r: float, far_r: float, lengt
 
 func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.58, roughness: float = 0.20) -> void:
 	_base_paint_color = PbrMaterialFactory.clamp_pbr_albedo(primary)
+	var m_clamped: float = clampf(metallic, 0.0, 1.0)
+	var r_clamped: float = clampf(roughness, 0.08, 0.92)
 	paint_material.albedo_color = _base_paint_color
-	paint_material.metallic = clampf(metallic, 0.0, 1.0)
-	paint_material.roughness = clampf(roughness, 0.08, 0.92)
+	paint_material.metallic = m_clamped
+	paint_material.roughness = r_clamped
+	if wear_shader_material != null:
+		wear_shader_material.set_shader_parameter("albedo_color", _base_paint_color)
+		wear_shader_material.set_shader_parameter("metallic_val", m_clamped)
+		wear_shader_material.set_shader_parameter("roughness_val", r_clamped)
 	secondary_paint_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(secondary)
 
 
@@ -953,6 +977,7 @@ func apply_wear_state(dirt_amount: float, edge_wear_amount: float, dirt_color: C
 		paint_material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
 	else:
 		paint_material.detail_enabled = false
+	PbrMaterialFactory.update_vehicle_wear_mask(wear_shader_material, _dirt_wear, _edge_wear, _dirt_tint, _wetness_sheen)
 
 
 func get_dirt_wear() -> float:
@@ -963,6 +988,14 @@ func get_edge_wear() -> float:
 	return _edge_wear
 
 
+func get_wetness_sheen() -> float:
+	return _wetness_sheen
+
+
+func get_wear_shader_material() -> ShaderMaterial:
+	return wear_shader_material
+
+
 func set_damage_tilt(pitch_rad: float, roll_rad: float) -> void:
 	_damage_tilt = Vector2(clampf(pitch_rad, -0.06, 0.06), clampf(roll_rad, -0.06, 0.06))
 
@@ -970,6 +1003,7 @@ func set_damage_tilt(pitch_rad: float, roll_rad: float) -> void:
 func reset_wear() -> void:
 	_dirt_wear = 0.0
 	_edge_wear = 0.0
+	_wetness_sheen = 0.0
 	_dirt_tint = Color(0.42, 0.34, 0.24)
 	_damage_tilt = Vector2.ZERO
 	if paint_material != null:
@@ -978,6 +1012,7 @@ func reset_wear() -> void:
 		paint_material.clearcoat = 0.98
 		paint_material.clearcoat_roughness = 0.04
 		paint_material.detail_enabled = false
+	PbrMaterialFactory.update_vehicle_wear_mask(wear_shader_material, 0.0, 0.0, _dirt_tint, 0.0)
 
 
 func _batch_static_rig_meshes() -> void:

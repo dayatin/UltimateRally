@@ -671,13 +671,19 @@ static func get_surface_dirt_color(surface_type: RallyEnums.SurfaceType) -> Colo
 		RallyEnums.SurfaceType.SAND:
 			return Color(0.62, 0.46, 0.30)
 		RallyEnums.SurfaceType.SNOW, RallyEnums.SurfaceType.ICE:
-			return Color(0.76, 0.82, 0.88)
+			return clamp_snow_albedo(Color(0.76, 0.82, 0.88))
+		RallyEnums.SurfaceType.SLUSH:
+			return clamp_snow_albedo(Color(0.56, 0.58, 0.60))
+		RallyEnums.SurfaceType.DIRT:
+			return Color(0.46, 0.34, 0.22)
 		RallyEnums.SurfaceType.VOLCANIC_ASH:
 			return Color(0.18, 0.17, 0.19)
 		RallyEnums.SurfaceType.GRASS:
 			return Color(0.28, 0.26, 0.18)
-		RallyEnums.SurfaceType.TARMAC:
+		RallyEnums.SurfaceType.TARMAC, RallyEnums.SurfaceType.WET_TARMAC:
 			return Color(0.22, 0.21, 0.22) # Brake dust / rubber marbling
+		RallyEnums.SurfaceType.SHALLOW_WATER:
+			return Color(0.32, 0.28, 0.22)
 		_:
 			return Color(0.42, 0.34, 0.24) # Gravel dust
 
@@ -855,6 +861,49 @@ static func create_hdri_reflection_material(
 	else:
 		mat.set_shader_parameter("use_hdri_tex", 0.0)
 	return mat
+
+
+## S2.1.3 / EC-18 — Clearcoat automotive paint shader with bounded rocker/diffuser/wheel-well grime & wetness.
+static func create_vehicle_clearcoat_wear_shader_material(
+	base_color: Color,
+	metallic: float = 0.62,
+	roughness: float = 0.22,
+	clearcoat: float = 0.96,
+	hdri_tex: Texture2D = null
+) -> ShaderMaterial:
+	var mat: ShaderMaterial = create_hdri_reflection_material(base_color, metallic, roughness, 0.42, hdri_tex)
+	mat.set_shader_parameter("clearcoat_val", clampf(clearcoat, 0.0, 1.0))
+	mat.set_shader_parameter("dirt_wear", 0.0)
+	mat.set_shader_parameter("edge_wear", 0.0)
+	mat.set_shader_parameter("wetness_sheen", 0.0)
+	mat.set_shader_parameter("dirt_tint", Color(0.42, 0.34, 0.24, 1.0))
+	return mat
+
+
+## Deterministic mirror of compat_hdri_reflection.gdshader compute_bounded_wear_mask() zone envelope.
+static func compute_localized_wear_weight(local_pos: Vector3) -> float:
+	var rocker: float = 1.0 - smoothstep(0.14, 0.48, local_pos.y)
+	var rear_band: float = smoothstep(1.10, 1.92, local_pos.z) * (1.0 - smoothstep(0.30, 0.74, local_pos.y))
+	var f_well: float = exp(-pow(absf(local_pos.z - (-1.28)) / 0.56, 2.0)) * (1.0 - smoothstep(0.22, 0.60, local_pos.y))
+	var r_well: float = exp(-pow(absf(local_pos.z - 1.28) / 0.58, 2.0)) * (1.0 - smoothstep(0.24, 0.64, local_pos.y))
+	var base_zone: float = clampf(maxf(maxf(rocker * 0.92, rear_band * 0.95), maxf(f_well, r_well) * 0.90), 0.0, 1.0)
+	var roof_clean: float = 1.0 - smoothstep(0.76, 0.90, local_pos.y)
+	return clampf(base_zone * roof_clean, 0.0, 1.0)
+
+
+static func update_vehicle_wear_mask(
+	mat: ShaderMaterial,
+	dirt_wear: float,
+	edge_wear: float,
+	dirt_tint: Color,
+	wetness_sheen: float = 0.0
+) -> void:
+	if mat == null:
+		return
+	mat.set_shader_parameter("dirt_wear", clampf(dirt_wear, 0.0, 1.0))
+	mat.set_shader_parameter("edge_wear", clampf(edge_wear, 0.0, 1.0))
+	mat.set_shader_parameter("dirt_tint", clamp_pbr_albedo(dirt_tint))
+	mat.set_shader_parameter("wetness_sheen", clampf(wetness_sheen, 0.0, 1.0))
 
 
 static func create_crowd_material(cheer_intensity: float = 0.75) -> ShaderMaterial:

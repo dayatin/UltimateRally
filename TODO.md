@@ -44,7 +44,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [ ] **Stage 2 (`S2.1.1`–`S2.1.5`)** — All 23 Vehicles Overhaul (Widebody GLBs, Wear Masks, LOD2 Proxies, Cockpit & Damage)
   - [x] `S2.1.1`: Sculpted widebody GLB upgrade — Batch 1 (first 7 procedural rigs)
   - [x] `S2.1.2`: Sculpted widebody GLB upgrade — Batch 2 (remaining 7 procedural rigs + validate all 23)
-  - [ ] `S2.1.3`: Dynamic dirt/mud/snow wear & clearcoat materials (`compat_hdri_reflection.gdshader`)
+  - [x] `S2.1.3`: Dynamic dirt/mud/snow wear & clearcoat materials (`compat_hdri_reflection.gdshader`)
   - [ ] `S2.1.4`: Textured ground-hugging LOD2 outer-grid AI proxy (`<= 650` DC)
   - [ ] `S2.1.5`: Cockpit material separation & damage polish
 - [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)

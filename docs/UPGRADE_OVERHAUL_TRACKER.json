@@ -222,13 +222,20 @@
       "phase": "2.1",
       "title": "Upgrade compat_hdri_reflection.gdshader & bounded rocker/diffuser/wheel-well dirt/mud/snow wear masks",
       "owner_agent": "shader-compat-architect",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/rendering/shaders/compat_hdri_reflection.gdshader",
+        "game/src/rendering/pbr_material_factory.gd",
+        "game/src/vehicles/rally_vehicle_rig.gd",
+        "game/tests/unit/test_rendering_pipeline.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/run_tests.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=249/249_PASS,TOTAL_LINES=253,errors=0,leaks=0,samplers=1,snow_lin_max<=0.78,roof_wear=0.0,diffuser_wear>=0.85,rocker_wear>=0.80,visual=3/3_OK",
+      "evidence_path": "docs/visual_checks/s213_wear_check/wrc_mud_dirty.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:31:16Z"
     },
     {
       "id": "S2.1.4",
