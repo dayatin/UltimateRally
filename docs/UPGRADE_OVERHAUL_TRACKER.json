@@ -436,13 +436,21 @@
       "phase": "4.1",
       "title": "Refine Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain splatmaps, 165-175m retroreflectors & 0.272 ambient floor",
       "owner_agent": "shader-compat-architect",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/rendering/pbr_material_factory.gd",
+        "game/src/rendering/shaders/pbr_terrain.gdshader",
+        "game/src/world/biome_visual_profile.gd",
+        "game/src/world/track_landmark_library.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=desert_canyon_raid,nordic_ice_masters,volcanic_ash_rally,night_mountain_rally",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "259/259 PASS spotless (0 errors/warnings/leaks); OpenGL 3.3 audit 8/8 PASS violations=0 (desert=278dc/489p, nordic=277dc/774p/wc=0.12%, volcanic=259dc/391p/bc=0.00%, night_cp50=299dc/662p/bc=0.49%, night_start=623dc); retroreflector 172m + 0.272 floor + snow clamp <=0.78",
+      "evidence_path": "docs/visual_checks/s414_extreme_biomes/audit_manifest.json",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:24:41Z"
     },
     {
       "id": "S5.1.1",

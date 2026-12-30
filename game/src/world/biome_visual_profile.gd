@@ -46,9 +46,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.28, 0.38, 0.18)
 			p.rock_color = Color(0.56, 0.34, 0.22)
 			p.fog_color = Color(0.88, 0.78, 0.66)
-			p.fog_density = 0.0016
-			p.tree_density_per_100m = 8
-			p.rock_density_per_100m = 42
+			p.fog_density = 0.0019
+			p.tree_density_per_100m = 14
+			p.rock_density_per_100m = 58
 		RallyEnums.BiomeType.NORDIC_SNOW:
 			p.road_color = Color(0.76, 0.80, 0.85)
 			p.verge_color = Color(0.84, 0.88, 0.93)
@@ -56,9 +56,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.14, 0.24, 0.20)
 			p.rock_color = Color(0.38, 0.42, 0.48)
 			p.fog_color = Color(0.84, 0.89, 0.95)
-			p.fog_density = 0.0034
-			p.tree_density_per_100m = 56
-			p.rock_density_per_100m = 22
+			p.fog_density = 0.0036
+			p.tree_density_per_100m = 74
+			p.rock_density_per_100m = 32
 		RallyEnums.BiomeType.VOLCANIC_ASH:
 			# Weathered grey-charcoal pumice/ash tones preserve shadowed cliff strata without crushing to pure black
 			p.road_color = Color(0.42, 0.39, 0.39)
@@ -67,9 +67,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.32, 0.30, 0.28)
 			p.rock_color = Color(0.50, 0.46, 0.45)
 			p.fog_color = Color(0.62, 0.56, 0.52)
-			p.fog_density = 0.0030
+			p.fog_density = 0.0033
 			p.tree_density_per_100m = 0
-			p.rock_density_per_100m = 52
+			p.rock_density_per_100m = 68
 		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
 			p.road_color = Color(0.42, 0.22, 0.13)
 			p.verge_color = Color(0.18, 0.28, 0.12)
@@ -108,8 +108,8 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.rock_color = Color(0.28, 0.30, 0.35)
 			p.fog_color = Color(0.12, 0.16, 0.24)
 			p.fog_density = 0.0024
-			p.tree_density_per_100m = 44
-			p.rock_density_per_100m = 40
+			p.tree_density_per_100m = 58
+			p.rock_density_per_100m = 50
 		RallyEnums.BiomeType.SAVANNAH_DIRT:
 			p.road_color = Color(0.56, 0.34, 0.20)
 			p.verge_color = Color(0.62, 0.44, 0.26)

@@ -679,3 +679,48 @@ func test_s413_rural_four_biome_foliage_culverts_and_puddles() -> String:
 		if not ok_b:
 			return "Track %s missing S4.1.3 shoulder foliage, culverts, or reflective puddles" % String(ev_id)
 	return ""
+
+
+func test_s414_extreme_biomes_retroreflectors_and_snow_clamp() -> String:
+	# 1. Nordic snow albedo strictly clamped <= 0.78 linear
+	var nordic_prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.NORDIC_SNOW)
+	var nordic_mat: ShaderMaterial = PbrMaterialFactory.create_terrain_material(nordic_prof)
+	var n_terr: Color = nordic_mat.get_shader_parameter("terrain_tint") as Color
+	var n_terr_lin: Color = n_terr.srgb_to_linear()
+	if maxf(n_terr_lin.r, maxf(n_terr_lin.g, n_terr_lin.b)) > 0.785:
+		return "NORDIC_SNOW terrain_tint exceeded 0.78 linear clamp (got %s)" % str(n_terr_lin)
+
+	# 2. Volcanic Ash has zero tree density (no green vegetation on barren basalt)
+	var volc_prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(RallyEnums.BiomeType.VOLCANIC_ASH)
+	if volc_prof.tree_density_per_100m != 0:
+		return "VOLCANIC_ASH must keep tree_density_per_100m == 0, got %d" % volc_prof.tree_density_per_100m
+
+	# 3. Verify all 4 extreme biome tracks spawn expected MultiMesh layers + 165-175m retroreflector return
+	var specs: Array[Dictionary] = [
+		{"id": &"desert_canyon_raid", "node": "CanyonRedRocksMMI", "min": 40},
+		{"id": &"nordic_ice_masters", "node": "NordicReflectorStakesMMI", "min": 40},
+		{"id": &"volcanic_ash_rally", "node": "VolcanicBasaltColumnsMMI", "min": 40},
+		{"id": &"night_mountain_rally", "node": "NightRetroDelineatorsMMI", "min": 40},
+	]
+	for cfg: Dictionary in specs:
+		var ev_id: StringName = cfg["id"] as StringName
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(ev_id)
+		var sp: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+		sp.ensure_generated_to(900.0)
+		var holder: Node3D = Node3D.new()
+		_get_tree().root.add_child(holder)
+		var r_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp, tc.biome, tc.world_seed, 900.0, 420.0)
+		var mmi: MultiMeshInstance3D = r_root.get_node_or_null(str(cfg["node"])) as MultiMeshInstance3D
+		var ok: bool = mmi != null and mmi.multimesh != null and mmi.multimesh.instance_count >= int(cfg["min"])
+		if ok and ev_id == &"night_mountain_rally":
+			var sm: ShaderMaterial = mmi.material_override as ShaderMaterial
+			var dist_m: float = float(sm.get_shader_parameter("max_distance_m")) if sm != null else 0.0
+			ok = sm != null and sm.shader != null and sm.shader.resource_path.ends_with("retroreflector.gdshader") and dist_m >= 165.0 and dist_m <= 175.0
+		holder.queue_free()
+		if not ok:
+			return "Track %s missing/invalid S4.1.4 node '%s'" % [String(ev_id), str(cfg["node"])]
+
+	# 4. Night ambient floor invariant check (0.22..0.32; baseline 0.272)
+	if DayNightWeatherController.NIGHT_AMBIENT_FLOOR_MIN > 0.272 or DayNightWeatherController.NIGHT_AMBIENT_FLOOR_MAX < 0.272:
+		return "Night ambient floor bounds no longer enclose 0.272"
+	return ""

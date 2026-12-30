@@ -188,12 +188,12 @@ void fragment() {
 	w_verge /= hw_sum;
 	w_terrain /= hw_sum;
 
-	// Height-blended >42 deg rocky cliff strata (cos(42) = 0.743) + high ridged outcrops
-	float slope_rock = smoothstep(0.78, 0.66, world_n.y);
-	float alt_rock = smoothstep(24.0, 46.0, v_world_pos.y) * 0.50;
+	// Height-blended >42 deg rocky cliff strata (cos(42) = 0.743) + high ridged outcrops (S4.1.4 pumice/snow/rock contrast)
+	float slope_rock = smoothstep(0.78, 0.64, world_n.y);
+	float alt_rock = smoothstep(24.0, 46.0, v_world_pos.y) * 0.52;
 	float raw_rock = max(slope_rock, alt_rock) * (1.0 - w_road);
-	float rock_h_bias = (orm_rock.r - orm_terrain.r) * 0.26 + (n_mid - 0.5) * 0.14;
-	float rock_mask = smoothstep(0.32, 0.68, clamp(raw_rock + rock_h_bias * smoothstep(0.05, 0.35, raw_rock), 0.0, 1.0));
+	float rock_h_bias = (orm_rock.r - orm_terrain.r) * 0.34 + (n_mid - 0.5) * 0.16;
+	float rock_mask = smoothstep(0.30, 0.66, clamp(raw_rock + rock_h_bias * smoothstep(0.05, 0.35, raw_rock), 0.0, 1.0));
 	col_terrain = mix(col_terrain, col_rock, rock_mask);
 	nrm_terrain = mix(nrm_terrain, nrm_rock, rock_mask);
 	orm_terrain = mix(orm_terrain, orm_rock, rock_mask);

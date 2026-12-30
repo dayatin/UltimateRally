@@ -705,6 +705,13 @@ static func spawn_landmarks_for_stage(
 		or biome == RallyEnums.BiomeType.SAVANNAH_DIRT
 	):
 		_spawn_rural_four_biome_corridor(root, spline, biome, stage_length_m, half_w_ref)
+	elif (
+		biome == RallyEnums.BiomeType.DESERT_CANYON
+		or biome == RallyEnums.BiomeType.NORDIC_SNOW
+		or biome == RallyEnums.BiomeType.VOLCANIC_ASH
+		or biome == RallyEnums.BiomeType.NIGHT_MOUNTAIN
+	):
+		_spawn_extreme_four_biome_corridor(root, spline, biome, stage_length_m, half_w_ref)
 	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
 	_spawn_multi_level_flyovers(root, spline, biome, stage_length_m)
 	_spawn_drift_zone_clip_markers(root, spline, stage_length_m)
@@ -1262,6 +1269,115 @@ static func _build_drainage_culvert_mesh() -> ArrayMesh:
 	_append_vcol_box(st, Vector3( 0.74, 0.22, 0.30), Vector3(0.18, 0.46, 0.44), wing)
 	_append_vcol_box(st, Vector3(0.0, 0.20, 0.21), Vector3(0.66, 0.38, 0.08), hole)
 	return st.commit()
+
+
+## S4.1.4: Desert Canyon outcrops/scrub, Nordic Snow boulders & WRC snow stakes, Volcanic Ash
+## barren basalt outcrops (zero green foliage), and Night Mountain 172m prismatic retroreflectors.
+static func _spawn_extreme_four_biome_corridor(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float,
+	half_w: float
+) -> void:
+	var max_d: float = maxf(stage_length_m, 600.0)
+	var prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(biome)
+	if biome == RallyEnums.BiomeType.DESERT_CANYON:
+		var rk_mesh: Mesh = EnvironmentPropMeshBuilder.get_rock_mesh(prof)
+		var sc_mesh: Mesh = EnvironmentPropMeshBuilder.get_shrub_mesh(prof)
+		var rk_xfs: Array[Transform3D] = []
+		var sc_xfs: Array[Transform3D] = []
+		var d_r: float = 54.0
+		var ri: int = 0
+		while d_r < max_d:
+			var sr: SplineSample = spline.sample_at_distance(fposmod(d_r, max_d))
+			var fwdr: Vector3 = Vector3(sr.forward.x, 0.0, sr.forward.z).normalized()
+			var rightr: Vector3 = fwdr.cross(Vector3.UP).normalized()
+			for side_r: float in [-1.0, 1.0]:
+				var lat_r: float = half_w + 2.4 + float((ri + int(side_r > 0.0)) % 4) * 1.45
+				var scr: float = 0.85 + float((ri * 3) % 4) * 0.28
+				var br: Basis = Basis.looking_at(fwdr, Vector3.UP).rotated(Vector3.UP, float(ri * 1.9 + side_r)).scaled(Vector3.ONE * scr)
+				rk_xfs.append(Transform3D(br, sr.position + rightr * (side_r * lat_r) + Vector3(0.0, (lat_r - half_w) * 0.16 - 0.36, 0.0)))
+				if ri % 2 == 0:
+					var lat_s: float = half_w + 1.85 + float(ri % 3) * 0.95
+					var bs: Basis = Basis.looking_at(fwdr, Vector3.UP).rotated(Vector3.UP, float(ri * 2.3)).scaled(Vector3.ONE * (0.85 + float(ri % 3) * 0.18))
+					sc_xfs.append(Transform3D(bs, sr.position + rightr * (side_r * lat_s) + Vector3(0.0, (lat_s - half_w) * 0.14 - 0.14, 0.0)))
+			d_r += 24.0
+			ri += 1
+		if not rk_xfs.is_empty():
+			_add_multimesh(parent, "CanyonRedRocksMMI", rk_mesh, null, rk_xfs, 0.0, false)
+		if not sc_xfs.is_empty():
+			_add_multimesh(parent, "CanyonScrubMMI", sc_mesh, null, sc_xfs, 0.0, false)
+	elif biome == RallyEnums.BiomeType.NORDIC_SNOW:
+		var n_rk_mesh: Mesh = EnvironmentPropMeshBuilder.get_rock_mesh(prof)
+		var n_rk_xfs: Array[Transform3D] = []
+		var d_n: float = 58.0
+		var ni: int = 0
+		while d_n < max_d:
+			var sn: SplineSample = spline.sample_at_distance(fposmod(d_n, max_d))
+			var fwdn: Vector3 = Vector3(sn.forward.x, 0.0, sn.forward.z).normalized()
+			var rightn: Vector3 = fwdn.cross(Vector3.UP).normalized()
+			var side_n: float = -1.0 if (ni % 2 == 0) else 1.0
+			var lat_n: float = half_w + 2.6 + float(ni % 3) * 1.25
+			var scn: float = 0.80 + float((ni * 5) % 4) * 0.24
+			var bn: Basis = Basis.looking_at(fwdn, Vector3.UP).rotated(Vector3.UP, float(ni * 1.7)).scaled(Vector3.ONE * scn)
+			n_rk_xfs.append(Transform3D(bn, sn.position + rightn * (side_n * lat_n) + Vector3(0.0, (lat_n - half_w) * 0.15 - 0.34, 0.0)))
+			d_n += 28.0
+			ni += 1
+		if not n_rk_xfs.is_empty():
+			_add_multimesh(parent, "NordicFrostedBouldersMMI", n_rk_mesh, null, n_rk_xfs, 0.0, false)
+		# High-visibility WRC orange/amber retroreflective snow poles lining both shoulders
+		var pole_mesh: BoxMesh = BoxMesh.new()
+		pole_mesh.size = Vector3(0.075, 1.45, 0.075)
+		var pole_mat: Material = PbrMaterialFactory.create_retroreflector_material(Color(1.0, 0.44, 0.08), 1.55, 170.0)
+		var pole_xfs: Array[Transform3D] = []
+		var d_p: float = 52.0
+		while d_p < max_d:
+			var sp_n: SplineSample = spline.sample_at_distance(fposmod(d_p, max_d))
+			var fwdp: Vector3 = Vector3(sp_n.forward.x, 0.0, sp_n.forward.z).normalized()
+			var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
+			for side_p: float in [-1.0, 1.0]:
+				var bp: Basis = Basis.looking_at(fwdp, Vector3.UP)
+				pole_xfs.append(Transform3D(bp, sp_n.position + rightp * (side_p * (half_w + 1.05)) + Vector3(0.0, 0.66, 0.0)))
+			d_p += 24.0
+		if not pole_xfs.is_empty():
+			_add_multimesh(parent, "NordicReflectorStakesMMI", pole_mesh, pole_mat, pole_xfs, 0.0, false)
+	elif biome == RallyEnums.BiomeType.VOLCANIC_ASH:
+		# Barren basaltic outcrops only — zero green shrubs/trees on volcanic ash
+		var v_rk_mesh: Mesh = EnvironmentPropMeshBuilder.get_rock_mesh(prof)
+		var v_rk_xfs: Array[Transform3D] = []
+		var d_v: float = 54.0
+		var vi: int = 0
+		while d_v < max_d:
+			var sv: SplineSample = spline.sample_at_distance(fposmod(d_v, max_d))
+			var fwdv: Vector3 = Vector3(sv.forward.x, 0.0, sv.forward.z).normalized()
+			var rightv: Vector3 = fwdv.cross(Vector3.UP).normalized()
+			for side_v: float in [-1.0, 1.0]:
+				var lat_v: float = half_w + 2.25 + float((vi + int(side_v > 0.0)) % 4) * 1.45
+				var scv: float = 0.85 + float((vi * 3) % 4) * 0.30
+				var bv: Basis = Basis.looking_at(fwdv, Vector3.UP).rotated(Vector3.UP, float(vi * 2.1 + side_v)).scaled(Vector3(scv, scv * 1.18, scv))
+				v_rk_xfs.append(Transform3D(bv, sv.position + rightv * (side_v * lat_v) + Vector3(0.0, (lat_v - half_w) * 0.16 - 0.36, 0.0)))
+			d_v += 22.0
+			vi += 1
+		if not v_rk_xfs.is_empty():
+			_add_multimesh(parent, "VolcanicBasaltColumnsMMI", v_rk_mesh, null, v_rk_xfs, 0.0, false)
+	elif biome == RallyEnums.BiomeType.NIGHT_MOUNTAIN:
+		# Prismatic retroreflective mountain delineator posts tuned to 172m headlight return (165-175m)
+		var del_mesh: BoxMesh = BoxMesh.new()
+		del_mesh.size = Vector3(0.11, 1.05, 0.08)
+		var del_mat: Material = PbrMaterialFactory.create_retroreflector_material(Color(1.0, 0.82, 0.18), 1.85, 172.0)
+		var del_xfs: Array[Transform3D] = []
+		var d_nm: float = 48.0
+		while d_nm < max_d:
+			var snm: SplineSample = spline.sample_at_distance(fposmod(d_nm, max_d))
+			var fwdm: Vector3 = Vector3(snm.forward.x, 0.0, snm.forward.z).normalized()
+			var rightm: Vector3 = fwdm.cross(Vector3.UP).normalized()
+			for side_m: float in [-1.0, 1.0]:
+				var bm: Basis = Basis.looking_at(fwdm, Vector3.UP)
+				del_xfs.append(Transform3D(bm, snm.position + rightm * (side_m * (half_w + 0.92)) + Vector3(0.0, 0.46, 0.0)))
+			d_nm += 22.0
+		if not del_xfs.is_empty():
+			_add_multimesh(parent, "NightRetroDelineatorsMMI", del_mesh, del_mat, del_xfs, 0.0, false)
 
 
 ## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /
