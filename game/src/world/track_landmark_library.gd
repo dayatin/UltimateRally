@@ -411,16 +411,18 @@ static func build_stage_landmark_plan(
 			if ru_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": -9.6, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": ru_d, "lat_m": 9.6, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": -11.4, "yaw_off": float(rh % 6), "y_off": -0.02})
-			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": 11.4, "yaw_off": float((rh >> 3) % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": -11.4, "yaw_off": float(rh % 6), "y_off": 0.16})
+			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 16.0, "lat_m": 11.4, "yaw_off": float((rh >> 3) % 6), "y_off": 0.16})
+			# S3.1.3: Denser frosted Russian birch avenue canopy (MultiMesh-batched!)
+			plan.append({"id": "prop_tree_russian_birch_01", "dist_m": ru_d + 36.0, "lat_m": -11.6 if (ru_idx % 2 == 0) else 11.6, "yaw_off": float((rh >> 7) % 6), "y_off": 0.16})
 			if ru_idx % 6 == 1:
-				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": ru_d + 8.0, "lat_m": 10.0, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": ru_d + 8.0, "lat_m": 10.0, "yaw_off": PI, "y_off": 0.16})
 			if ru_idx % 3 == 1:
-				plan.append({"id": "prop_urban_bench_01", "dist_m": ru_d + 6.0, "lat_m": -11.0, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if ru_idx % 3 == 0:
+				plan.append({"id": "prop_urban_bench_01", "dist_m": ru_d + 6.0, "lat_m": -11.0, "yaw_off": PI * 0.5, "y_off": 0.16})
+			if ru_idx % 2 == 0:
 				var pk_ru: String = "prop_parked_sedan_01" if (rh & 1) == 0 else "prop_parked_suv_01"
 				var pk_ru_side: float = -1.0 if ((rh >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 15.4, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 15.4, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": 0.16})
 			ru_d += 44.0 + float((rh >> 16) % 14)
 			ru_idx += 1
 		return plan
@@ -934,6 +936,73 @@ static func _spawn_regional_street_furniture_and_zones(
 				bar_mat.metallic = 0.05
 				_add_multimesh(parent, "NycOrangeWhiteBarriersMMI", bar_mesh, bar_mat, bar_xfs, 0.0, false, bar_cols)
 
+		# S3.1.3: Russian winter boulevard railings, trolleybus catenary portals & riveted girder overpasses (3 DC total!)
+		if biome == RallyEnums.BiomeType.RUSSIAN_CITY:
+			var rail_mesh: ArrayMesh = _build_russian_pedestrian_railing_mesh()
+			var rail_xfs: Array[Transform3D] = []
+			var d_rl: float = 28.0
+			while d_rl < max_d:
+				var xw_r: float = absf(fposmod(d_rl - 34.0 + 70.0, 140.0) - 70.0)
+				if xw_r > 10.0:
+					var sr: SplineSample = spline.sample_at_distance(fposmod(d_rl, max_d))
+					var fwdr: Vector3 = Vector3(sr.forward.x, 0.0, sr.forward.z).normalized()
+					var rightr: Vector3 = fwdr.cross(Vector3.UP).normalized()
+					var br: Basis = Basis.looking_at(fwdr, Vector3.UP)
+					for side_r: float in [-1.0, 1.0]:
+						rail_xfs.append(Transform3D(br, sr.position + rightr * (side_r * (half_w + 0.52)) + Vector3(0.0, 0.18, 0.0)))
+				d_rl += 10.0
+			if not rail_xfs.is_empty():
+				var rail_mat: StandardMaterial3D = StandardMaterial3D.new()
+				rail_mat.albedo_color = Color(0.24, 0.27, 0.31)
+				rail_mat.metallic = 0.68
+				rail_mat.roughness = 0.44
+				_add_multimesh(parent, "RussianPedestrianRailingsMMI", rail_mesh, rail_mat, rail_xfs, 0.0, false)
+
+			var cat_mesh: ArrayMesh = _build_russian_trolley_catenary_mesh(half_w * 2.0 + 5.6)
+			var cat_xfs: Array[Transform3D] = []
+			var d_ct: float = 55.0
+			while d_ct < max_d:
+				var sc: SplineSample = spline.sample_at_distance(fposmod(d_ct, max_d))
+				var fwdc: Vector3 = Vector3(sc.forward.x, 0.0, sc.forward.z).normalized()
+				var bc: Basis = Basis.looking_at(fwdc, Vector3.UP)
+				cat_xfs.append(Transform3D(bc, sc.position + Vector3(0.0, 0.0, 0.0)))
+				d_ct += 96.0
+			if not cat_xfs.is_empty():
+				_add_multimesh(parent, "RussianTrolleyCatenaryMMI", cat_mesh, vcol_mat, cat_xfs, 0.0, false)
+
+			var ov_mesh: ArrayMesh = _build_russian_girder_overpass_mesh(half_w * 2.0 + 13.0)
+			var ov_xfs: Array[Transform3D] = []
+			for frac_ov: float in [0.18, 0.52, 0.84]:
+				var so: SplineSample = spline.sample_at_distance(fposmod(max_d * frac_ov, max_d))
+				var fwdo: Vector3 = Vector3(so.forward.x, 0.0, so.forward.z).normalized()
+				ov_xfs.append(Transform3D(Basis.looking_at(fwdo, Vector3.UP), so.position))
+			_add_multimesh(parent, "RussianGirderOverpassesMMI", ov_mesh, vcol_mat, ov_xfs, 0.0, false)
+
+			# Iconic Cyrillic storefront fascia signs along boulevard (1 DC total, zero external font deps!)
+			var cs_mesh: QuadMesh = QuadMesh.new()
+			cs_mesh.size = Vector2(5.2, 1.1)
+			var cs_mat: StandardMaterial3D = StandardMaterial3D.new()
+			cs_mat.albedo_texture = _get_russian_cyrillic_sign_texture()
+			cs_mat.emission_enabled = true
+			cs_mat.emission_texture = cs_mat.albedo_texture
+			cs_mat.emission_energy_multiplier = 0.35
+			cs_mat.roughness = 0.42
+			cs_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var cs_xfs: Array[Transform3D] = []
+			var d_cs: float = 42.0
+			var cs_i: int = 0
+			while d_cs < max_d:
+				var scs: SplineSample = spline.sample_at_distance(fposmod(d_cs, max_d))
+				var fwdcs: Vector3 = Vector3(scs.forward.x, 0.0, scs.forward.z).normalized()
+				var rightcs: Vector3 = fwdcs.cross(Vector3.UP).normalized()
+				var side_cs: float = -1.0 if (cs_i % 2 == 0) else 1.0
+				var bcs: Basis = Basis.looking_at(rightcs * side_cs, Vector3.UP)
+				cs_xfs.append(Transform3D(bcs, scs.position + rightcs * (side_cs * (half_w + 13.8)) + Vector3(0.0, 4.35, 0.0)))
+				d_cs += 72.0
+				cs_i += 1
+			if not cs_xfs.is_empty():
+				_add_multimesh(parent, "RussianCyrillicSignsMMI", cs_mesh, cs_mat, cs_xfs, 0.0, false)
+
 	# 3. Ploughed winter snowbanks (Russian City & Nordic Snow, albedo clamped <= 0.78 linear)
 	if biome == RallyEnums.BiomeType.RUSSIAN_CITY or biome == RallyEnums.BiomeType.NORDIC_SNOW:
 		var sb_mesh: BoxMesh = BoxMesh.new()
@@ -950,7 +1019,7 @@ static func _spawn_regional_street_furniture_and_zones(
 			var rights: Vector3 = fwds.cross(Vector3.UP).normalized()
 			var side_s: float = -1.0 if (sb_i % 2 == 0) else 1.0
 			var bs: Basis = Basis.looking_at(fwds, Vector3.UP)
-			sb_xfs.append(Transform3D(bs, ss.position + rights * (side_s * (half_w + 4.35)) + Vector3(0.0, 0.25, 0.0)))
+			sb_xfs.append(Transform3D(bs, ss.position + rights * (side_s * (half_w + 5.25)) + Vector3(0.0, 0.25, 0.0)))
 			d_sb += 44.0
 			sb_i += 1
 		_add_multimesh(parent, "RussianSnowbanksMMI", sb_mesh, sb_mat, sb_xfs, 0.0, false)
@@ -1102,6 +1171,116 @@ static func _get_crowd_outfit_palette(biome: RallyEnums.BiomeType) -> Array[Colo
 			]
 
 
+static func _build_russian_pedestrian_railing_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Twin steel fence posts + top & mid horizontal bars + diagonal lattice cross-bar (2.4 m modular span)
+	for pz: float in [-1.15, 0.0, 1.15]:
+		_append_uv_box(st, Vector3(0.0, 0.48, pz), Vector3(0.06, 0.96, 0.06), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 0.92, 0.0), Vector3(0.055, 0.06, 2.40), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 0.24, 0.0), Vector3(0.05, 0.05, 2.40), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 0.58, 0.0), Vector3(0.04, 0.04, 2.38), Vector2(0.5, 0.5))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_russian_trolley_catenary_mesh(span_w: float) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pole_c: Color = Color(0.28, 0.31, 0.35)
+	var wire_c: Color = Color(0.10, 0.11, 0.13)
+	var hx: float = span_w * 0.5
+	# Twin steel catenary masts flanking avenue (clearance >= 6.9 m)
+	_append_vcol_box(st, Vector3(-hx, 3.85, 0.0), Vector3(0.28, 7.70, 0.28), pole_c)
+	_append_vcol_box(st, Vector3( hx, 3.85, 0.0), Vector3(0.28, 7.70, 0.28), pole_c)
+	_append_vcol_box(st, Vector3(0.0, 7.20, 0.0), Vector3(span_w, 0.08, 0.08), wire_c)
+	_append_vcol_box(st, Vector3(0.0, 6.85, 0.0), Vector3(span_w, 0.06, 0.06), wire_c)
+	# Twin longitudinal contact wire hangers over both lanes
+	for wx: float in [-3.4, -2.5, 2.5, 3.4]:
+		_append_vcol_box(st, Vector3(wx, 7.02, 0.0), Vector3(0.12, 0.42, 0.12), pole_c)
+		_append_vcol_box(st, Vector3(wx, 6.82, 0.0), Vector3(0.05, 0.05, 96.5), wire_c)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_russian_girder_overpass_mesh(span_w: float) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var conc_c: Color = Color(0.46, 0.48, 0.52)
+	var steel_c: Color = Color(0.26, 0.29, 0.33)
+	var snow_c: Color = PbrMaterialFactory.clamp_snow_albedo(Color(0.75, 0.80, 0.86))
+	var hx: float = span_w * 0.5
+	# Chamfered concrete piers & footing plinths sitting safely outside avenue sidewalks
+	for sx: float in [-1.0, 1.0]:
+		_append_vcol_box(st, Vector3(sx * hx, 0.55, 0.0), Vector3(3.4, 1.1, 7.8), conc_c)
+		_append_vcol_box(st, Vector3(sx * hx, 4.10, 0.0), Vector3(2.4, 6.4, 6.4), conc_c)
+		_append_vcol_box(st, Vector3(sx * hx, 7.45, 0.0), Vector3(3.0, 0.7, 7.4), conc_c)
+	# Deep riveted steel I-beam girder web, vertical stiffener ribs, deck & snow-dusted parapet
+	_append_vcol_box(st, Vector3(0.0, 8.75, 0.0), Vector3(span_w + 6.0, 1.95, 7.0), steel_c)
+	_append_vcol_box(st, Vector3(0.0, 9.85, 0.0), Vector3(span_w + 6.4, 0.45, 7.6), conc_c)
+	_append_vcol_box(st, Vector3(0.0, 10.65, -3.55), Vector3(span_w + 6.4, 1.15, 0.34), steel_c)
+	_append_vcol_box(st, Vector3(0.0, 10.65,  3.55), Vector3(span_w + 6.4, 1.15, 0.34), steel_c)
+	_append_vcol_box(st, Vector3(0.0, 10.15, 0.0), Vector3(span_w + 6.0, 0.16, 6.6), snow_c)
+	var rib_n: int = 10
+	for ri: int in range(rib_n):
+		var rx: float = lerpf(-hx + 1.2, hx - 1.2, float(ri) / float(rib_n - 1))
+		_append_vcol_box(st, Vector3(rx, 8.75, -3.58), Vector3(0.24, 1.95, 0.22), Color(0.18, 0.20, 0.24))
+		_append_vcol_box(st, Vector3(rx, 8.75,  3.58), Vector3(0.24, 1.95, 0.22), Color(0.18, 0.20, 0.24))
+	# Expansion joint strips across underside
+	for jx: float in [-hx * 0.55, hx * 0.55]:
+		_append_vcol_box(st, Vector3(jx, 7.72, 0.0), Vector3(0.32, 0.18, 7.2), Color(0.14, 0.15, 0.17))
+	st.generate_normals()
+	return st.commit()
+
+
+static var _russian_sign_tex: ImageTexture = null
+
+
+static func _get_russian_cyrillic_sign_texture() -> ImageTexture:
+	if _russian_sign_tex != null:
+		return _russian_sign_tex
+	var w: int = 256
+	var h: int = 64
+	var img: Image = Image.create(w, h, true, Image.FORMAT_RGB8)
+	# Deep crimson Soviet/modern Russian grocery fascia with crisp gold frame & bold block Cyrillic glyphs ("КАФЕ / ПРОД")
+	img.fill(Color(0.56, 0.12, 0.10))
+	var gold: Color = Color(0.92, 0.78, 0.28)
+	var white: Color = Color(0.94, 0.93, 0.90)
+	for x: int in range(w):
+		for t: int in range(4):
+			img.set_pixel(x, t, gold)
+			img.set_pixel(x, h - 1 - t, gold)
+	for y: int in range(h):
+		for t: int in range(4):
+			img.set_pixel(t, y, gold)
+			img.set_pixel(w - 1 - t, y, gold)
+	# Bold bitmap glyphs spelling "ПРОДУКТЫ" (simplified high-legibility 5x7 blocks)
+	var glyphs: Array[Array] = [
+		["11111","10001","10001","10001","10001","10001","10001"], # П
+		["11110","10001","10001","11110","10000","10000","10000"], # Р
+		["01110","10001","10001","10001","10001","10001","01110"], # О
+		["01110","01010","01010","01010","01010","11111","10001"], # Д
+		["10001","10001","01010","00100","00100","01000","10000"], # У
+		["10001","10010","10100","11000","10100","10010","10001"], # К
+		["11111","00100","00100","00100","00100","00100","00100"], # Т
+		["10001","10001","11101","10011","10011","10011","11101"], # Ы
+	]
+	var ox: int = 16
+	var oy: int = 14
+	for gi: int in range(glyphs.size()):
+		var g: Array = glyphs[gi]
+		for row: int in range(g.size()):
+			var line: String = str(g[row])
+			for col_i: int in range(line.length()):
+				if line[col_i] == "1":
+					for sy: int in range(5):
+						for sx: int in range(4):
+							img.set_pixel(ox + gi * 28 + col_i * 4 + sx, oy + row * 5 + sy, white)
+	img.generate_mipmaps()
+	_russian_sign_tex = ImageTexture.create_from_image(img)
+	return _russian_sign_tex
+
+
 static func _build_nyc_rally_barrier_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1231,7 +1410,7 @@ static func _build_continuous_curb_and_sidewalk_ribbon(
 	var prof_y_cut: Array[float] = [-0.02, 0.00, 0.03, 0.16, -0.22]
 	var prof_ao: Array[float] = [0.62, 0.68, 0.94, 0.96, 0.65]
 	var prof_u: Array[float] = [0.0, 0.06, 0.10, 0.95, 1.0]
-	if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY or biome == RallyEnums.BiomeType.RUSSIAN_CITY:
 		prof_lat = [0.02, 0.28, 0.42, 4.62, 16.50, 17.10]
 		prof_y_full = [-0.02, 0.00, 0.18, 0.20, 0.19, -0.24]
 		prof_y_cut = [-0.02, 0.00, 0.03, 0.16, 0.18, -0.24]

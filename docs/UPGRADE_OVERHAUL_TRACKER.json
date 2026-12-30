@@ -331,13 +331,19 @@
       "phase": "3.1",
       "title": "russian_city_winter_gp (5.4 km) corridor set-dressing (girder bridges, trolley wires, Cyrillic signs, balconies, shelters, birches, snow<=0.78)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/track_landmark_library.gd",
+        "game/src/world/urban_traffic_controller.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=russian_city_winter_gp",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=254/254_PASS,TOTAL_LINES=258,errors=0,leaks=0,audit=5/5_PASS,violations=0,props150m=216..230,dc_start=612/650,dc_lap=340..358,wc=0.12%,bc=2.75..4.56%",
+      "evidence_path": "docs/visual_checks/s313_russian_after/russian_city_winter_gp_cp00.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:56:41Z"
     },
     {
       "id": "S3.1.4",

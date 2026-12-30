@@ -50,7 +50,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)
   - [x] `S3.1.1`: Urban texture atlas upgrade (`1024×1024` Desktop / `512×512` Mobile + normals & detail maps)
   - [x] `S3.1.2`: `new_york_city_gp` (`4.8 km`) corridor set-dressing
-  - [ ] `S3.1.3`: `russian_city_winter_gp` (`5.4 km`) corridor set-dressing
+  - [x] `S3.1.3`: `russian_city_winter_gp` (`5.4 km`) corridor set-dressing
   - [ ] `S3.1.4`: `desert_city_mirage` (`5.2 km`) corridor set-dressing
 - [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs

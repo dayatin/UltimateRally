@@ -171,7 +171,7 @@ func setup(
 			var pk_side: float = -1.0 if (pi % 2 == 0) else 1.0
 			# Seat parked cars flush on the widened NYC concrete plaza apron (y=0.20) or Desert/Russian apron (y=-0.02).
 			var pk_lat: float = pk_side * (road_half_width_m + 6.15 + rng.randf_range(0.0, 0.45))
-			var pk_y: float = 0.16 if biome == RallyEnums.BiomeType.NEW_YORK_CITY else -0.02
+			var pk_y: float = 0.16 if (biome == RallyEnums.BiomeType.NEW_YORK_CITY or biome == RallyEnums.BiomeType.RUSSIAN_CITY) else -0.02
 			var is_suv_p: bool = (rng.randi() % 3 == 0)
 			var b_pk: Basis = Basis.looking_at(fwd_p if pk_side > 0.0 else -fwd_p, Vector3.UP)
 			b_pk = b_pk.scaled(Vector3(1.06, 1.22, 1.06) if is_suv_p else Vector3(0.98, 0.95, 1.0))

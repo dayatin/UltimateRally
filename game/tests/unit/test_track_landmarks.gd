@@ -537,3 +537,32 @@ func test_s312_nyc_corridor_barriers_mailboxes_apron_and_trees() -> String:
 	if maple_cnt < 40:
 		return "NYC maple tree canopy too sparse for 1200m loop (got %d)" % maple_cnt
 	return ""
+
+
+func test_s313_russian_winter_railings_catenary_overpass_and_birches() -> String:
+	var tc_ru: TrackConfig = TrackConfig.get_track_by_event_id(&"russian_city_winter_gp")
+	var sp_ru: RoadSplineGenerator = RoadSplineGenerator.new(tc_ru.world_seed, [BiomeDefinition.create_default(tc_ru.biome)])
+	sp_ru.configure_closed_loop(tc_ru.world_seed, 1200.0, [BiomeDefinition.create_default(tc_ru.biome)])
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var ru_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp_ru, tc_ru.biome, tc_ru.world_seed, 1200.0, 420.0)
+	var rails: MultiMeshInstance3D = ru_root.get_node_or_null("RussianPedestrianRailingsMMI") as MultiMeshInstance3D
+	var cat: MultiMeshInstance3D = ru_root.get_node_or_null("RussianTrolleyCatenaryMMI") as MultiMeshInstance3D
+	var ov: MultiMeshInstance3D = ru_root.get_node_or_null("RussianGirderOverpassesMMI") as MultiMeshInstance3D
+	var cs: MultiMeshInstance3D = ru_root.get_node_or_null("RussianCyrillicSignsMMI") as MultiMeshInstance3D
+	var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc_ru.biome, tc_ru.world_seed, 1200.0)
+	var birch_cnt: int = 0
+	for p: Dictionary in plan:
+		if str(p.get("id", "")) == "prop_tree_russian_birch_01":
+			birch_cnt += 1
+	var ok_all: bool = (
+		rails != null and rails.multimesh != null and rails.multimesh.instance_count >= 60
+		and cat != null and cat.multimesh != null and cat.multimesh.instance_count >= 8
+		and ov != null and ov.multimesh != null and ov.multimesh.instance_count >= 3
+		and cs != null and cs.multimesh != null and cs.multimesh.instance_count >= 8
+		and birch_cnt >= 36
+	)
+	holder.queue_free()
+	if not ok_all:
+		return "Russian City missing railings/catenary/overpass/Cyrillic signs/dense birches (birches=%d)" % birch_cnt
+	return ""
