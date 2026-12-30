@@ -507,3 +507,33 @@ func test_vertex_animated_crowd_pedestrians_and_safety_zones() -> String:
 	if not spec_ok:
 		return "Forest rally missing cheering RallySpectatorsMMI behind marshal zones"
 	return ""
+
+
+func test_s312_nyc_corridor_barriers_mailboxes_apron_and_trees() -> String:
+	var tc_nyc: TrackConfig = TrackConfig.get_track_by_event_id(&"new_york_city_gp")
+	var sp_nyc: RoadSplineGenerator = RoadSplineGenerator.new(tc_nyc.world_seed, [BiomeDefinition.create_default(tc_nyc.biome)])
+	sp_nyc.configure_closed_loop(tc_nyc.world_seed, 1200.0, [BiomeDefinition.create_default(tc_nyc.biome)])
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var nyc_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp_nyc, tc_nyc.biome, tc_nyc.world_seed, 1200.0, 420.0)
+	var bars: MultiMeshInstance3D = nyc_root.get_node_or_null("NycOrangeWhiteBarriersMMI") as MultiMeshInstance3D
+	var hs: MultiMeshInstance3D = nyc_root.get_node_or_null("UrbanHydrantsAndSignsMMI") as MultiMeshInstance3D
+	var ribbon: MeshInstance3D = nyc_root.get_node_or_null("UrbanSidewalkRibbon") as MeshInstance3D
+	var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc_nyc.biome, tc_nyc.world_seed, 1200.0)
+	var maple_cnt: int = 0
+	for p: Dictionary in plan:
+		if str(p.get("id", "")) == "prop_tree_nyc_maple_01":
+			maple_cnt += 1
+	var bars_ok: bool = bars != null and bars.multimesh != null and bars.multimesh.use_colors and bars.multimesh.instance_count >= 40
+	var hs_ok: bool = hs != null and hs.multimesh != null and hs.multimesh.mesh != null and hs.multimesh.mesh.get_aabb().size.x > 1.0
+	var apron_w: float = ribbon.mesh.get_aabb().size.x if (ribbon != null and ribbon.mesh != null) else 0.0
+	holder.queue_free()
+	if not bars_ok:
+		return "NYC missing NycOrangeWhiteBarriersMMI alternating jersey barriers"
+	if not hs_ok:
+		return "NYC UrbanHydrantsAndSignsMMI missing paired blue USPS mailbox geometry"
+	if apron_w < 38.0:
+		return "NYC widened concrete apron still leaves bare dirt gap (span_x=%.1f < 38m)" % apron_w
+	if maple_cnt < 40:
+		return "NYC maple tree canopy too sparse for 1200m loop (got %d)" % maple_cnt
+	return ""

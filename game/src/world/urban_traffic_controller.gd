@@ -169,13 +169,14 @@ func setup(
 			var fwd_p: Vector3 = Vector3(s_pk.forward.x, 0.0, s_pk.forward.z).normalized()
 			var right_p: Vector3 = fwd_p.cross(Vector3.UP).normalized()
 			var pk_side: float = -1.0 if (pi % 2 == 0) else 1.0
-			# Seat parked cars flush on the urban apron just outside the 4.8m raised sidewalk (never clipping curbs).
+			# Seat parked cars flush on the widened NYC concrete plaza apron (y=0.20) or Desert/Russian apron (y=-0.02).
 			var pk_lat: float = pk_side * (road_half_width_m + 6.15 + rng.randf_range(0.0, 0.45))
+			var pk_y: float = 0.16 if biome == RallyEnums.BiomeType.NEW_YORK_CITY else -0.02
 			var is_suv_p: bool = (rng.randi() % 3 == 0)
 			var b_pk: Basis = Basis.looking_at(fwd_p if pk_side > 0.0 else -fwd_p, Vector3.UP)
 			b_pk = b_pk.scaled(Vector3(1.06, 1.22, 1.06) if is_suv_p else Vector3(0.98, 0.95, 1.0))
 			_parked_entries.append({
-				"xf": Transform3D(b_pk, s_pk.position + right_p * pk_lat + Vector3(0.0, -0.02, 0.0)),
+				"xf": Transform3D(b_pk, s_pk.position + right_p * pk_lat + Vector3(0.0, pk_y, 0.0)),
 				"color": palette[rng.randi() % palette.size()],
 			})
 		d_pk += rng.randf_range(34.0, 52.0)

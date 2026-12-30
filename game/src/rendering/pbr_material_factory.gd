@@ -996,6 +996,20 @@ static func get_urban_surface_detail_texture(variant: StringName, resolution_px:
 				var is_tar: bool = (c1 < 0.0085 or c2 < 0.0075)
 				var v_t: float = 0.09 if is_tar else agg
 				col = Color(v_t, v_t * 1.01, v_t * 1.03)
+			elif variant == &"concrete_pavers":
+				var pw_s: int = int(64.0 * sc)
+				var px_s: int = x % maxi(pw_s, 1)
+				var py_s: int = y % maxi(pw_s, 1)
+				if px_s < int(2.0 * sc) or py_s < int(2.0 * sc):
+					col = Color(0.42, 0.42, 0.41)
+				else:
+					var si_x: int = x / maxi(pw_s, 1)
+					var si_y: int = y / maxi(pw_s, 1)
+					var slab_t: float = 0.68 + _u_hash2(si_x, si_y) * 0.09
+					var agg_g: float = _u_vnoise(fx * 0.09, fy * 0.09) * 0.06 - 0.03 + _u_hash2(x, y) * 0.03
+					var bevel_s: float = 0.92 if (px_s < int(4.0 * sc) or py_s < int(4.0 * sc)) else 1.0
+					var cv: float = clampf((slab_t + agg_g) * bevel_s, 0.40, 0.80)
+					col = Color(cv, cv, cv * 0.98)
 			else: # &"sandstone_block"
 				var bw: int = int(64.0 * sc)
 				var bh: int = int(32.0 * sc)

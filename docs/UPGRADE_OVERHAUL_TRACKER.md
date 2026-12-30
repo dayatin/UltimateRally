@@ -1,9 +1,9 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`14 / 25` (56.0%)**  
+**Verified Progress:** **`15 / 25` (60.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 14 | `IN_PROGRESS`: 0 | `PENDING`: 11 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S3.1.2`
+**Status Breakdown:** `VERIFIED`: 15 | `IN_PROGRESS`: 0 | `PENDING`: 10 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S3.1.3`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -11,7 +11,7 @@
 | `S0` | Antigravity IDE Governance & Tracker Bootstrap | 5 | 5 | 100.0% |
 | `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 3 | 3 | 100.0% |
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 5 | 5 | 100.0% |
-| `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 1 | 4 | 25.0% |
+| `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 2 | 4 | 50.0% |
 | `S4` | 10 Natural & Rural Rally Stages | 0 | 4 | 0.0% |
 | `S5` | Full Verification, Benchmarking, Release & Docs | 0 | 4 | 0.0% |
 
@@ -32,7 +32,7 @@
 | `S2.1.4` | `S2` | `2.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade enable_compact_grid_proxy() to textured ground-hugging LOD2 proxy w/ lights (<=650 DC) | tests=250/250_PASS,TOTAL_LINES=254,errors=0,leaks=0,nyc_12car_dc=569/650,vram_mb=151.54,proxy_verts=294,proxy_surfaces=1,min_y=-0.56,shaders_prewarmed=12,visual=2/2_OK |
 | `S2.1.5` | `S2` | `2.1` | `vehicle-dynamics-engineer` | `VERIFIED` | — | Refine CockpitInteriorBuilder material separation & verify VehicleDamageController crumple/glass/sparks/debris | tests=251/251_PASS,TOTAL_LINES=255,errors=0,leaks=0,cockpit_materials=4_distinct,digital_dash_flipped=fixed,damage_sparks=CPUParticles3D,debris_ground_clamp=OK,visual=2/2_OK |
 | `S3.1.1` | `S3` | `3.1` | `shader-compat-architect` | `VERIFIED` | — | Upgrade urban texture atlases (1024x1024 Desktop / 512x512 Mobile: brick, mortar normal, pavers, cracks, salt curbs) | tests=252/252_PASS,TOTAL_LINES=256,errors=0,leaks=0,nyc_default_dc=576/650,nyc_desktop_high_dc=576/850,atlas_dsk=1024,atlas_mob=512,salt_snow_lin<=0.78,textures=5/5_OK |
-| `S3.1.2` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | new_york_city_gp (4.8 km) corridor set-dressing (water towers, fire escapes, awnings, blades, hydrants, mailboxes, cabs, maples) | — |
+| `S3.1.2` | `S3` | `3.1` | `blender-microdetail-artist` | `VERIFIED` | — | new_york_city_gp (4.8 km) corridor set-dressing (water towers, fire escapes, awnings, blades, hydrants, mailboxes, cabs, maples) | tests=253/253_PASS,TOTAL_LINES=257,errors=0,leaks=0,audit=4/4_PASS,violations=0,props150m=216..224,dc_start=599/650,dc_lap=337..341,wc=0.12%,bc=2.35..4.48% |
 | `S3.1.3` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | russian_city_winter_gp (5.4 km) corridor set-dressing (girder bridges, trolley wires, Cyrillic signs, balconies, shelters, birches, snow<=0.78) | — |
 | `S3.1.4` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | desert_city_mirage (5.2 km) corridor set-dressing (sandstone normals, market canopies, lamps, oasis reeds, SUVs, dune-to-curb blends) | — |
 | `S4.1.1` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade shared start-line service-park apron (weathered garages, tents, tire stacks, tool chests, generators, banners, poles, crowds) | — |

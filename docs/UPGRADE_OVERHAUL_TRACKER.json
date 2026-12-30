@@ -309,13 +309,20 @@
       "phase": "3.1",
       "title": "new_york_city_gp (4.8 km) corridor set-dressing (water towers, fire escapes, awnings, blades, hydrants, mailboxes, cabs, maples)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/track_landmark_library.gd",
+        "game/src/world/urban_traffic_controller.gd",
+        "game/src/rendering/pbr_material_factory.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=new_york_city_gp",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=253/253_PASS,TOTAL_LINES=257,errors=0,leaks=0,audit=4/4_PASS,violations=0,props150m=216..224,dc_start=599/650,dc_lap=337..341,wc=0.12%,bc=2.35..4.48%",
+      "evidence_path": "docs/visual_checks/s312_nyc_after/new_york_city_gp_cp00.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:52:15Z"
     },
     {
       "id": "S3.1.3",

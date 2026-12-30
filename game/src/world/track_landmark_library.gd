@@ -293,16 +293,18 @@ static func build_stage_landmark_plan(
 			if b_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": -9.8, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": city_d, "lat_m": 9.8, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": -11.4, "yaw_off": float(ch % 6), "y_off": -0.02})
-			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": 11.4, "yaw_off": float((ch >> 3) % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": -11.4, "yaw_off": float(ch % 6), "y_off": 0.16})
+			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 16.0, "lat_m": 11.4, "yaw_off": float((ch >> 3) % 6), "y_off": 0.16})
+			# S3.1.2: Denser Manhattan maple avenue canopy (zero extra DC — MultiMesh-batched!)
+			plan.append({"id": "prop_tree_nyc_maple_01", "dist_m": city_d + 36.0, "lat_m": -11.6 if (b_idx % 2 == 0) else 11.6, "yaw_off": float((ch >> 7) % 6), "y_off": 0.16})
 			if b_idx % 6 == 1:
-				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": city_d + 8.0, "lat_m": 10.2, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": city_d + 8.0, "lat_m": 10.2, "yaw_off": PI, "y_off": 0.16})
 			if b_idx % 3 == 1:
-				plan.append({"id": "prop_urban_bench_01", "dist_m": city_d + 6.0, "lat_m": -11.2, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if b_idx % 3 == 0:
+				plan.append({"id": "prop_urban_bench_01", "dist_m": city_d + 6.0, "lat_m": -11.2, "yaw_off": PI * 0.5, "y_off": 0.16})
+			if b_idx % 2 == 0:
 				var pk_id: String = "prop_parked_sedan_01" if (ch & 1) == 0 else "prop_parked_suv_01"
 				var pk_side: float = -1.0 if ((ch >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 15.4, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 15.4, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": 0.16})
 			city_d += 40.0 + float((ch >> 16) % 12)
 			b_idx += 1
 		return plan
@@ -906,6 +908,32 @@ static func _spawn_regional_street_furniture_and_zones(
 			sh_i += 1
 		_add_multimesh(parent, "UrbanSheltersKiosksMMI", sh_mesh, vcol_mat, sh_xfs, 0.0, false)
 
+		# S3.1.2: NYC alternating orange/white plastic jersey rally barriers along curb edges (1 draw call!)
+		if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+			var bar_mesh: ArrayMesh = _build_nyc_rally_barrier_mesh()
+			var bar_xfs: Array[Transform3D] = []
+			var bar_cols: Array[Color] = []
+			var d_bar: float = 28.0
+			var bi: int = 0
+			while d_bar < max_d:
+				var xw_p: float = absf(fposmod(d_bar - 34.0 + 70.0, 140.0) - 70.0)
+				if xw_p > 11.0:
+					var sb: SplineSample = spline.sample_at_distance(fposmod(d_bar, max_d))
+					var fwdb: Vector3 = Vector3(sb.forward.x, 0.0, sb.forward.z).normalized()
+					var rightb: Vector3 = fwdb.cross(Vector3.UP).normalized()
+					var bb: Basis = Basis.looking_at(fwdb, Vector3.UP)
+					for side_b: float in [-1.0, 1.0]:
+						bar_xfs.append(Transform3D(bb, sb.position + rightb * (side_b * (half_w + 0.56)) + Vector3(0.0, 0.18, 0.0)))
+						bar_cols.append(Color(0.92, 0.34, 0.08) if ((bi + int(side_b > 0.0)) % 2 == 0) else Color(0.84, 0.85, 0.86))
+				d_bar += 18.0
+				bi += 1
+			if not bar_xfs.is_empty():
+				var bar_mat: StandardMaterial3D = StandardMaterial3D.new()
+				bar_mat.vertex_color_use_as_albedo = true
+				bar_mat.roughness = 0.54
+				bar_mat.metallic = 0.05
+				_add_multimesh(parent, "NycOrangeWhiteBarriersMMI", bar_mesh, bar_mat, bar_xfs, 0.0, false, bar_cols)
+
 	# 3. Ploughed winter snowbanks (Russian City & Nordic Snow, albedo clamped <= 0.78 linear)
 	if biome == RallyEnums.BiomeType.RUSSIAN_CITY or biome == RallyEnums.BiomeType.NORDIC_SNOW:
 		var sb_mesh: BoxMesh = BoxMesh.new()
@@ -1074,6 +1102,17 @@ static func _get_crowd_outfit_palette(biome: RallyEnums.BiomeType) -> Array[Colo
 			]
 
 
+static func _build_nyc_rally_barrier_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Molded water-filled plastic jersey barrier (wide base tapering to narrow top rail)
+	_append_uv_box(st, Vector3(0.0, 0.18, 0.0), Vector3(0.56, 0.36, 2.25), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 0.56, 0.0), Vector3(0.32, 0.48, 2.20), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 0.85, 0.0), Vector3(0.24, 0.12, 2.18), Vector2(0.5, 0.5))
+	st.generate_normals()
+	return st.commit()
+
+
 static func _build_hydrant_and_sign_mesh(biome: RallyEnums.BiomeType) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1083,6 +1122,12 @@ static func _build_hydrant_and_sign_mesh(biome: RallyEnums.BiomeType) -> ArrayMe
 	_append_vcol_box(st, Vector3(0.0, 0.42, 0.0), Vector3(0.32, 0.84, 0.32), hyd_col)
 	_append_vcol_box(st, Vector3(0.0, 0.88, 0.0), Vector3(0.38, 0.14, 0.38), Color(0.22, 0.24, 0.26))
 	_append_vcol_box(st, Vector3(0.0, 0.62, 0.0), Vector3(0.48, 0.14, 0.16), Color(0.68, 0.70, 0.72))
+	# S3.1.2: Iconic blue curved-top USPS mailbox paired beside NYC hydrants (0 extra draw calls!)
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+		var mb_blue: Color = Color(0.10, 0.26, 0.62)
+		_append_vcol_box(st, Vector3(0.95, 0.52, -0.45), Vector3(0.54, 1.04, 0.54), mb_blue)
+		_append_vcol_box(st, Vector3(0.95, 1.12, -0.45), Vector3(0.54, 0.22, 0.50), Color(0.12, 0.30, 0.68))
+		_append_vcol_box(st, Vector3(0.95, 0.88, -0.17), Vector3(0.38, 0.08, 0.05), Color(0.06, 0.08, 0.12))
 	# Adjacent street-sign pole + twin crossed street-name blades
 	_append_vcol_box(st, Vector3(0.0, 1.65, 1.4), Vector3(0.09, 3.30, 0.09), Color(0.30, 0.32, 0.36))
 	_append_vcol_box(st, Vector3(0.0, 3.15, 1.4), Vector3(0.95, 0.24, 0.05), sign_col)
@@ -1180,12 +1225,18 @@ static func _build_continuous_curb_and_sidewalk_ribbon(
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 5-point profile: [lat_offset_from_half_w, y_when_full_curb, y_when_curb_cut, vertex_ao, u_coord]
+	# S3.1.2: Extend NYC paved concrete plaza apron flush to building podiums (zero bare dirt horizon gap!)
 	var prof_lat: Array[float] = [0.02, 0.28, 0.42, 4.62, 4.86]
 	var prof_y_full: Array[float] = [-0.02, 0.00, 0.18, 0.21, -0.22]
 	var prof_y_cut: Array[float] = [-0.02, 0.00, 0.03, 0.16, -0.22]
 	var prof_ao: Array[float] = [0.62, 0.68, 0.94, 0.96, 0.65]
 	var prof_u: Array[float] = [0.0, 0.06, 0.10, 0.95, 1.0]
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY:
+		prof_lat = [0.02, 0.28, 0.42, 4.62, 16.50, 17.10]
+		prof_y_full = [-0.02, 0.00, 0.18, 0.20, 0.19, -0.24]
+		prof_y_cut = [-0.02, 0.00, 0.03, 0.16, 0.18, -0.24]
+		prof_ao = [0.62, 0.68, 0.94, 0.94, 0.82, 0.60]
+		prof_u = [0.0, 0.05, 0.08, 0.44, 0.94, 1.0]
 	var p_cnt: int = prof_lat.size()
 
 	for side: float in [-1.0, 1.0]:
@@ -1256,12 +1307,9 @@ static func _build_continuous_curb_and_sidewalk_ribbon(
 		mat.uv1_scale = Vector3(0.36, 0.36, 1.0)
 		mat.uv1_offset = Vector3.ZERO
 	else:
-		mat.albedo_texture = PbrMaterialFactory.get_urban_facade_atlas()
-		mat.normal_enabled = true
-		mat.normal_texture = PbrMaterialFactory.get_urban_facade_normal_atlas()
-		mat.normal_scale = 0.52
-		mat.uv1_scale = Vector3(0.48, 0.48, 1.0)
-		mat.uv1_offset = Vector3(0.50, 0.50, 0.0)
+		mat.albedo_texture = PbrMaterialFactory.get_urban_surface_detail_texture(&"concrete_pavers")
+		mat.uv1_scale = Vector3(0.55, 0.55, 1.0)
+		mat.uv1_offset = Vector3.ZERO
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86
