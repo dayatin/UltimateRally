@@ -10,12 +10,18 @@ enum CameraMode {
 	BUMPER,
 	COCKPIT,
 	CINEMATIC_DRONE,
+	DASHBOARD_TCAM,
+	FRONT,
+	REAR_LOOKBACK,
+	SIDE_ORBIT,
+	HELICOPTER,
 }
 
 @export var active_mode: CameraMode = CameraMode.CHASE_NEAR
 @export_range(0.0, 1.0, 0.05) var camera_shake_scale: float = 1.0
 @export var base_fov_deg: float = 68.0
 @export var max_speed_fov_bonus_deg: float = 18.0
+@export_range(-0.6, 1.2, 0.05) var chase_height_offset_m: float = 0.0
 
 const SPEED_BLUR_SHADER_PATH: String = "res://src/rendering/shaders/speed_motion_blur.gdshader"
 
@@ -92,9 +98,41 @@ func get_mode_name() -> String:
 		CameraMode.COCKPIT:
 			return "COCKPIT"
 		CameraMode.CINEMATIC_DRONE:
-			return "DRONE"
+			return "CINEMATIC TV"
+		CameraMode.DASHBOARD_TCAM:
+			return "DASH / T-CAM"
+		CameraMode.FRONT:
+			return "FRONT"
+		CameraMode.REAR_LOOKBACK:
+			return "REAR"
+		CameraMode.SIDE_ORBIT:
+			return "SIDE ORBIT"
+		CameraMode.HELICOPTER:
+			return "HELICOPTER"
 		_:
 			return "CHASE"
+
+
+## S8.1.1 — Persistable camera FOV, chase height, shake scale, and preferred view.
+func to_settings_dict() -> Dictionary:
+	return {
+		"active_mode": int(active_mode),
+		"base_fov_deg": clampf(base_fov_deg, 50.0, 92.0),
+		"chase_height_offset_m": clampf(chase_height_offset_m, -0.6, 1.2),
+		"camera_shake_scale": clampf(camera_shake_scale, 0.0, 1.0),
+	}
+
+
+func apply_settings_dict(data: Dictionary) -> void:
+	if data.has("active_mode"):
+		var mi: int = clampi(int(data["active_mode"]), 0, CameraMode.size() - 1)
+		set_mode(mi as CameraMode)
+	if data.has("base_fov_deg"):
+		base_fov_deg = clampf(float(data["base_fov_deg"]), 50.0, 92.0)
+	if data.has("chase_height_offset_m"):
+		chase_height_offset_m = clampf(float(data["chase_height_offset_m"]), -0.6, 1.2)
+	if data.has("camera_shake_scale"):
+		camera_shake_scale = clampf(float(data["camera_shake_scale"]), 0.0, 1.0)
 
 
 func set_mode(new_mode: CameraMode) -> void:
@@ -158,7 +196,7 @@ func update_camera(
 			var drift_pan: Vector3 = vehicle_xf.basis.x * clampf(slip * 1.45, -1.25, 1.25)
 			var look_ahead: Vector3 = vehicle_xf.basis.x * clampf(slip * 2.35, -2.1, 2.1)
 			var speed_pull: float = speed_t * 0.85
-			target_pos = vehicle_xf.origin + vehicle_xf.basis.z * (5.05 + speed_pull) + Vector3(0.0, 1.88 + speed_t * 0.22, 0.0) - drift_pan
+			target_pos = vehicle_xf.origin + vehicle_xf.basis.z * (5.05 + speed_pull) + Vector3(0.0, 1.88 + chase_height_offset_m + speed_t * 0.22, 0.0) - drift_pan
 			look_target = vehicle_xf.origin - vehicle_xf.basis.z * (5.8 + speed_t * 2.6) + Vector3(0.0, 0.82, 0.0) + look_ahead
 			if telemetry != null and telemetry.is_airborne:
 				smooth_rate = 5.5
@@ -166,7 +204,7 @@ func update_camera(
 			var drift_pan: Vector3 = vehicle_xf.basis.x * clampf(slip * 1.85, -1.65, 1.65)
 			var look_ahead: Vector3 = vehicle_xf.basis.x * clampf(slip * 2.75, -2.5, 2.5)
 			var speed_pull: float = speed_t * 1.15
-			target_pos = vehicle_xf.origin + vehicle_xf.basis.z * (7.2 + speed_pull) + Vector3(0.0, 2.65 + speed_t * 0.30, 0.0) - drift_pan
+			target_pos = vehicle_xf.origin + vehicle_xf.basis.z * (7.2 + speed_pull) + Vector3(0.0, 2.65 + chase_height_offset_m + speed_t * 0.30, 0.0) - drift_pan
 			look_target = vehicle_xf.origin - vehicle_xf.basis.z * (6.2 + speed_t * 3.0) + Vector3(0.0, 0.90, 0.0) + look_ahead
 			smooth_rate = 5.5 if (telemetry != null and telemetry.is_airborne) else 8.0
 		CameraMode.HOOD:
@@ -183,6 +221,29 @@ func update_camera(
 			target_pos = vehicle_xf * Vector3(-0.34, 0.88, -0.02 + g_setback_z)
 			look_target = vehicle_xf * Vector3(-0.34 + eye_look_x, 0.80, -18.0)
 			smooth_rate = 60.0
+		CameraMode.DASHBOARD_TCAM:
+			target_pos = vehicle_xf * Vector3(0.0, 1.38 + chase_height_offset_m * 0.25, 0.12)
+			look_target = vehicle_xf * Vector3(0.0, 0.95, -20.0)
+			smooth_rate = 60.0
+		CameraMode.FRONT:
+			target_pos = vehicle_xf * Vector3(0.0, 1.15 + chase_height_offset_m * 0.4, -4.8)
+			look_target = vehicle_xf * Vector3(0.0, 0.72, 1.2)
+			smooth_rate = 18.0
+		CameraMode.REAR_LOOKBACK:
+			target_pos = vehicle_xf * Vector3(0.0, 1.42 + chase_height_offset_m * 0.4, 1.25)
+			look_target = vehicle_xf * Vector3(0.0, 0.88, 22.0)
+			smooth_rate = 24.0
+		CameraMode.SIDE_ORBIT:
+			_drone_angle_rad = fposmod(_drone_angle_rad + dt * 0.55, TAU)
+			var side_r: float = 5.6 + speed_t * 0.8
+			var side_h: float = 1.45 + chase_height_offset_m + sin(_drone_angle_rad) * 0.35
+			target_pos = vehicle_xf.origin + vehicle_xf.basis.x * (cos(_drone_angle_rad) * side_r) + vehicle_xf.basis.z * (sin(_drone_angle_rad) * side_r * 0.45) + Vector3(0.0, side_h, 0.0)
+			look_target = vehicle_xf.origin + Vector3(0.0, 0.62, 0.0)
+			smooth_rate = 8.0
+		CameraMode.HELICOPTER:
+			target_pos = vehicle_xf.origin + vehicle_xf.basis.z * (12.5 + speed_t * 3.0) + vehicle_xf.basis.x * 5.2 + Vector3(0.0, 14.5 + chase_height_offset_m * 1.5, 0.0)
+			look_target = vehicle_xf.origin - vehicle_xf.basis.z * (8.0 + speed_t * 4.0) + Vector3(0.0, 0.4, 0.0)
+			smooth_rate = 4.2
 		CameraMode.CINEMATIC_DRONE:
 			_drone_angle_rad = fposmod(_drone_angle_rad + dt * 0.35, TAU)
 			var orbit_r: float = 10.5 + speed_t * 2.8 + cos(_drone_angle_rad) * 1.4
@@ -215,12 +276,12 @@ func update_camera(
 	)
 
 	var final_pos: Vector3 = _smoothed_cam_pos + shake_offset
-	if is_inside_tree() and active_mode in [CameraMode.CHASE_NEAR, CameraMode.CHASE_FAR, CameraMode.CINEMATIC_DRONE]:
+	if is_inside_tree() and active_mode in [CameraMode.CHASE_NEAR, CameraMode.CHASE_FAR, CameraMode.CINEMATIC_DRONE, CameraMode.FRONT, CameraMode.REAR_LOOKBACK, CameraMode.SIDE_ORBIT, CameraMode.HELICOPTER]:
 		final_pos = _resolve_collision_and_clearance(vehicle_xf.origin + Vector3(0.0, 0.9, 0.0), final_pos, dt)
 	var view_dir: Vector3 = _smoothed_look_target - final_pos
 	if view_dir.length_squared() > 1e-4:
 		var cam_up: Vector3 = Vector3.UP
-		if active_mode in [CameraMode.HOOD, CameraMode.BUMPER, CameraMode.COCKPIT]:
+		if active_mode in [CameraMode.HOOD, CameraMode.BUMPER, CameraMode.COCKPIT, CameraMode.DASHBOARD_TCAM]:
 			cam_up = vehicle_xf.basis.y.lerp(Vector3.UP, 0.35).normalized()
 		camera.transform = Transform3D(Basis.looking_at(view_dir.normalized(), cam_up), final_pos)
 	else:

@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`53 / 56` (94.6%)**  
-**Status Breakdown:** `VERIFIED`: 53 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 3  
-**Active Subphase:** `NONE` | **Next Queued:** `S8.1.1`
+**Verified Progress:** **`54 / 56` (96.4%)**  
+**Status Breakdown:** `VERIFIED`: 54 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 2  
+**Active Subphase:** `NONE` | **Next Queued:** `S8.2.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -16,7 +16,7 @@
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 5 | 5 | 100.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 5 | 5 | 100.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 4 | 4 | 100.0% |
-| `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 0 | 3 | 0.0% |
+| `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 1 | 3 | 33.3% |
 
 ## All Subphases (56 Total)
 | ID | Stage | Phase | Agent | Status | Task | Evidence / Blocker |
@@ -74,6 +74,6 @@
 | `S7.2.1` | `S7` | `7.2` | `racing-ai-gameplay-engineer` | `VERIFIED` | Scale GP/Circuit grids to 12 cars (8 Mobile) with distinct AI profiles, slipstreaming, nitrous + test_ai_full_grid_race.gd | Scaled GP/Circuit grids to 12 active racing cars Desktop / 8 Mobile (AiRaceCoordinator.MAX_GRID_CARS_DESKTOP/MOBILE) while keeping Endless at 3 AI. Added 12 distinct AI driver personas (AiDifficultyProfile.create_driver_persona), late-apex braking, slipstream draft detection & strategic straight-line N2O (AiDriverController), pack separation & fast stuck recovery (1.8s trigger / 1.4s duration, AiTacticalPlanner), 1-DC outer-grid proxy mode (RallyVehicleRig.enable_compact_grid_proxy), and test_ai_full_grid_race.gd. Tests: 243 passed, 0 failed. OpenGL3 12-car NYC GP audit: 1/1 PASS (wc=0.12%, bc=1.38%, dc=610 <= 650). |
 | `S7.3.1` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium | 5-light FIA start countdown gantry (get_start_lights_lit(), StartLightsGantry), live PB sector split deltas (green/red), position/gap-to-leader HUD (+4.6s visible on NYC GP grid), step_track_limits() warning & +1.5s penalty, DriftComboBadge across modes, best_lap_ghost snapshot on circuits/stages, and build_podium_breakdown()/FinishPodiumCard checkered-flag breakdown. Tests: 244 passed, 0 failed. OpenGL3 12-car NYC GP: dc=615 <= 650, 0 shader/script errors. |
 | `S7.3.2` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Build tiered Career Championships, rival standings, sponsors, daily seeds, >=30 achievements, replay & manual gearbox | Expanded CareerManager with 4 tiered championships, 12-entry rival standings, 4 sponsor objectives, deterministic date-seeded daily challenge, and 32 achievements (>= 30). Created fixed-memory 30s InstantReplayBuffer (KEY_P). Added manual/sequential gearbox toggle (KEY_M, KEY_E/KEY_Q) & live brake bias ([/]) in RallyVehicleBody + rally_stage.gd, plus animated co-driver pace-note pop pulse in RallyHud. Tests: 245 passed, 0 failed. Security & framework validators: exit 0. |
-| `S8.1.1` | `S8` | `8.1` | `racing-ai-gameplay-engineer` | `TODO` | Implement all 10 RallyCameraRig views + wall collision avoidance, shake & persisted FOV + test_camera_rig_all_views.gd | — |
+| `S8.1.1` | `S8` | `8.1` | `racing-ai-gameplay-engineer` | `VERIFIED` | Implement all 10 RallyCameraRig views + wall collision avoidance, shake & persisted FOV + test_camera_rig_all_views.gd | Expanded RallyCameraRig to all 11 perspectives (10 gameplay views + Cinematic TV), enabled wall/ground collision avoidance on all external modes, added persisted FOV/chase-height/shake/mode settings (to_settings_dict/apply_settings_dict), and added test_camera_rig_all_views.gd. Tests: 246 passed, 0 failed (all 10 camera checks PASS). Security & framework validators: exit 0. |
 | `S8.2.1` | `S8` | `8.2` | `racing-ai-gameplay-engineer` | `TODO` | Add distinct engine profiles, straight-cut whine, BOV/anti-lag pops, nitrous hiss, surface audio, reverb & crowds | — |
 | `S8.3.1` | `S8` | `8.3` | `perceptual-qa-auditor` | `TODO` | Run full regression, perceptual audit, GPU/CPU benchmarks, Windows BOOT_OK build & FINAL_ACCEPTANCE_REPORT.md | — |

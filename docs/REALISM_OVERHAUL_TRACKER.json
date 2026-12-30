@@ -645,10 +645,10 @@
       "phase": "8.1",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Implement all 10 RallyCameraRig views + wall collision avoidance, shake & persisted FOV + test_camera_rig_all_views.gd",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Expanded RallyCameraRig to all 11 perspectives (10 gameplay views + Cinematic TV), enabled wall/ground collision avoidance on all external modes, added persisted FOV/chase-height/shake/mode settings (to_settings_dict/apply_settings_dict), and added test_camera_rig_all_views.gd. Tests: 246 passed, 0 failed (all 10 camera checks PASS). Security & framework validators: exit 0.",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T01:13:52Z"
     },
     {
       "id": "S8.2.1",

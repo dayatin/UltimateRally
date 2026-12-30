@@ -30,4 +30,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S7.2.1`: 12-car Desktop / 8-car Mobile competitive AI grids, 12 personas, late-apex braking, slipstreaming, strategic N2O, pack separation & fast stuck recovery
 - [x] `S7.3.1`: 5-light start countdown, live sector split deltas, position/gap HUD, track-limits penalties, drift-zone combo badge, best-lap ghosts & checkered-flag podium breakdown
 - [x] `S7.3.2`: Tiered Career Championships (`>= 30` achievements, sponsors, daily seeds, 30s replay, manual gearbox, brake bias, animated pace-note HUD)
-- [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation
+## Stage 8 — 10-View Camera Rig, Audio Polish & Final Release Validation
+- [x] `S8.1.1`: 11-perspective `RallyCameraRig` (10 views + Cinematic TV) with collision avoidance, impact shake & persisted FOV/height settings
+- [ ] `S8.2.1`: Layered engine profiles (flat-4, I4 turbo, V6/V8), straight-cut whine, BOV/anti-lag pops, nitrous jet hiss, surface/splash/crunch audio, tunnel/bridge reverb, barrier scrapes & crowd ambience
+- [ ] `S8.3.1`: Full regression suite, `build_windows.py` (`BOOT_OK`) & `docs/FINAL_ACCEPTANCE_REPORT.md`
