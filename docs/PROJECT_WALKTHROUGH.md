@@ -247,3 +247,30 @@ python scripts/build_windows.py
 - [ENGINEERING_CONTRACTS.md](file:///h:/rally/docs/ENGINEERING_CONTRACTS.md) (`EC-01`–`EC-16`) & [QUALITY_GATES.md](file:///h:/rally/docs/QUALITY_GATES.md) (`QG-01`–`QG-18`)
 - [CHANGELOG.md](file:///h:/rally/CHANGELOG.md) & [TODO.md](file:///h:/rally/TODO.md)
 - [BLOCKERS.md](file:///h:/rally/docs/BLOCKERS.md) — External hardware/platform verification boundaries
+
+---
+
+## 14. All-Track & All-Vehicle Upgrade Overhaul (`S0`–`S5` — `25 / 25 VERIFIED`)
+
+Following the Realism Overhaul (`SG`–`S8`, `56 / 56 VERIFIED`), the repository completed the **25-subphase All-Track & All-Vehicle Upgrade Overhaul** ([UPGRADE_OVERHAUL_TRACKER.md](file:///h:/rally/docs/UPGRADE_OVERHAUL_TRACKER.md)):
+
+- **Stage 0 (`S0.1.1`–`S0.1.5`) — Governance & Tracker Bootstrap:** Added `asset-material-parity.md`, `corridor-set-dressing.md`, `upgrade-subphase`, `audit-corridor-density`, `vehicle-glb-swap`, `tier-benchmark`, `EC-17`–`EC-20`, `QG-19`–`QG-22`, and `scripts/manage_upgrade_tracker.py`.
+- **Stage 1 (`S1.1.1`–`S1.1.3`) — Hygiene & Desktop High/Ultra Tier:** Fixed `test_vehicle_rig_animation.gd` `ObjectDB` leaks (`894 -> 0`), eliminated stray 4-car rural proxy wedge & volcanic shrubs, and added optional `gl_compatibility` `desktop_high` (`<= 850` DC, `1024`, aniso `4`) and `desktop_ultra` (`<= 950` DC, `2048`, aniso `4`) presets while keeping Baseline/Mobile at `<= 650` DC.
+- **Stage 2 (`S2.1.1`–`S2.1.5`) — All 23 Vehicles Overhaul:** Exported 14 sculpted Blender `3.4.1` widebody GLBs (`wb_rally_*`, `3` material slots, baked AO), added bounded rocker/diffuser/wheel-well dirt/mud/snow wear masking (`compat_hdri_reflection.gdshader`), replaced flat outer-grid proxies with textured ground-hugging 1-DC LOD2 proxies (`lod2_car_proxy.gdshader`, `294` verts), separated 4 PBR cockpit materials & fixed sunken/flipped digital cluster facing driver, and upgraded cracked glass + grounded debris + `CPUParticles3D` sparks.
+- **Stage 3 (`S3.1.1`–`S3.1.4`) — 3 Urban GP Circuits:** Upgraded urban atlases (`1024×1024` Desktop / `512×512` Mobile + tangent-space normals + organic detail maps), widened continuous sidewalk aprons to `16.50 m` flush to building podiums, seated furniture & parked cars at `y=0.16 m`, and added NYC orange/white barriers & USPS mailboxes, Russian pedestrian railings / trolleybus catenary / riveted girder overpasses / Cyrillic `ПРОДУКТЫ` signs, and Desert fabric market canopies / ornate lamps / sand drifts / oasis reeds.
+- **Stage 4 (`S4.1.1`–`S4.1.4`) — 10 Natural & Rural Rally Stages:** Upgraded the shared rural start-line service park apron (tents, tire stacks, tool chests, generator trailers, sponsor flags, steel barricades, rally tape, cheering animated spectators, corrugated rust patina), deepened Tropical/Coastal/Forest/Autumn/Alpine/Savannah/Desert Canyon/Nordic/Volcanic/Night corridors with real alpha-scissor vegetation, organic feathered road-normal-aligned puddles (`roughness=0.08`), weathered concrete drainage culverts (fixing inverted CCW winding in `_append_vcol_box()`), strict `NORDIC_SNOW <= 0.78` linear clamping, WRC snow stakes, and `172 m` Night Mountain retroreflectors preserving the `0.272` night ambient floor.
+- **Stage 5 (`S5.1.1`–`S5.1.4`) — Final Verification, Release & Docs:**
+
+| Final Gate (`S5.1.1`–`S5.1.4`) | Result |
+|---|---|
+| Headless Test Suite (`python scripts/run_tests.py`) | **`259 passed, 0 failed`** (`0` errors, `0` warnings, `0` leaks) |
+| GLB Geometry & Ground (`validate_glb.py --check-ground`) | **`72 / 72 PASS`** (`0` FAIL) |
+| Asset Manifest (`validate_assets.py`) | **`139` files / `140` entries OK** |
+| Security Audit (`security_audit.py`) | **`380` files, `0` secrets, `100%` licenses valid** |
+| Governance Framework (`validate_antigravity_framework.py`) | **`skills=34, rules=10, workflows=21, subphases=159, 0 conflicts`** |
+| OpenGL 3.3 GPU Profiles (`profile_gpu.gd`) | `default` **`583/650`**, `desktop_high` **`583/850`**, `desktop_ultra` **`583/950`** (`150.57–170.73 MB` VRAM) |
+| CPU / 25 km Soak (`run_benchmark.py`) | `soak_25km=0.46 MB <= 1.0 MB`; `chunk_gen_p95=17.91 ms` *(22% battery caveat — see `BLK-BENCH-AC-001`)* |
+| Full-Lap OpenGL 3.3 Audit (`s513_verified_82`) | **`82 / 82 PASS` (`0` violations, `max_dc=627 <= 650`, `18/18` urban `hud=TARMAC`)** + 4 before/after contact sheets |
+| Windows Release Export (`python scripts/build_windows.py`) | **`BOOT_OK \| ShadersPrewarmed: 12`** ([UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe)) |
+
+> External platform boundaries (`iQOO 10R` Android `ADB_NOT_FOUND`, macOS/iOS signing & runtime) remain honestly marked `UNVERIFIED` in [BLOCKERS.md](file:///h:/rally/docs/BLOCKERS.md).

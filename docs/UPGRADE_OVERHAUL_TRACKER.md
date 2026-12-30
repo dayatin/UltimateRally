@@ -1,9 +1,9 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`24 / 25` (96.0%)**  
+**Verified Progress:** **`25 / 25` (100.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 24 | `IN_PROGRESS`: 0 | `PENDING`: 1 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S5.1.4`
+**Status Breakdown:** `VERIFIED`: 25 | `IN_PROGRESS`: 0 | `PENDING`: 0 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `NONE`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -13,7 +13,7 @@
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 5 | 5 | 100.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 4 | 4 | 100.0% |
 | `S4` | 10 Natural & Rural Rally Stages | 4 | 4 | 100.0% |
-| `S5` | Full Verification, Benchmarking, Release & Docs | 3 | 4 | 75.0% |
+| `S5` | Full Verification, Benchmarking, Release & Docs | 4 | 4 | 100.0% |
 
 ## All Subphases (25 Total)
 | ID | Stage | Phase | Owner Agent | Status | Commit | Title | Metrics / Evidence |
@@ -42,4 +42,4 @@
 | `S5.1.1` | `S5` | `5.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Run full static, GLB, asset license, security, framework & >=247 headless test suite with spotless logs | 259/259 PASS spotless (0 errors/warnings/leaks); validate_glb 72/72 PASS (0 FAIL); validate_assets 139 files/140 entries OK; security_audit 380 files 0 secrets OK; validate_antigravity_framework 0 conflicts OK |
 | `S5.1.2` | `S5` | `5.1` | `shader-compat-architect` | `VERIFIED` | — | Run CPU/streaming benchmarks & GPU profiling on Baseline (<=650 DC) and Desktop High (<=950 DC) | GPU OpenGL 3.3 spotless: default=583/650dc(150.57MB), desktop_high=583/850dc(150.57MB), desktop_ultra=583/950dc(170.73MB); soak_25km=0.46MB<=1.0MB; run_benchmark exit 0 (physics_p95=338us, chunk_gen_p95=17.91ms<25ms on 22% battery ~2.2x throttle; AC baseline 11.73ms) |
 | `S5.1.3` | `S5` | `5.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Run 82-frame+ OpenGL 3.3 perceptual audit (0 violations) & before/after contact sheets | 82/82 PASS (0 violations, max_dc=627<=650, 18/18 urban hud=TARMAC, wc<=0.21%); fixed autumn_highland cp90 stone arch bc 19.91%->6.40%; 4 before/after contact sheets saved & inspected |
-| `S5.1.4` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Build Windows BOOT_OK exe, update walkthrough/CHANGELOG/TODO/BLOCKERS (external hardware honestly UNVERIFIED) | — |
+| `S5.1.4` | `S5` | `5.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Build Windows BOOT_OK exe, update walkthrough/CHANGELOG/TODO/BLOCKERS (external hardware honestly UNVERIFIED) | BOOT_OK ShadersPrewarmed=12; 259/259 PASS spotless (0 errors/warnings/leaks); 82/82 perceptual PASS; docs/PROJECT_WALKTHROUGH.md & docs/BLOCKERS.md synced; 25/25 VERIFIED COMPLETE |

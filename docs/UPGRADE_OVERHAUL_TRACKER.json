@@ -521,13 +521,20 @@
       "phase": "5.1",
       "title": "Build Windows BOOT_OK exe, update walkthrough/CHANGELOG/TODO/BLOCKERS (external hardware honestly UNVERIFIED)",
       "owner_agent": "perceptual-qa-auditor",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "docs/PROJECT_WALKTHROUGH.md",
+        "docs/BLOCKERS.md",
+        "docs/UPGRADE_OVERHAUL_TRACKER.json",
+        "docs/UPGRADE_OVERHAUL_TRACKER.md",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/build_windows.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "BOOT_OK ShadersPrewarmed=12; 259/259 PASS spotless (0 errors/warnings/leaks); 82/82 perceptual PASS; docs/PROJECT_WALKTHROUGH.md & docs/BLOCKERS.md synced; 25/25 VERIFIED COMPLETE",
+      "evidence_path": "builds/windows/UltimateRally.exe",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:48:08Z"
     }
   ]
 }
