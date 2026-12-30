@@ -312,3 +312,71 @@ func test_night_indigo_sky_starfield_moon_and_ambient_floor() -> String:
 	if absf(md.length() - 1.0) > 0.02 or md.y <= 0.1:
 		return "Invalid moon_direction uniform: %s" % str(md)
 	return ""
+
+
+func test_zone_aware_exposure_adaptation_tunnels_lamps_twilight() -> String:
+	var ctrl: DayNightWeatherController = DayNightWeatherController.new()
+	ctrl.time_scale_hours_per_sec = 0.0
+	var w_env: WorldEnvironment = WorldEnvironment.new()
+	w_env.environment = Environment.new()
+	LightingAndQualityManager.configure_environment(w_env.environment, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH))
+
+	# 1. Daylight open road vs tunnel entry smooth adaptation
+	ctrl.time_of_day_hours = 12.0
+	ctrl.step_simulation(0.016)
+	ctrl.reset_exposure_adaptation()
+	ctrl.update_exposure_zone(false, 0.0)
+	ctrl.apply_to_scene(null, w_env, [])
+	var open_exp: float = w_env.environment.tonemap_exposure
+
+	ctrl.update_exposure_zone(true, 0.0)
+	var tunnel_zone: StringName = ctrl.get_active_exposure_zone()
+	ctrl.step_simulation(0.25)
+	var mid_off: float = ctrl.current_zone_exposure_offset
+	for _i: int in range(15):
+		ctrl.step_simulation(0.15)
+		ctrl.apply_to_scene(null, w_env, [])
+	var tunnel_exp: float = w_env.environment.tonemap_exposure
+
+	# 2. Night open road vs streetlamp corridor (slightly pulls down exposure to prevent glare clipping)
+	ctrl.time_of_day_hours = 23.0
+	ctrl.step_simulation(0.016)
+	ctrl.reset_exposure_adaptation()
+	ctrl.update_exposure_zone(false, 0.0)
+	ctrl.apply_to_scene(null, w_env, [])
+	var night_open_exp: float = w_env.environment.tonemap_exposure
+	ctrl.update_exposure_zone(false, 1.0)
+	var lamp_zone: StringName = ctrl.get_active_exposure_zone()
+	for _i: int in range(15):
+		ctrl.step_simulation(0.15)
+		ctrl.apply_to_scene(null, w_env, [])
+	var night_lamp_exp: float = w_env.environment.tonemap_exposure
+
+	# 3. Twilight golden/blue hour lift
+	ctrl.time_of_day_hours = 6.2
+	ctrl.step_simulation(0.016)
+	ctrl.update_exposure_zone(false, 0.0)
+	var twi_zone: StringName = ctrl.get_active_exposure_zone()
+	var twi_target: float = ctrl.target_zone_exposure_offset
+
+	# 4. Wrap-safe TrackLandmarkLibrary zone query
+	var mock_plan: Array[Dictionary] = [
+		{"id": "tunnel_alpine_concrete_01", "dist_m": 200.0},
+		{"id": "util_street_lamp_01", "dist_m": 10.0},
+	]
+	var zones: Dictionary = TrackLandmarkLibrary.extract_exposure_zones(mock_plan)
+	var hit_tunnel: Dictionary = TrackLandmarkLibrary.evaluate_exposure_zone_at(205.0, 1000.0, true, zones)
+	var hit_lamp_wrap: Dictionary = TrackLandmarkLibrary.evaluate_exposure_zone_at(998.0, 1000.0, true, zones)
+
+	w_env.free()
+	ctrl.free()
+
+	if tunnel_zone != &"tunnel" or mid_off <= 0.05 or tunnel_exp <= open_exp + 0.15:
+		return "Tunnel exposure adaptation failed (zone=%s mid=%.3f open=%.3f tunnel=%.3f)" % [String(tunnel_zone), mid_off, open_exp, tunnel_exp]
+	if lamp_zone != &"streetlamp" or night_lamp_exp >= night_open_exp - 0.05:
+		return "Streetlamp exposure adaptation failed (zone=%s open=%.3f lamp=%.3f)" % [String(lamp_zone), night_open_exp, night_lamp_exp]
+	if twi_zone != &"twilight" or twi_target <= 0.04:
+		return "Twilight exposure boost missing (zone=%s target=%.3f)" % [String(twi_zone), twi_target]
+	if not bool(hit_tunnel["in_tunnel"]) or float(hit_lamp_wrap["streetlamp_factor"]) <= 0.35:
+		return "Wrap-safe zone lookup failed (tunnel=%s lamp=%.2f)" % [str(hit_tunnel), float(hit_lamp_wrap["streetlamp_factor"])]
+	return ""

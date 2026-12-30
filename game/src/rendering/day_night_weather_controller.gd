@@ -8,6 +8,8 @@ signal headlights_state_changed(recommended: bool)
 @export var biome_fog_override: Color = Color(0.0, 0.0, 0.0, 0.0)
 @export_range(0.0, 1.0, 0.05) var biome_fog_blend: float = 0.0
 @export_range(-0.25, 0.25, 0.01) var biome_exposure_bias: float = 0.0
+@export var exposure_adapt_rate_up: float = 2.6
+@export var exposure_adapt_rate_down: float = 1.9
 @export var time_scale_hours_per_sec: float = 0.008 # ~1 full 24h cycle per 50 min real time
 @export var weather_transition_rate: float = 0.25
 @export var wetness_accumulate_rate: float = 0.08
@@ -25,6 +27,11 @@ var current_weather: WeatherState = WeatherState.create_preset(WeatherState.Weat
 var target_weather: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.CLEAR)
 var headlights_recommended: bool = false
 var sun_elevation_deg: float = 45.0
+var current_zone_exposure_offset: float = 0.0
+var target_zone_exposure_offset: float = 0.0
+var _active_exposure_zone: StringName = &"open"
+var _adapted_exposure: float = 0.96
+var _has_adapted_exposure: bool = false
 
 var _hdri_cache: Dictionary = {}
 var _active_hdri_path: String = ""
@@ -96,6 +103,11 @@ func step_simulation(delta: float) -> void:
 			_active_hdri_path = _target_hdri_path
 			_hdri_blend = 0.0
 
+	# 3c. Asymmetric smooth zone-aware exposure adaptation (pupil dilation vs bright portal)
+	var adapt_rate: float = exposure_adapt_rate_up if target_zone_exposure_offset > current_zone_exposure_offset else exposure_adapt_rate_down
+	var adapt_alpha: float = clampf(1.0 - exp(-adapt_rate * dt), 0.0, 1.0)
+	current_zone_exposure_offset = lerpf(current_zone_exposure_offset, target_zone_exposure_offset, adapt_alpha)
+
 	# 4. Headlights recommendation
 	var should_use_lights: bool = (
 		sun_elevation_deg < 8.0
@@ -143,6 +155,50 @@ func compute_moon_rim_energy() -> float:
 	var night_factor: float = 1.0 - smoothstep(0.0, 0.55, day_factor)
 	var cloud_atten: float = lerpf(1.0, 0.42, current_weather.cloud_cover)
 	return 0.42 * night_factor * cloud_atten
+
+
+func get_active_exposure_zone() -> StringName:
+	return _active_exposure_zone
+
+
+func get_adapted_exposure() -> float:
+	return _adapted_exposure
+
+
+func reset_exposure_adaptation(immediate_val: float = -1.0) -> void:
+	current_zone_exposure_offset = 0.0
+	target_zone_exposure_offset = 0.0
+	_active_exposure_zone = &"open"
+	if immediate_val >= 0.0:
+		_adapted_exposure = clampf(immediate_val, 0.80, 1.58)
+		_has_adapted_exposure = true
+	else:
+		_has_adapted_exposure = false
+
+
+func update_exposure_zone(in_tunnel: bool, near_streetlamp_factor: float = 0.0) -> void:
+	var day_factor: float = clampf((sun_elevation_deg + 8.0) / 34.0, 0.0, 1.0)
+	var night_weight: float = 1.0 - smoothstep(0.0, 0.65, day_factor)
+	var lamp_f: float = clampf(near_streetlamp_factor, 0.0, 1.0)
+
+	# Smooth twilight bell curve peaking around golden/blue hour (sun_elevation ~ +3 deg)
+	var twilight_bell: float = exp(-pow((sun_elevation_deg - 3.0) / 9.0, 2.0))
+	var twilight_boost: float = twilight_bell * 0.12
+
+	var zone_off: float = twilight_boost
+	var next_zone: StringName = &"twilight" if twilight_bell > 0.35 else &"open"
+
+	if in_tunnel:
+		# Bright daylight entering dark tunnel dilates exposure strongly; at night lift modestly
+		zone_off = lerpf(0.16, 0.34, day_factor)
+		next_zone = &"tunnel"
+	elif lamp_f > 0.05 and night_weight > 0.10:
+		# Under streetlamps at night, pull exposure slightly down to avoid lamp-pool white-clip
+		zone_off = twilight_boost - 0.14 * lamp_f * night_weight
+		next_zone = &"streetlamp"
+
+	target_zone_exposure_offset = clampf(zone_off, -0.20, 0.38)
+	_active_exposure_zone = next_zone
 
 
 func compute_shadow_opacity() -> float:
@@ -286,9 +342,15 @@ func apply_to_scene(
 		env.ambient_light_energy = lerpf(0.68, 1.08, day_factor)
 		env.ambient_light_sky_contribution = lerpf(0.60, 0.90, day_factor)
 
-		# Dynamic ACES auto-exposure & cinematic color-temperature grading (S1.2.1: prevents snow/sky white-clip)
+		# Dynamic ACES auto-exposure & cinematic color-temperature grading (S1.2.1 / S6.1.2: smooth zone-aware adaptation)
 		var cloud_exp_boost: float = lerpf(0.0, 0.12, current_weather.cloud_cover)
-		env.tonemap_exposure = clampf(lerpf(1.30, 0.94, day_factor) + cloud_exp_boost + biome_exposure_bias, 0.78, 1.48)
+		var target_exp: float = clampf(lerpf(1.30, 0.94, day_factor) + cloud_exp_boost + biome_exposure_bias + current_zone_exposure_offset, 0.80, 1.58)
+		if not _has_adapted_exposure:
+			_adapted_exposure = target_exp
+			_has_adapted_exposure = true
+		else:
+			_adapted_exposure = lerpf(_adapted_exposure, target_exp, 0.22)
+		env.tonemap_exposure = _adapted_exposure
 		var target_bright: float = lerpf(1.03, 1.00, day_factor)
 		var target_contrast: float = lerpf(1.07, 1.11, day_factor) * lerpf(1.0, 0.99, current_weather.cloud_cover)
 		var target_sat: float = lerpf(1.04, 1.12, day_factor) * lerpf(1.0, 0.94, current_weather.cloud_cover)

@@ -1349,3 +1349,60 @@ static func _apply_visibility_range(node: Node, vis_end: float, cast_shadows: bo
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child: Node in node.get_children():
 		_apply_visibility_range(child, vis_end, cast_shadows)
+
+
+## S6.1.2 — Extract tunnel ranges and streetlamp spline distances for zone-aware exposure adaptation.
+static func extract_exposure_zones(plan: Array[Dictionary]) -> Dictionary:
+	var tunnel_ranges: Array[Vector2] = []
+	var lamp_dists: PackedFloat32Array = PackedFloat32Array()
+	for entry: Dictionary in plan:
+		var aid: String = str(entry.get("id", ""))
+		var d_m: float = float(entry.get("dist_m", 0.0))
+		if aid.begins_with("tunnel_"):
+			tunnel_ranges.append(Vector2(d_m - 28.0, d_m + 28.0))
+		elif aid == "util_street_lamp_01":
+			lamp_dists.append(d_m)
+	return {
+		"tunnel_ranges": tunnel_ranges,
+		"streetlamp_dists": lamp_dists,
+	}
+
+
+## S6.1.2 — Wrap-safe query returning tunnel occupancy and smooth streetlamp proximity [0, 1].
+static func evaluate_exposure_zone_at(
+	dist_m: float,
+	stage_length_m: float,
+	is_closed_loop: bool,
+	zones: Dictionary
+) -> Dictionary:
+	var q_d: float = fposmod(dist_m, stage_length_m) if (is_closed_loop and stage_length_m > 1.0) else dist_m
+	var in_tunnel: bool = false
+	var t_ranges: Array = zones.get("tunnel_ranges", []) as Array
+	for r_var: Variant in t_ranges:
+		var r: Vector2 = r_var as Vector2
+		if q_d >= r.x and q_d <= r.y:
+			in_tunnel = true
+			break
+		if is_closed_loop and stage_length_m > 1.0:
+			var r_wrap_x: float = fposmod(r.x, stage_length_m)
+			var r_wrap_y: float = fposmod(r.y, stage_length_m)
+			if r_wrap_x > r_wrap_y and (q_d >= r_wrap_x or q_d <= r_wrap_y):
+				in_tunnel = true
+				break
+	var lamp_f: float = 0.0
+	var lamp_dists_v: Variant = zones.get("streetlamp_dists", PackedFloat32Array())
+	if lamp_dists_v is PackedFloat32Array:
+		var lamp_dists: PackedFloat32Array = lamp_dists_v as PackedFloat32Array
+		var radius_m: float = 24.0
+		for ld: float in lamp_dists:
+			var dd: float = absf(q_d - ld)
+			if is_closed_loop and stage_length_m > 1.0:
+				dd = minf(dd, stage_length_m - dd)
+			if dd < radius_m:
+				var falloff: float = 1.0 - (dd / radius_m)
+				if falloff > lamp_f:
+					lamp_f = falloff
+	return {
+		"in_tunnel": in_tunnel,
+		"streetlamp_factor": clampf(lamp_f, 0.0, 1.0),
+	}

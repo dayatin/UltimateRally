@@ -13,6 +13,7 @@ var moon_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var horizon_mountains: MeshInstance3D
 var landmark_root: Node3D = null
+var _exposure_zones: Dictionary = {}
 
 var player_vehicle: RallyVehicleBody
 var player_rig: RallyVehicleRig
@@ -133,6 +134,12 @@ func _ready() -> void:
 			lm_vis_end = 300.0
 		RallyEnums.QualityTier.ULTRA:
 			lm_vis_end = 520.0
+	var lm_plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(
+		StageLaunchConfig.biome,
+		world_seed,
+		stage_length_m
+	)
+	_exposure_zones = TrackLandmarkLibrary.extract_exposure_zones(lm_plan)
 	landmark_root = TrackLandmarkLibrary.spawn_landmarks_for_stage(
 		self,
 		streamer.spline,
@@ -508,6 +515,13 @@ func _physics_process(delta: float) -> void:
 	if horizon_mountains != null:
 		horizon_mountains.global_position = Vector3(player_vehicle.global_position.x, player_vehicle.global_position.y - 18.0, player_vehicle.global_position.z)
 	_enforce_terrain_containment(player_vehicle, streamer.current_distance_m)
+	var exp_zone: Dictionary = TrackLandmarkLibrary.evaluate_exposure_zone_at(
+		streamer.current_distance_m,
+		stage_length_m,
+		streamer.spline.closed_loop,
+		_exposure_zones
+	)
+	weather_ctrl.update_exposure_zone(bool(exp_zone["in_tunnel"]), float(exp_zone["streetlamp_factor"]))
 	weather_ctrl.step_simulation(delta)
 	_weather_apply_accum += delta
 	if _weather_apply_accum >= 0.05:
