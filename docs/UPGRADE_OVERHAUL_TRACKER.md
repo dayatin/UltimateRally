@@ -1,15 +1,15 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`7 / 25` (28.0%)**  
+**Verified Progress:** **`8 / 25` (32.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 7 | `IN_PROGRESS`: 0 | `PENDING`: 18 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S1.1.3`
+**Status Breakdown:** `VERIFIED`: 8 | `IN_PROGRESS`: 0 | `PENDING`: 17 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S2.1.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `S0` | Antigravity IDE Governance & Tracker Bootstrap | 5 | 5 | 100.0% |
-| `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 2 | 3 | 66.7% |
+| `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 3 | 3 | 100.0% |
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 0 | 5 | 0.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 0 | 4 | 0.0% |
 | `S4` | 10 Natural & Rural Rally Stages | 0 | 4 | 0.0% |
@@ -25,7 +25,7 @@
 | `S0.1.5` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Create manage_upgrade_tracker.py, seed UPGRADE_OVERHAUL_TRACKER.{json,md}, validate framework | Seeded 25 subphases (S0-S5); validate_antigravity_framework.py exit 0 (skills=34, rules=10, workflows=21, subphases=159, 0 conflicts) |
 | `S1.1.1` | `S1` | `1.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Fix benign visibility_range_end null log, ObjectDB leaks in test_vehicle_rig_animation.gd & profile_gpu.gd cache notice | 247/247 PASS, TOTAL_LINES=251, 0 SCRIPT ERROR, 0 ObjectDB/resource leaks; profile_gpu.gd clean (dc=452, vram_mb=155.37 MB, 0 cache notices) |
 | `S1.1.2` | `S1` | `1.1` | `blender-microdetail-artist` | `VERIFIED` | — | Audit & remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks | OpenGL3 8/8 PASS (0 violations, max_dc=599<=650, tropical cp00 dc=578, alpine cp00 dc=599, volcanic cp00 dc=559, volcanic cp90 bc=5.83% 0 shrubs); 247/247 tests spotless (0 errors, 0 leaks) |
-| `S1.1.3` | `S1` | `1.1` | `shader-compat-architect` | `PENDING` | — | Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC | — |
+| `S1.1.3` | `S1` | `1.1` | `shader-compat-architect` | `VERIFIED` | — | Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC | OpenGL3 NYC: default dc=592/650 atlas=512 aniso=2 vram=133.87MB, desktop_high dc=592/850 atlas=1024 aniso=4 vram=133.87MB, desktop_ultra dc=592/950 atlas=2048 aniso=4 vram=149.97MB; 248/248 tests spotless (0 errors, 0 leaks) |
 | `S2.1.1` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade first 7 procedural RallyVehicleRig models to sculpted widebody GLB silhouettes | — |
 | `S2.1.2` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade remaining 7 procedural RallyVehicleRig models & validate all 23 vehicles | — |
 | `S2.1.3` | `S2` | `2.1` | `shader-compat-architect` | `PENDING` | — | Upgrade compat_hdri_reflection.gdshader & bounded rocker/diffuser/wheel-well dirt/mud/snow wear masks | — |

@@ -28,6 +28,10 @@ extends Resource
 @export var use_taa: bool = false
 @export var screen_space_aa: Viewport.ScreenSpaceAA = Viewport.SCREEN_SPACE_AA_FXAA
 @export var use_debanding: bool = true
+@export var atlas_resolution: int = 512
+@export var anisotropy_level: int = 2
+@export var foliage_draw_distance_m: float = 200.0
+@export var crowd_draw_distance_m: float = 140.0
 
 
 static func create_for_tier(target_tier: RallyEnums.QualityTier) -> GraphicsQualityProfile:
@@ -112,6 +116,10 @@ static func create_for_tier(target_tier: RallyEnums.QualityTier) -> GraphicsQual
 			p.use_taa = false
 			p.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 			p.use_debanding = true
+			p.atlas_resolution = 1024
+			p.anisotropy_level = 3
+			p.foliage_draw_distance_m = 320.0
+			p.crowd_draw_distance_m = 220.0
 		RallyEnums.QualityTier.ULTRA:
 			p.display_name = "Ultra"
 			p.resolution_scale = 1.0
@@ -138,6 +146,53 @@ static func create_for_tier(target_tier: RallyEnums.QualityTier) -> GraphicsQual
 			p.use_taa = true
 			p.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			p.use_debanding = true
+			p.atlas_resolution = 2048
+			p.anisotropy_level = 4
+			p.foliage_draw_distance_m = 440.0
+			p.crowd_draw_distance_m = 300.0
+	return p
+
+
+## Optional gl_compatibility Desktop High preset (<= 950 DC, 1024 atlases, aniso level=4, zero Vulkan flags).
+static func create_desktop_high_compat_preset() -> GraphicsQualityProfile:
+	var p: GraphicsQualityProfile = create_desktop_preset(RallyEnums.QualityTier.HIGH)
+	p.display_name = "Desktop High (Compat)"
+	p.max_draw_calls_budget = 850
+	p.ssao_enabled = false
+	p.ssil_enabled = false
+	p.ssr_enabled = false
+	p.sdfgi_enabled = false
+	p.volumetric_fog_enabled = false
+	p.volumetric_fog_density_scale = 0.0
+	p.use_taa = false
+	p.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	p.atlas_resolution = 1024
+	p.anisotropy_level = 4
+	p.foliage_draw_distance_m = 320.0
+	p.crowd_draw_distance_m = 220.0
+	return p
+
+
+## Optional gl_compatibility Desktop Ultra preset (<= 950 DC, 2048 atlases, aniso level=4, zero Vulkan flags).
+static func create_desktop_ultra_compat_preset() -> GraphicsQualityProfile:
+	var p: GraphicsQualityProfile = create_desktop_preset(RallyEnums.QualityTier.ULTRA)
+	p.display_name = "Desktop Ultra (Compat)"
+	p.max_draw_calls_budget = 950
+	p.shadow_map_size = 4096
+	p.max_shadow_atlas_size = 4096
+	p.ssao_enabled = false
+	p.ssil_enabled = false
+	p.ssr_enabled = false
+	p.sdfgi_enabled = false
+	p.volumetric_fog_enabled = false
+	p.volumetric_fog_density_scale = 0.0
+	p.use_taa = false
+	p.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	p.atlas_resolution = 2048
+	p.anisotropy_level = 4
+	p.foliage_draw_distance_m = 440.0
+	p.crowd_draw_distance_m = 300.0
+	p.foliage_density_scale = 1.25
 	return p
 
 

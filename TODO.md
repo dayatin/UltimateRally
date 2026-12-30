@@ -37,10 +37,10 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 
 ## Upgrade Overhaul (`S0`–`S5` — [UPGRADE_OVERHAUL_TRACKER.md](docs/UPGRADE_OVERHAUL_TRACKER.md))
 - [x] **Stage 0 (`S0.1.1`–`S0.1.5`)** — Antigravity IDE Governance & Tracker Bootstrap (`5 / 25 VERIFIED`)
-- [ ] **Stage 1 (`S1.1.1`–`S1.1.3`)** — Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier
+- [x] **Stage 1 (`S1.1.1`–`S1.1.3`)** — Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier (`3 / 3 VERIFIED`)
   - [x] `S1.1.1`: Spotless test/profiler logs (`0` `SCRIPT ERROR`, `0` `ObjectDB` leaks, `0` cache notices)
   - [x] `S1.1.2`: Remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks
-  - [ ] `S1.1.3`: Add Desktop High/Ultra `GraphicsQualityProfile` (`<= 950` DC vs Baseline `<= 650` DC, zero Vulkan flags)
+  - [x] `S1.1.3`: Add Desktop High/Ultra `GraphicsQualityProfile` (`<= 950` DC vs Baseline `<= 650` DC, zero Vulkan flags)
 - [ ] **Stage 2 (`S2.1.1`–`S2.1.5`)** — All 23 Vehicles Overhaul (Widebody GLBs, Wear Masks, LOD2 Proxies, Cockpit & Damage)
 - [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)
 - [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages

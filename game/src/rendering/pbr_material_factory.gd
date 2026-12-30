@@ -763,6 +763,17 @@ static func _get_urban_facade_texture(palette_key: String, base_col: Color) -> T
 	return tex
 
 
+static var _preferred_atlas_res: int = 512
+
+
+static func set_preferred_atlas_resolution(resolution_px: int) -> void:
+	_preferred_atlas_res = clampi(resolution_px, 512, 2048)
+
+
+static func get_preferred_atlas_resolution() -> int:
+	return _preferred_atlas_res
+
+
 ## Consolidated 512x512 mipmapped urban facade & prop atlas (S1.1.2):
 ## Quadrants: [0,0] curtain-wall glass, [1,0] ashlar masonry, [0,1] brushed steel trim, [1,1] architectural concrete.
 static func get_urban_facade_atlas() -> ImageTexture:

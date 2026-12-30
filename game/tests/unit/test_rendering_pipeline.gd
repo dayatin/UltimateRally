@@ -234,6 +234,25 @@ func test_desktop_graphics_presets_and_apply_profile() -> String:
 	return ""
 
 
+func test_desktop_compat_high_ultra_tier_budgets() -> String:
+	var mob: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)
+	var dh: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_high_compat_preset()
+	var du: GraphicsQualityProfile = GraphicsQualityProfile.create_desktop_ultra_compat_preset()
+
+	if mob.max_draw_calls_budget > 650 or mob.atlas_resolution != 512:
+		return "Mobile/Baseline budget violated (dc=%d, atlas=%d)" % [mob.max_draw_calls_budget, mob.atlas_resolution]
+	if dh.max_draw_calls_budget > 950 or dh.atlas_resolution != 1024 or dh.anisotropy_level != 4:
+		return "Desktop High Compat tier invalid (dc=%d, atlas=%d, aniso=%d)" % [dh.max_draw_calls_budget, dh.atlas_resolution, dh.anisotropy_level]
+	if du.max_draw_calls_budget > 950 or du.atlas_resolution != 2048 or du.anisotropy_level != 4:
+		return "Desktop Ultra Compat tier invalid (dc=%d, atlas=%d, aniso=%d)" % [du.max_draw_calls_budget, du.atlas_resolution, du.anisotropy_level]
+	if dh.foliage_draw_distance_m <= mob.foliage_draw_distance_m or du.crowd_draw_distance_m <= dh.crowd_draw_distance_m:
+		return "Extended foliage/crowd draw distances must scale Baseline < Desktop High < Desktop Ultra"
+	for cp: GraphicsQualityProfile in [dh, du]:
+		if cp.ssao_enabled or cp.ssil_enabled or cp.ssr_enabled or cp.sdfgi_enabled or cp.volumetric_fog_enabled or cp.use_taa:
+			return "Compat Desktop tier '%s' must keep all Vulkan-only flags false" % cp.display_name
+	return ""
+
+
 func test_adaptive_resolution_and_frame_pacing() -> String:
 	var ctrl: AdaptiveResolutionController = AdaptiveResolutionController.new()
 	var mobile: GraphicsQualityProfile = GraphicsQualityProfile.create_mobile_preset(false)

@@ -35,6 +35,10 @@ func _run_gpu_profile() -> void:
 			applied_profile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.HIGH)
 		"ultra":
 			applied_profile = GraphicsQualityProfile.create_desktop_preset(RallyEnums.QualityTier.ULTRA)
+		"desktop_high":
+			applied_profile = GraphicsQualityProfile.create_desktop_high_compat_preset()
+		"desktop_ultra":
+			applied_profile = GraphicsQualityProfile.create_desktop_ultra_compat_preset()
 
 	if applied_profile != null:
 		var mgr: LightingAndQualityManager = LightingAndQualityManager.new()
@@ -61,6 +65,9 @@ func _run_gpu_profile() -> void:
 	print("PROFILE_GPU_JSON=" + JSON.stringify({
 		"preset": preset_name,
 		"draw_calls": draw_calls,
+		"budget_dc": applied_profile.max_draw_calls_budget if applied_profile != null else 650,
+		"atlas_resolution": applied_profile.atlas_resolution if applied_profile != null else 512,
+		"anisotropy_level": applied_profile.anisotropy_level if applied_profile != null else 2,
 		"primitives": primitives,
 		"objects_in_frame": objects_in_frame,
 		"vram_mb": snappedf(vram_mb, 0.01),

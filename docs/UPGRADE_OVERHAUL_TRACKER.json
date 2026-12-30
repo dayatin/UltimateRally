@@ -152,13 +152,21 @@
       "phase": "1.1",
       "title": "Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC",
       "owner_agent": "shader-compat-architect",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/rendering/graphics_quality_profile.gd",
+        "game/src/rendering/lighting_and_quality_manager.gd",
+        "game/src/rendering/pbr_material_factory.gd",
+        "scripts/profile_gpu.gd",
+        "game/tests/unit/test_rendering_pipeline.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/profile_gpu.gd --preset=default & --preset=high",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "OpenGL3 NYC: default dc=592/650 atlas=512 aniso=2 vram=133.87MB, desktop_high dc=592/850 atlas=1024 aniso=4 vram=133.87MB, desktop_ultra dc=592/950 atlas=2048 aniso=4 vram=149.97MB; 248/248 tests spotless (0 errors, 0 leaks)",
+      "evidence_path": "scripts/profile_gpu.gd",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:04:12Z"
     },
     {
       "id": "S2.1.1",
