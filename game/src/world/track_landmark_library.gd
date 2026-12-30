@@ -698,6 +698,13 @@ static func spawn_landmarks_for_stage(
 		_spawn_rural_service_park_apron(root, spline, biome, half_w_ref)
 	if biome == RallyEnums.BiomeType.TROPICAL_RAINFOREST or biome == RallyEnums.BiomeType.COASTAL_CLIFF:
 		_spawn_tropical_coastal_corridor(root, spline, biome, stage_length_m, half_w_ref)
+	elif (
+		biome == RallyEnums.BiomeType.FOREST_GRAVEL
+		or biome == RallyEnums.BiomeType.AUTUMN_HIGHLAND
+		or biome == RallyEnums.BiomeType.ALPINE_PASS
+		or biome == RallyEnums.BiomeType.SAVANNAH_DIRT
+	):
+		_spawn_rural_four_biome_corridor(root, spline, biome, stage_length_m, half_w_ref)
 	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
 	_spawn_multi_level_flyovers(root, spline, biome, stage_length_m)
 	_spawn_drift_zone_clip_markers(root, spline, stage_length_m)
@@ -1110,6 +1117,153 @@ static func _spawn_tropical_coastal_corridor(
 			_add_multimesh(parent, "CoastalCliffRocksMMI", rock_mesh, null, rock_xfs, 0.0, false)
 
 
+## S4.1.3: Deepened shoulder foliage (alpha-scissor botanical cards), drainage culvert headwalls &
+## feathered, road-normal-aligned reflective rainwater puddles for FOREST_GRAVEL, AUTUMN_HIGHLAND,
+## ALPINE_PASS & SAVANNAH_DIRT.
+static func _spawn_rural_four_biome_corridor(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float,
+	half_w: float
+) -> void:
+	var max_d: float = maxf(stage_length_m, 600.0)
+	var prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(biome)
+	var shrub_mesh: Mesh = EnvironmentPropMeshBuilder.get_shrub_mesh(prof)
+	var shrub_xfs: Array[Transform3D] = []
+	var d_s: float = 58.0
+	var s_step: float = 11.5 if biome == RallyEnums.BiomeType.SAVANNAH_DIRT else 15.0
+	var si: int = 0
+	while d_s < max_d:
+		var ss: SplineSample = spline.sample_at_distance(fposmod(d_s, max_d))
+		var fwds: Vector3 = Vector3(ss.forward.x, 0.0, ss.forward.z).normalized()
+		var rights: Vector3 = fwds.cross(Vector3.UP).normalized()
+		for side_s: float in [-1.0, 1.0]:
+			var lat_s: float = half_w + 1.85 + float((si + int(side_s > 0.0)) % 4) * 1.15
+			var sc: float = (1.05 if biome == RallyEnums.BiomeType.SAVANNAH_DIRT else 0.95) + float((si * 3) % 4) * 0.22
+			var bs: Basis = Basis.looking_at(fwds, Vector3.UP).rotated(Vector3.UP, float(si * 1.6)).scaled(Vector3.ONE * sc)
+			shrub_xfs.append(Transform3D(bs, ss.position + rights * (side_s * lat_s) + Vector3(0.0, (lat_s - half_w) * 0.14 - 0.14, 0.0)))
+		d_s += s_step
+		si += 1
+	if not shrub_xfs.is_empty():
+		_add_multimesh(parent, "RuralShoulderFoliageMMI", shrub_mesh, null, shrub_xfs, 0.0, false)
+
+	# Concrete roadside drainage culvert headwalls tucked into shoulder swales (1 DC)
+	var cul_mesh: ArrayMesh = _build_drainage_culvert_mesh()
+	var cul_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cul_mat.vertex_color_use_as_albedo = true
+	cul_mat.roughness = 0.96
+	cul_mat.metallic_specular = 0.12
+	var cul_xfs: Array[Transform3D] = []
+	var d_c: float = 82.0
+	var ci: int = 0
+	while d_c < max_d:
+		var sc_s: SplineSample = spline.sample_at_distance(fposmod(d_c, max_d))
+		var fwdc: Vector3 = Vector3(sc_s.forward.x, 0.0, sc_s.forward.z).normalized()
+		var rightc: Vector3 = fwdc.cross(Vector3.UP).normalized()
+		var side_c: float = -1.0 if (ci % 2 == 0) else 1.0
+		# +Z holds the dark culvert opening & wingwalls; looking_at(+right*side) aims +Z toward road.
+		var bc: Basis = Basis.looking_at(rightc * side_c, Vector3.UP)
+		cul_xfs.append(Transform3D(bc, sc_s.position + rightc * (side_c * (half_w + 1.75)) + Vector3(0.0, -0.10, 0.0)))
+		d_c += 72.0
+		ci += 1
+	if not cul_xfs.is_empty():
+		_add_multimesh(parent, "RuralDrainageCulvertsMMI", cul_mesh, cul_mat, cul_xfs, 0.0, false)
+
+	# Savannah weathered rock outcrops to break up dry dirt banks (1 DC; replaces puddle budget)
+	if biome == RallyEnums.BiomeType.SAVANNAH_DIRT:
+		var rk_mesh: Mesh = EnvironmentPropMeshBuilder.get_rock_mesh(prof)
+		var rk_xfs: Array[Transform3D] = []
+		var d_r: float = 64.0
+		var ri: int = 0
+		while d_r < max_d:
+			var sr: SplineSample = spline.sample_at_distance(fposmod(d_r, max_d))
+			var fwdr: Vector3 = Vector3(sr.forward.x, 0.0, sr.forward.z).normalized()
+			var rightr: Vector3 = fwdr.cross(Vector3.UP).normalized()
+			var side_r: float = -1.0 if (ri % 2 == 0) else 1.0
+			var lat_r: float = half_w + 2.8 + float(ri % 3) * 1.4
+			var scr: float = 0.75 + float((ri * 3) % 4) * 0.25
+			var br: Basis = Basis.looking_at(fwdr, Vector3.UP).rotated(Vector3.UP, float(ri * 2.1)).scaled(Vector3.ONE * scr)
+			rk_xfs.append(Transform3D(br, sr.position + rightr * (side_r * lat_r) + Vector3(0.0, (lat_r - half_w) * 0.16 - 0.35, 0.0)))
+			d_r += 34.0
+			ri += 1
+		if not rk_xfs.is_empty():
+			_add_multimesh(parent, "SavannahShoulderRocksMMI", rk_mesh, null, rk_xfs, 0.0, false)
+	else:
+		# Feathered, road-normal-aligned reflective rainwater puddles along wheel ruts (roughness <= 0.12)
+		var pud_mesh: PlaneMesh = PlaneMesh.new()
+		pud_mesh.size = Vector2(2.3, 4.4)
+		var pud_mat: StandardMaterial3D = StandardMaterial3D.new()
+		var pud_tex: ImageTexture = _get_feathered_puddle_texture(biome == RallyEnums.BiomeType.ALPINE_PASS)
+		pud_mat.albedo_texture = pud_tex
+		pud_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.88)
+		pud_mat.roughness = 0.08
+		pud_mat.metallic = 0.22
+		pud_mat.metallic_specular = 0.90
+		pud_mat.clearcoat_enabled = true
+		pud_mat.clearcoat = 1.0
+		pud_mat.clearcoat_roughness = 0.03
+		pud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pud_mat.cull_mode = BaseMaterial3D.CULL_BACK
+		var pud_xfs: Array[Transform3D] = []
+		var d_p: float = 76.0
+		var pi_p: int = 0
+		while d_p < max_d:
+			var sp_p: SplineSample = spline.sample_at_distance(fposmod(d_p, max_d))
+			var up_p: Vector3 = sp_p.up.normalized()
+			var fwd_p: Vector3 = (sp_p.forward - up_p * sp_p.forward.dot(up_p)).normalized()
+			var right_p: Vector3 = fwd_p.cross(up_p).normalized()
+			var lat_p: float = -1.75 if (pi_p % 2 == 0) else 1.75
+			var sc_x: float = 0.85 + float(pi_p % 3) * 0.20
+			var sc_z: float = 0.90 + float((pi_p + 1) % 3) * 0.28
+			var bp: Basis = Basis(right_p * sc_x, up_p, -fwd_p * sc_z)
+			pud_xfs.append(Transform3D(bp, sp_p.position + right_p * lat_p + up_p * 0.032))
+			d_p += 52.0
+			pi_p += 1
+		if not pud_xfs.is_empty():
+			_add_multimesh(parent, "RuralReflectivePuddlesMMI", pud_mesh, pud_mat, pud_xfs, 0.0, false)
+
+
+static var _puddle_tex_cache: Dictionary = {}
+
+
+static func _get_feathered_puddle_texture(is_asphalt: bool) -> ImageTexture:
+	var key: String = "asphalt" if is_asphalt else "gravel"
+	if _puddle_tex_cache.has(key):
+		return _puddle_tex_cache[key] as ImageTexture
+	var sz: int = 96
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var base_col: Color = Color(0.14, 0.17, 0.21) if is_asphalt else Color(0.22, 0.17, 0.12)
+	var rim_col: Color = Color(0.08, 0.10, 0.13) if is_asphalt else Color(0.16, 0.12, 0.08)
+	for py: int in range(sz):
+		var v: float = (float(py) / float(sz - 1)) * 2.0 - 1.0
+		for px: int in range(sz):
+			var u: float = (float(px) / float(sz - 1)) * 2.0 - 1.0
+			var ang: float = atan2(v, u)
+			var wobble: float = 0.14 * sin(ang * 3.0 + 0.7) + 0.09 * cos(ang * 5.0 - 1.1) + 0.05 * sin(ang * 7.0 + 2.3)
+			var r: float = sqrt(u * u * 1.12 + v * v * 0.94) + wobble
+			var edge_t: float = clampf((0.86 - r) / 0.42, 0.0, 1.0)
+			var alpha: float = edge_t * edge_t * (3.0 - 2.0 * edge_t) * 0.78
+			var tint: Color = rim_col.lerp(base_col, clampf(edge_t * 1.2, 0.0, 1.0))
+			img.set_pixel(px, py, Color(tint.r, tint.g, tint.b, alpha))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_puddle_tex_cache[key] = tex
+	return tex
+
+
+static func _build_drainage_culvert_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var conc: Color = Color(0.32, 0.31, 0.28)
+	var wing: Color = Color(0.28, 0.27, 0.24)
+	var hole: Color = Color(0.06, 0.06, 0.07)
+	_append_vcol_box(st, Vector3(0.0, 0.28, 0.0), Vector3(1.55, 0.56, 0.40), conc)
+	_append_vcol_box(st, Vector3(-0.74, 0.22, 0.30), Vector3(0.18, 0.46, 0.44), wing)
+	_append_vcol_box(st, Vector3( 0.74, 0.22, 0.30), Vector3(0.18, 0.46, 0.44), wing)
+	_append_vcol_box(st, Vector3(0.0, 0.20, 0.21), Vector3(0.66, 0.38, 0.08), hole)
+	return st.commit()
+
+
 ## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /
 ## newsstands, Russian/Nordic snowbanks, marshal/spectator zones & sagging utility cables
 ## using consolidated MultiMesh / merged-mesh draw calls (<= 5 draw calls total).
@@ -1410,17 +1564,21 @@ static func _append_vcol_box(st: SurfaceTool, center: Vector3, size: Vector3, co
 	var c111: Vector3 = center + Vector3(hx, hy, hz)
 	var c011: Vector3 = center + Vector3(-hx, hy, hz)
 	var quads: Array[Array] = [
-		[c001, c101, c111, c011], [c100, c000, c010, c110],
-		[c000, c001, c011, c010], [c101, c100, c110, c111],
-		[c011, c111, c110, c010], [c000, c100, c101, c001],
+		[c001, c101, c111, c011, Vector3.BACK],
+		[c100, c000, c010, c110, Vector3.FORWARD],
+		[c000, c001, c011, c010, Vector3.LEFT],
+		[c101, c100, c110, c111, Vector3.RIGHT],
+		[c011, c111, c110, c010, Vector3.UP],
+		[c000, c100, c101, c001, Vector3.DOWN],
 	]
 	for q: Array in quads:
-		st.set_color(col); st.add_vertex(q[0] as Vector3)
-		st.set_color(col); st.add_vertex(q[1] as Vector3)
-		st.set_color(col); st.add_vertex(q[2] as Vector3)
-		st.set_color(col); st.add_vertex(q[0] as Vector3)
-		st.set_color(col); st.add_vertex(q[2] as Vector3)
-		st.set_color(col); st.add_vertex(q[3] as Vector3)
+		var n: Vector3 = q[4] as Vector3
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[0] as Vector3)
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[2] as Vector3)
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[1] as Vector3)
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[0] as Vector3)
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[3] as Vector3)
+		st.set_normal(n); st.set_color(col); st.add_vertex(q[2] as Vector3)
 
 
 static func _append_uv_box(st: SurfaceTool, center: Vector3, size: Vector3, uv_val: Vector2) -> void:

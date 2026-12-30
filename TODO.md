@@ -55,6 +55,6 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages
   - [x] `S4.1.1`: Shared start-line service-park apron upgrade (tents, tires, chests, generator, flags, barricades, tape, cheering fans, rust patina)
   - [x] `S4.1.2`: Tropical Rainforest & Coastal Cliff upgrade
-  - [ ] `S4.1.3`: Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah upgrade
+  - [x] `S4.1.3`: Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah upgrade
   - [ ] `S4.1.4`: Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain upgrade
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs

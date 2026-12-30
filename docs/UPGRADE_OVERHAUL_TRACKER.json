@@ -415,13 +415,19 @@
       "phase": "4.1",
       "title": "Deepen Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah shoulder foliage, ruts, culverts, puddles & horizon ridges",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/biome_visual_profile.gd",
+        "game/src/world/track_landmark_library.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=club_forest_rally,autumn_highland_rally,alpine_tarmac_cup,savannah_dirt_rally",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "258/258 PASS spotless (0 errors/warnings/leaks); OpenGL 3.3 audit PASS violations=0 (club_forest=515dc/1198p, alpine=289dc/781p, autumn=283dc/855p, savannah=285dc/472p, wc=0.12%); feathered puddles + fixed _append_vcol_box CW flat normals",
+      "evidence_path": "docs/visual_checks/s413_four_biomes/audit_manifest.json",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:20:05Z"
     },
     {
       "id": "S4.1.4",

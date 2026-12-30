@@ -652,3 +652,30 @@ func test_s412_tropical_understory_puddles_and_coastal_scrub() -> String:
 	if not cc_ok:
 		return "Coastal Cliff missing layered roadside scrub/limestone outcrops"
 	return ""
+
+
+func test_s413_rural_four_biome_foliage_culverts_and_puddles() -> String:
+	for ev_id: StringName in [&"club_forest_rally", &"autumn_highland_rally", &"alpine_tarmac_cup", &"savannah_dirt_rally"]:
+		var tc: TrackConfig = TrackConfig.get_track_by_event_id(ev_id)
+		var sp: RoadSplineGenerator = RoadSplineGenerator.new(tc.world_seed, [BiomeDefinition.create_default(tc.biome)])
+		sp.ensure_generated_to(900.0)
+		var holder: Node3D = Node3D.new()
+		_get_tree().root.add_child(holder)
+		var r_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp, tc.biome, tc.world_seed, 900.0, 420.0)
+		var fol: MultiMeshInstance3D = r_root.get_node_or_null("RuralShoulderFoliageMMI") as MultiMeshInstance3D
+		var cul: MultiMeshInstance3D = r_root.get_node_or_null("RuralDrainageCulvertsMMI") as MultiMeshInstance3D
+		var pud: MultiMeshInstance3D = r_root.get_node_or_null("RuralReflectivePuddlesMMI") as MultiMeshInstance3D
+		var pud_mat: StandardMaterial3D = pud.material_override as StandardMaterial3D if pud != null else null
+		var sav_rk: MultiMeshInstance3D = r_root.get_node_or_null("SavannahShoulderRocksMMI") as MultiMeshInstance3D
+		var ok_b: bool = (
+			fol != null and fol.multimesh != null and fol.multimesh.instance_count >= 80
+			and cul != null and cul.multimesh != null and cul.multimesh.instance_count >= 6
+			and (
+				(ev_id == &"savannah_dirt_rally" and sav_rk != null and sav_rk.multimesh != null and sav_rk.multimesh.instance_count >= 12)
+				or (ev_id != &"savannah_dirt_rally" and pud != null and pud.multimesh != null and pud.multimesh.mesh is PlaneMesh and pud_mat != null and pud_mat.albedo_texture != null and pud_mat.roughness <= 0.12 and pud.multimesh.instance_count >= 12)
+			)
+		)
+		holder.queue_free()
+		if not ok_b:
+			return "Track %s missing S4.1.3 shoulder foliage, culverts, or reflective puddles" % String(ev_id)
+	return ""

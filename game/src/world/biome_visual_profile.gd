@@ -26,9 +26,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.09, 0.21, 0.14)
 			p.rock_color = Color(0.42, 0.43, 0.46)
 			p.fog_color = Color(0.76, 0.83, 0.92)
-			p.fog_density = 0.0018
-			p.tree_density_per_100m = 38
-			p.rock_density_per_100m = 36
+			p.fog_density = 0.0021
+			p.tree_density_per_100m = 58
+			p.rock_density_per_100m = 48
 		RallyEnums.BiomeType.FOREST_GRAVEL:
 			p.road_color = Color(0.46, 0.39, 0.30)
 			p.verge_color = Color(0.30, 0.33, 0.20)
@@ -36,9 +36,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.10, 0.24, 0.10)
 			p.rock_color = Color(0.36, 0.35, 0.33)
 			p.fog_color = Color(0.68, 0.76, 0.74)
-			p.fog_density = 0.0026
-			p.tree_density_per_100m = 86
-			p.rock_density_per_100m = 20
+			p.fog_density = 0.0029
+			p.tree_density_per_100m = 108
+			p.rock_density_per_100m = 28
 		RallyEnums.BiomeType.DESERT_CANYON:
 			p.road_color = Color(0.58, 0.42, 0.28)
 			p.verge_color = Color(0.64, 0.46, 0.30)
@@ -97,9 +97,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.62, 0.28, 0.10)
 			p.rock_color = Color(0.38, 0.36, 0.34)
 			p.fog_color = Color(0.78, 0.72, 0.66)
-			p.fog_density = 0.0032
-			p.tree_density_per_100m = 74
-			p.rock_density_per_100m = 26
+			p.fog_density = 0.0034
+			p.tree_density_per_100m = 96
+			p.rock_density_per_100m = 34
 		RallyEnums.BiomeType.NIGHT_MOUNTAIN:
 			p.road_color = Color(0.14, 0.15, 0.18)
 			p.verge_color = Color(0.24, 0.25, 0.28)
@@ -117,9 +117,9 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_foliage_color = Color(0.32, 0.36, 0.16)
 			p.rock_color = Color(0.48, 0.38, 0.28)
 			p.fog_color = Color(0.86, 0.78, 0.64)
-			p.fog_density = 0.0020
-			p.tree_density_per_100m = 12
-			p.rock_density_per_100m = 18
+			p.fog_density = 0.0023
+			p.tree_density_per_100m = 26
+			p.rock_density_per_100m = 30
 		RallyEnums.BiomeType.NEW_YORK_CITY:
 			p.road_color = Color(0.16, 0.17, 0.19)
 			p.verge_color = Color(0.48, 0.49, 0.50)

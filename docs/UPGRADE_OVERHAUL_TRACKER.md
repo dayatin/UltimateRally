@@ -1,9 +1,9 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`19 / 25` (76.0%)**  
+**Verified Progress:** **`20 / 25` (80.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 19 | `IN_PROGRESS`: 0 | `PENDING`: 6 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S4.1.3`
+**Status Breakdown:** `VERIFIED`: 20 | `IN_PROGRESS`: 0 | `PENDING`: 5 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S4.1.4`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -12,7 +12,7 @@
 | `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 3 | 3 | 100.0% |
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 5 | 5 | 100.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 4 | 4 | 100.0% |
-| `S4` | 10 Natural & Rural Rally Stages | 2 | 4 | 50.0% |
+| `S4` | 10 Natural & Rural Rally Stages | 3 | 4 | 75.0% |
 | `S5` | Full Verification, Benchmarking, Release & Docs | 0 | 4 | 0.0% |
 
 ## All Subphases (25 Total)
@@ -37,7 +37,7 @@
 | `S3.1.4` | `S3` | `3.1` | `blender-microdetail-artist` | `VERIFIED` | — | desert_city_mirage (5.2 km) corridor set-dressing (sandstone normals, market canopies, lamps, oasis reeds, SUVs, dune-to-curb blends) | tests=255/255_PASS,TOTAL_LINES=259,errors=0,leaks=0,audit=4/4_PASS,violations=0,props150m=175..191,dc_start=612/650,dc_lap=344..356,wc=0.12%,bc=3.00..4.99% |
 | `S4.1.1` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade shared start-line service-park apron (weathered garages, tents, tire stacks, tool chests, generators, banners, poles, crowds) | tests=256/256_PASS,TOTAL_LINES=260,errors=0,leaks=0,forest_dc=619/650,tropical_dc=588/650,tropical_props150m=1052,wc=0.12%,bc=2.74..4.40%,violations=0 |
 | `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade Tropical Rainforest & Coastal Cliff (layered palms/banana/ferns/grass, mossy rocks, wet laterite mud puddles roughness<=0.12) | tests=257/257_PASS,TOTAL_LINES=261,errors=0,leaks=0,audit=4/4_PASS,violations=0,trop_props150m=1325..1343,trop_dc=596/300,coast_props150m=717..796,coast_dc=609/275,puddle_roughness=0.08,wc=0.12% |
-| `S4.1.3` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Deepen Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah shoulder foliage, ruts, culverts, puddles & horizon ridges | — |
+| `S4.1.3` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | — | Deepen Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah shoulder foliage, ruts, culverts, puddles & horizon ridges | 258/258 PASS spotless (0 errors/warnings/leaks); OpenGL 3.3 audit PASS violations=0 (club_forest=515dc/1198p, alpine=289dc/781p, autumn=283dc/855p, savannah=285dc/472p, wc=0.12%); feathered puddles + fixed _append_vcol_box CW flat normals |
 | `S4.1.4` | `S4` | `4.1` | `shader-compat-architect` | `PENDING` | — | Refine Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain splatmaps, 165-175m retroreflectors & 0.272 ambient floor | — |
 | `S5.1.1` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Run full static, GLB, asset license, security, framework & >=247 headless test suite with spotless logs | — |
 | `S5.1.2` | `S5` | `5.1` | `shader-compat-architect` | `PENDING` | — | Run CPU/streaming benchmarks & GPU profiling on Baseline (<=650 DC) and Desktop High (<=950 DC) | — |
