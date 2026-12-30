@@ -58,3 +58,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
   - [x] `S4.1.3`: Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah upgrade
   - [x] `S4.1.4`: Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain upgrade
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs
+  - [x] `S5.1.1`: Full static, asset, security, governance & headless test suite (`259/259 PASS`)
+  - [ ] `S5.1.2`: CPU/GPU benchmarks (Baseline `<= 650` DC & Desktop High `<= 950` DC)
+  - [ ] `S5.1.3`: 82-frame+ perceptual audit & before/after contact sheets
+  - [ ] `S5.1.4`: Windows release export & final docs
