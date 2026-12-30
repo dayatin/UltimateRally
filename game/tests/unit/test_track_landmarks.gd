@@ -595,3 +595,27 @@ func test_s314_desert_canopies_lamps_reeds_and_apron() -> String:
 	if not ok_all:
 		return "Desert City missing canopies/lamps/sand drifts/oasis reeds/dense palms (palms=%d)" % palm_cnt
 	return ""
+
+
+func test_s411_shared_rural_service_park_apron() -> String:
+	var tc_for: TrackConfig = TrackConfig.get_track_by_event_id(&"club_forest_rally")
+	var sp_for: RoadSplineGenerator = RoadSplineGenerator.new(tc_for.world_seed, [BiomeDefinition.create_default(tc_for.biome)])
+	sp_for.ensure_generated_to(800.0)
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var root_n: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp_for, tc_for.biome, tc_for.world_seed, 800.0, 420.0)
+	var tents: MultiMeshInstance3D = root_n.get_node_or_null("ServiceParkTentsMMI") as MultiMeshInstance3D
+	var props: MultiMeshInstance3D = root_n.get_node_or_null("ServiceParkPropsMMI") as MultiMeshInstance3D
+	var bars: MultiMeshInstance3D = root_n.get_node_or_null("ServiceParkBarricadesMMI") as MultiMeshInstance3D
+	var specs: MultiMeshInstance3D = root_n.get_node_or_null("ServiceParkSpectatorsMMI") as MultiMeshInstance3D
+	var ok_sp: bool = (
+		tents != null and tents.multimesh != null and tents.multimesh.instance_count >= 4
+		and props != null and props.multimesh != null and props.multimesh.instance_count >= 4
+		and bars != null and bars.multimesh != null and bars.multimesh.instance_count >= 20
+		and specs != null and specs.multimesh != null and specs.multimesh.instance_count >= 20
+		and specs.material_override is ShaderMaterial
+	)
+	holder.queue_free()
+	if not ok_sp:
+		return "Shared rural start-line service park missing tents/props/barricades/animated spectators"
+	return ""

@@ -373,13 +373,18 @@
       "phase": "4.1",
       "title": "Upgrade shared start-line service-park apron (weathered garages, tents, tire stacks, tool chests, generators, banners, poles, crowds)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/track_landmark_library.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=256/256_PASS,TOTAL_LINES=260,errors=0,leaks=0,forest_dc=619/650,tropical_dc=588/650,tropical_props150m=1052,wc=0.12%,bc=2.74..4.40%,violations=0",
+      "evidence_path": "docs/visual_checks/s411_tropical_after/tropical_rainforest_rally_cp00.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:04:14Z"
     },
     {
       "id": "S4.1.2",

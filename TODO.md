@@ -53,4 +53,8 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
   - [x] `S3.1.3`: `russian_city_winter_gp` (`5.4 km`) corridor set-dressing
   - [x] `S3.1.4`: `desert_city_mirage` (`5.2 km`) corridor set-dressing
 - [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages
+  - [x] `S4.1.1`: Shared start-line service-park apron upgrade (tents, tires, chests, generator, flags, barricades, tape, cheering fans, rust patina)
+  - [ ] `S4.1.2`: Tropical Rainforest & Coastal Cliff upgrade
+  - [ ] `S4.1.3`: Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah upgrade
+  - [ ] `S4.1.4`: Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain upgrade
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs

@@ -686,6 +686,7 @@ static func spawn_landmarks_for_stage(
 		_add_multimesh(root, "FoundationPlinthsMMI", p_box, p_mat, plinth_xfs, 0.0, false)
 
 	# Spawn lightweight MultiMesh urban avenue dressing (curbs, lane markings, crosswalks, regional trees)
+	var half_w_ref: float = spline.sample_at_distance(0.0).road_half_width
 	var is_city_biome: bool = (
 		biome == RallyEnums.BiomeType.NEW_YORK_CITY
 		or biome == RallyEnums.BiomeType.DESERT_CITY
@@ -693,6 +694,8 @@ static func spawn_landmarks_for_stage(
 	)
 	if is_city_biome:
 		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
+	else:
+		_spawn_rural_service_park_apron(root, spline, biome, half_w_ref)
 	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
 	_spawn_multi_level_flyovers(root, spline, biome, stage_length_m)
 	_spawn_drift_zone_clip_markers(root, spline, stage_length_m)
@@ -854,6 +857,150 @@ static func _spawn_urban_avenue_details(
 		d_ped += 30.0
 		p_i += 1
 	_add_multimesh(parent, "UrbanPedestrians", ped_mesh, ped_mat, ped_xfs, 0.0, false, ped_cols)
+
+
+## S4.1.1: Shared start-line service-park apron upgrade across all 10 natural/rural rally stages
+## (pop-up team tents, tire stacks, red tool chests, generator trailer, sponsor flags, steel crowd
+## barricades + rally tape, cheering vertex-animated spectators, and start utility poles — 4 DC total!).
+static func _spawn_rural_service_park_apron(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	half_w: float
+) -> void:
+	var vcol_mat: StandardMaterial3D = StandardMaterial3D.new()
+	vcol_mat.vertex_color_use_as_albedo = true
+	vcol_mat.roughness = 0.72
+	vcol_mat.metallic = 0.16
+
+	# 1. Pop-up team paddock tents (left past grandstand & right past service garage)
+	var tent_mesh: ArrayMesh = _build_service_park_tent_mesh()
+	var tent_xfs: Array[Transform3D] = []
+	var tent_cols: Array[Color] = []
+	var tent_spots: Array[Array] = [
+		[34.0, -(half_w + 6.4), Color(0.86, 0.87, 0.89)],
+		[48.0, -(half_w + 6.8), Color(0.16, 0.38, 0.72)],
+		[38.0,  (half_w + 6.6), Color(0.86, 0.87, 0.89)],
+		[52.0,  (half_w + 6.8), Color(0.78, 0.16, 0.14)],
+	]
+	for ts: Array in tent_spots:
+		var st_s: SplineSample = spline.sample_at_distance(float(ts[0]))
+		var fwdt: Vector3 = Vector3(st_s.forward.x, 0.0, st_s.forward.z).normalized()
+		var rightt: Vector3 = fwdt.cross(Vector3.UP).normalized()
+		var bt: Basis = Basis.looking_at(fwdt, Vector3.UP)
+		tent_xfs.append(Transform3D(bt, st_s.position + rightt * float(ts[1]) + Vector3(0.0, -0.06, 0.0)))
+		tent_cols.append(ts[2] as Color)
+	var tent_mat: StandardMaterial3D = StandardMaterial3D.new()
+	tent_mat.vertex_color_use_as_albedo = true
+	tent_mat.roughness = 0.86
+	_add_multimesh(parent, "ServiceParkTentsMMI", tent_mesh, tent_mat, tent_xfs, 0.0, false, tent_cols)
+
+	# 2. Paddock prop clusters (tire stacks, red mechanic tool chests, generator trailer & sponsor flags)
+	var prop_mesh: ArrayMesh = _build_service_park_props_mesh()
+	var prop_xfs: Array[Transform3D] = []
+	var prop_spots: Array[Array] = [
+		[14.0,  (half_w + 3.8),  PI * 0.5],
+		[28.0,  (half_w + 4.1),  PI * 0.5],
+		[42.0,  (half_w + 4.0),  PI * 0.5],
+		[26.0, -(half_w + 4.2), -PI * 0.5],
+		[40.0, -(half_w + 4.1), -PI * 0.5],
+	]
+	for ps: Array in prop_spots:
+		var sp_s: SplineSample = spline.sample_at_distance(float(ps[0]))
+		var fwdp: Vector3 = Vector3(sp_s.forward.x, 0.0, sp_s.forward.z).normalized()
+		var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
+		var bp: Basis = Basis.looking_at(fwdp, Vector3.UP).rotated(Vector3.UP, float(ps[2]))
+		prop_xfs.append(Transform3D(bp, sp_s.position + rightp * float(ps[1]) + Vector3(0.0, -0.06, 0.0)))
+	_add_multimesh(parent, "ServiceParkPropsMMI", prop_mesh, vcol_mat, prop_xfs, 0.0, false)
+
+	# 3. Galvanized steel crowd barricades + red/white rally tape lining BOTH sides of start apron
+	var bar_mesh: ArrayMesh = _build_service_barricade_tape_mesh()
+	var bar_xfs: Array[Transform3D] = []
+	var d_b: float = 8.0
+	while d_b <= 54.0:
+		var sb: SplineSample = spline.sample_at_distance(d_b)
+		var fwdb: Vector3 = Vector3(sb.forward.x, 0.0, sb.forward.z).normalized()
+		var rightb: Vector3 = fwdb.cross(Vector3.UP).normalized()
+		var bb: Basis = Basis.looking_at(fwdb, Vector3.UP)
+		for side_b: float in [-1.0, 1.0]:
+			bar_xfs.append(Transform3D(bb, sb.position + rightb * (side_b * (half_w + 2.25)) + Vector3(0.0, -0.04, 0.0)))
+		d_b += 3.2
+	_add_multimesh(parent, "ServiceParkBarricadesMMI", bar_mesh, vcol_mat, bar_xfs, 0.0, false)
+
+	# 4. Cheering vertex-animated rally spectators behind barricades & on grandstand apron
+	var spec_mesh: ArrayMesh = _build_stylized_person_mesh()
+	var spec_mat: ShaderMaterial = PbrMaterialFactory.create_crowd_material(1.25)
+	var pal: Array[Color] = _get_crowd_outfit_palette(biome)
+	var spec_xfs: Array[Transform3D] = []
+	var spec_cols: Array[Color] = []
+	var si: int = 0
+	var d_sp: float = 9.0
+	while d_sp <= 51.0:
+		var ss: SplineSample = spline.sample_at_distance(d_sp)
+		var fwds: Vector3 = Vector3(ss.forward.x, 0.0, ss.forward.z).normalized()
+		var rights: Vector3 = fwds.cross(Vector3.UP).normalized()
+		for side_s: float in [-1.0, 1.0]:
+			var b_face: Basis = Basis.looking_at(-rights * side_s, Vector3.UP)
+			var lat_s: float = side_s * (half_w + 3.05 + float((si % 3)) * 0.28)
+			spec_xfs.append(Transform3D(b_face, ss.position + rights * lat_s + Vector3(0.0, -0.05, 0.0)))
+			spec_cols.append(pal[si % pal.size()])
+			si += 1
+		d_sp += 3.2
+	_add_multimesh(parent, "ServiceParkSpectatorsMMI", spec_mesh, spec_mat, spec_xfs, 0.0, false, spec_cols)
+
+
+static func _build_service_park_tent_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# White/tinted pop-up canopy valance + pitched roof + dark steel legs
+	_append_uv_box(st, Vector3(0.0, 2.75, 0.0), Vector3(4.2, 0.36, 4.2), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 3.05, 0.0), Vector3(3.2, 0.32, 3.2), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 3.30, 0.0), Vector3(1.6, 0.26, 1.6), Vector2(0.5, 0.5))
+	for px: float in [-1.96, 1.96]:
+		for pz: float in [-1.96, 1.96]:
+			_append_uv_box(st, Vector3(px, 1.35, pz), Vector3(0.09, 2.70, 0.09), Vector2(0.5, 0.5))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_service_park_props_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 1. Stacked rubber rally tire pile (4 tires)
+	var tyre_c: Color = Color(0.08, 0.08, 0.09)
+	for ti: int in range(4):
+		_append_vcol_box(st, Vector3(-1.35, 0.14 + float(ti) * 0.27, 0.0), Vector3(0.68, 0.25, 0.68), tyre_c)
+	# 2. Red rolling mechanic tool chest + silver drawer trims
+	_append_vcol_box(st, Vector3(-0.35, 0.52, 0.0), Vector3(0.95, 1.04, 0.56), Color(0.76, 0.12, 0.10))
+	for dy: float in [0.28, 0.50, 0.72, 0.90]:
+		_append_vcol_box(st, Vector3(-0.35, dy, 0.29), Vector3(0.82, 0.04, 0.03), Color(0.80, 0.82, 0.85))
+	# 3. Yellow/black portable generator trailer
+	_append_vcol_box(st, Vector3(0.85, 0.48, 0.0), Vector3(1.10, 0.76, 0.74), Color(0.90, 0.68, 0.10))
+	_append_vcol_box(st, Vector3(0.85, 0.14, 0.0), Vector3(1.18, 0.18, 0.82), Color(0.14, 0.15, 0.17))
+	_append_vcol_box(st, Vector3(1.22, 1.02, -0.22), Vector3(0.09, 0.36, 0.09), Color(0.24, 0.25, 0.27))
+	# 4. Tall motorsport sponsor feather flag
+	_append_vcol_box(st, Vector3(1.85, 1.95, 0.2), Vector3(0.06, 3.90, 0.06), Color(0.22, 0.24, 0.26))
+	_append_vcol_box(st, Vector3(2.22, 2.75, 0.2), Vector3(0.72, 2.15, 0.05), Color(0.92, 0.34, 0.08))
+	_append_vcol_box(st, Vector3(2.22, 3.15, 0.2), Vector3(0.74, 0.42, 0.06), Color(0.90, 0.90, 0.88))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_service_barricade_tape_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steel_c: Color = Color(0.56, 0.59, 0.63)
+	for pz: float in [-1.42, 0.0, 1.42]:
+		_append_vcol_box(st, Vector3(0.0, 0.54, pz), Vector3(0.05, 1.08, 0.05), steel_c)
+	_append_vcol_box(st, Vector3(0.0, 1.06, 0.0), Vector3(0.05, 0.06, 2.95), steel_c)
+	_append_vcol_box(st, Vector3(0.0, 0.24, 0.0), Vector3(0.05, 0.05, 2.95), steel_c)
+	for bz: float in [-0.72, 0.72]:
+		_append_vcol_box(st, Vector3(0.0, 0.64, bz), Vector3(0.035, 0.78, 0.035), steel_c)
+	# Red/white striped rally hazard tape strung cleanly across the top rail
+	_append_vcol_box(st, Vector3(0.03, 0.88, -0.72), Vector3(0.02, 0.11, 1.42), Color(0.88, 0.14, 0.10))
+	_append_vcol_box(st, Vector3(0.03, 0.88,  0.72), Vector3(0.02, 0.11, 1.42), Color(0.90, 0.90, 0.88))
+	st.generate_normals()
+	return st.commit()
 
 
 ## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /
@@ -1922,6 +2069,25 @@ static func _attach_service_garage_lighting(garage_root: Node3D) -> void:
 	flood.omni_attenuation = 1.15
 	flood.shadow_enabled = false
 	garage_root.add_child(flood)
+	# S4.1.1: Weathered corrugated metal rust patina on rural service garages
+	var rust_nrm: Texture2D = PbrMaterialFactory._load_pbr_tex("mud", "normal")
+	var stack_g: Array[Node] = [garage_root]
+	while not stack_g.is_empty():
+		var cur_g: Node = stack_g.pop_back()
+		var mi_g: MeshInstance3D = cur_g as MeshInstance3D
+		if mi_g != null and mi_g.mesh != null and not mi_g.name.begins_with("Garage"):
+			var src_m: StandardMaterial3D = mi_g.get_active_material(0) as StandardMaterial3D
+			if src_m != null:
+				var wm: StandardMaterial3D = src_m.duplicate() as StandardMaterial3D
+				wm.albedo_color = src_m.albedo_color.lerp(Color(0.46, 0.34, 0.26), 0.22)
+				wm.roughness = clampf(maxf(src_m.roughness, 0.72), 0.55, 0.94)
+				if rust_nrm != null:
+					wm.normal_enabled = true
+					wm.normal_texture = rust_nrm
+					wm.normal_scale = 0.38
+				mi_g.set_surface_override_material(0, wm)
+		for ch_g: Node in cur_g.get_children():
+			stack_g.append(ch_g)
 
 
 ## S6.1.2 — Extract tunnel ranges and streetlamp spline distances for zone-aware exposure adaptation.
