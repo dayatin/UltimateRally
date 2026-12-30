@@ -1,44 +1,49 @@
 # Ultimate Rally: Infinite Horizons — Comprehensive Project Walkthrough
 
 **Repository:** `H:\rally` (`https://github.com/dayatin/UltimateRally.git`)  
-**Current HEAD:** `9121ba5` (`main`)  
-**Release Tags:** `v0.1.0-alpha`, `v0.2.0-alpha`  
+**Branch / Code Baseline:** `main` at `0f34d59` (all code & polish commits pushed to `origin/main`)  
+**Completed Programs:**  
+- **Realism, Microdetails & Full Racing Overhaul (`SG`–`S8`):** **`56 / 56 VERIFIED` (`100.0%`)** — [REALISM_OVERHAUL_TRACKER.md](file:///h:/rally/docs/REALISM_OVERHAUL_TRACKER.md)  
+- **Urban Cities Reconstruction (`S1`–`S11`):** **`159 / 159 VERIFIED` (`100.0%`)** — [IMPLEMENTATION_TRACKER.md](file:///h:/rally/docs/IMPLEMENTATION_TRACKER.md)  
 **Engine:** Godot `4.7.2-stable` (`gl_compatibility` — OpenGL 3.3 Desktop / OpenGL ES 3.0 Mobile)  
-**Language:** Strictly typed GDScript (`untyped_declaration=2`) + Python tooling + Blender 3.4.1 Python generators  
-**Local Windows Binary:** [UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe) (`BOOT_OK`)
+**Language:** Strictly typed GDScript (`untyped_declaration=2`) + Python automation + Blender `3.4.1` headless generators  
+**Local Windows Binary:** [UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe) (`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true | ShadersPrewarmed: 11`)
 
 ---
 
 ## 1. Executive Overview
 
-**Ultimate Rally: Infinite Horizons** is a cross-platform 3D rally and urban street-circuit racing game targeting **Windows, Linux, macOS, Android, and iOS**. It combines:
+**Ultimate Rally: Infinite Horizons** is a cross-platform 3D rally and urban street-circuit racing game targeting **Windows, Linux, macOS, Android, and iOS**. Key pillars delivered and verified on Desktop/OpenGL 3.3:
 
-- **Deterministic procedural world streaming** with floating-origin rebasing (`WorldOrigin`) for both endless rally stages and closed-loop multi-lap circuits.
-- **13 playable tracks** (10 distinct rural/natural rally biomes + 3 expansive daylight urban city circuits: **New York City**, **Desert City**, and **Russian City**, each configured for **3-lap** races).
-- **23 selectable vehicles** (14 procedural `RallyVehicleRig` rally classes + 9 verified CC0 external GLB cars from Kenney Car Kit 3.1 and Quaternius Cars Pack).
-- **Custom 120 Hz desktop / 60 Hz mobile interpolated vehicle physics** (suspension, digressive dampers, Pacejka-style tyre model, friction ellipse, AWD/RWD/FWD drivetrain, turbo spool, LSD, ABS/TC).
-- **49 validated 3D models** (`46` `.glb` + `3` `.gltf`), including bespoke rural & urban architecture, bridges, tunnels, utility lines, regional urban trees, street furniture, and a `20.6 m` Grand Prix start/finish arch authored headlessly via **Blender 3.4.1** in Podman.
-- **Multi-agent engineering governance** (`.agents/` + `docs/` tracking trackers, ADRs, contracts, automated validators, and 208 unit/integration tests).
+- **Deterministic procedural streaming** with floating-origin rebasing (`WorldOrigin`), wrap-safe closed-loop `fposmod()` streaming across `Lap 1/2/3`, and pooled `TerrainChunkNode` / `MultiMeshInstance3D` recycling (`chunk_gen_p95 = 11.73 ms`, `soak_25km_delta = 0.46 MB`).
+- **13 playable tracks** (10 natural/mountain/coastal/night rally stages with eroded glacial valleys, steep `10%–16%` climbs/descents, hairpins, blind crests, lit tunnels, flyovers, and water features + 3 expansive daylight **3-lap urban Grand Prix circuits**: **New York City**, **Desert City**, and **Russian City**).
+- **23 selectable vehicles** (14 procedural `RallyVehicleRig` rally classes + 9 verified CC0 external GLB cars from Kenney Car Kit 3.1 and Quaternius Cars Pack), all equipped with exterior microdetails, transparent safety glass, 3D headlights, multi-segment emissive taillights, brake rotors/calipers, progressive dirt/mud/snow wear masks, shared cockpit interiors (`CockpitInteriorBuilder`), mesh crumple/debris/cracked-glass damage (`VehicleDamageController`), and deep persistent customization via **`VehicleBuildSpec`**.
+- **Custom `120 Hz` desktop / `60 Hz` mobile interpolated vehicle physics:** Pacejka combined-slip curves, load transfer, hydroplaning drag, per-wheel `SurfacePhysicsTable` truth (12 surface states), active **Nitrous (`N2O`)**, jump stabilization & bump-stop sparks, knockable roadside props, elastic car-to-car rubs, inward-deflecting guardrail ribbon colliders, manual/sequential gearbox, live brake bias, and toggleable driving assists (`ABS`/`TCS`/`Stability`/`Counter-steer`).
+- **Competitive multi-car AI:** **`12`-car Desktop / `8`-car Mobile** GP grids (`3` AI in Endless) with 12 named driver personas, staggered motorsport starts, late-apex braking, slipstreaming, strategic `N2O`, pack separation, and fast stuck recovery.
+- **11 `gl_compatibility` spatial/canvas/sky shaders** (all prewarmed at boot, zero Vulkan-only features, zero unguarded depth/screen texture dependencies), consolidated `MultiMesh` batching (`max_dc = 626 <= 650` across all 82 audit frames), and calibrated ACES exposure (`82 / 82` OpenGL 3.3 perceptual audit PASS, `0` violations).
+- **Full racing loop & career depth:** 5-light FIA start countdown gantry, live PB sector split deltas, position/gap HUD, track-limits penalties, drift-zone combo badges, best-lap ghosts, podium/reward breakdown, 4-tier Career Championships, 12-rival standings, 4 sponsors, daily challenge seeds, **`32` achievements**, `30 s` instant replay (`KEY_P`), and an **11-perspective `RallyCameraRig`**.
+- **Multi-layer audio immersion:** 4 distinct engine combustion profiles (`I4_TURBO`, `FLAT_4`, `V6`, `V8`), straight-cut transmission whine, BOV/anti-lag pops, nitrous jet hiss, water splash, snow crunch, barrier scrape, tunnel/bridge `AudioEffectReverb`, co-driver speech ducking queue, and urban/crowd cheer ambience.
+- **Antigravity multi-agent governance:** `5` specialized agents under `.agents/agents/`, `8` rule modules, `30` skills, `17` workflows, `EC-01`–`EC-16`, `QG-01`–`QG-18`, validated via `scripts/validate_antigravity_framework.py` (`exit 0`, `0 conflicts`).
 
 ---
 
 ## 2. Repository Layout
 
-| Path | Purpose |
-| :--- | :--- |
-| [game/](file:///h:/rally/game) | Godot 4.7.2 project (`project.godot`, `export_presets.cfg`, scenes, scripts, assets, tests) |
-| [game/src/](file:///h:/rally/game/src) | **73** strictly typed GDScript modules organized across 12 domains |
-| [game/scenes/](file:///h:/rally/game/scenes) | **6** scenes: `boot`, `main_menu`, `career_menu`, `garage_menu`, `proving_ground`, `rally_stage` |
-| [game/assets/](file:///h:/rally/game/assets) | `46` `.glb`, `3` `.gltf`, HDRI skies, PBR textures, previews, and [LICENSES.json](file:///h:/rally/game/assets/LICENSES.json) (`113` files / `114` entries) |
-| [game/tests/](file:///h:/rally/game/tests) | `27` unit test files + `4` integration test files (**208 passed, 0 failed**) |
-| [tools/blender/](file:///h:/rally/tools/blender) | `10` headless Blender 3.4.1 asset generator scripts (shared `blender_pipeline.py`) |
-| [assets_src/blender/](file:///h:/rally/assets_src/blender) | Editable `.blend` source files for bespoke buildings, bridges, tunnels, utilities, and urban props |
-| [scripts/](file:///h:/rally/scripts) | `25` automation scripts (test runner, benchmark, GPU/CPU profilers, GLB/license/security audits, Windows export, tracker & framework validators) |
-| [builds/windows/](file:///h:/rally/builds/windows) | Exported [UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe) desktop release binary |
-| [docs/](file:///h:/rally/docs) | ADRs, audit reports, visual captures (`docs/visual_checks/`), benchmarks, and tracking docs |
-| [.agents/](file:///h:/rally/.agents) | Antigravity framework: `ROSTER.md`, `4` rule modules, `25` skills, `17` workflows, `3` templates |
-| [state/](file:///h:/rally/state) | Legacy `R00–R16` JSON state trackers (`sync_tracker.py`) |
-| [.github/workflows/ci-release.yml](file:///h:/rally/.github/workflows/ci-release.yml) | 5-platform CI build workflow (Windows, Linux, macOS, Android, iOS) |
+| Path | Count / Scope | Purpose |
+| :--- | :--- | :--- |
+| [game/](file:///h:/rally/game) | Godot `4.7.2` project | `project.godot`, `export_presets.cfg`, scenes, scripts, assets, tests |
+| [game/src/](file:///h:/rally/game/src) | **81** `.gd` files (12 domains) | Strictly typed GDScript runtime codebase |
+| [game/src/rendering/shaders/](file:///h:/rally/game/src/rendering/shaders) | **11** `.gdshader` files | Boot-prewarmed `gl_compatibility` shaders |
+| [game/scenes/](file:///h:/rally/game/scenes) | **6** scenes | `boot`, `main_menu`, `career_menu`, `garage_menu`, `proving_ground`, `rally_stage` |
+| [game/assets/](file:///h:/rally/game/assets) | **61** models (`58` `.glb` + `3` `.gltf`) | Bespoke Blender architecture/props, CC0 vehicles, HDRIs, PBR textures, [LICENSES.json](file:///h:/rally/game/assets/LICENSES.json) (`125` files / `126` entries) |
+| [game/tests/](file:///h:/rally/game/tests) | **31** unit + **8** integration files | **`247 passed, 0 failed`** headless suite |
+| [tools/blender/](file:///h:/rally/tools/blender) | **11** Python scripts | Headless Blender `3.4.1` asset generators inside Podman (shared `blender_pipeline.py`) |
+| [assets_src/blender/](file:///h:/rally/assets_src/blender) | Editable `.blend` sources | Rural/NYC/Desert/Russian buildings, bridges, tunnels, utilities, urban props |
+| [scripts/](file:///h:/rally/scripts) | **28** automation scripts | Test runner, benchmark, CPU/GPU profilers, full-lap capture, perceptual frame audit, GLB/license/security/framework validators, Windows export, trackers |
+| [builds/windows/](file:///h:/rally/builds/windows) | Desktop binary | Exported [UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe) (`BOOT_OK`) |
+| [docs/](file:///h:/rally/docs) | Trackers, reports, ADRs | `REALISM_OVERHAUL_TRACKER`, `IMPLEMENTATION_TRACKER`, `FINAL_ACCEPTANCE_REPORT`, benchmarks, visual checks |
+| [.agents/](file:///h:/rally/.agents) | `5` agents, `8` rules, `30` skills, `17` workflows | Antigravity IDE governance & specialist engineering contract |
+| [.github/workflows/ci-release.yml](file:///h:/rally/.github/workflows/ci-release.yml) | 5-platform CI | Windows, Linux, macOS, Android, iOS build automation |
 
 ---
 
@@ -46,13 +51,13 @@
 
 From [project.godot](file:///h:/rally/game/project.godot):
 
-- **Main Scene:** `res://scenes/boot/boot.tscn`
+- **Main Scene:** `res://scenes/boot/boot.tscn` (prewarms all `11` `gl_compatibility` shaders via `PbrMaterialFactory.prewarm_shaders()`)
 - **Autoload Singletons:**
-  - `WorldOrigin` → `res://src/core/world_origin_controller.gd` (floating-origin rebasing)
-  - `RallyInput` → `res://src/input/input_manager.gd` (cross-platform input abstraction)
-- **Display:** `1280×720`, `stretch/mode="canvas_items"`, `stretch/aspect="expand"`, landscape orientation (`handheld/orientation=0`)
-- **Physics:** `120 Hz` desktop (`60 Hz` mobile override in `rally_stage.gd`), `max_physics_steps_per_frame=6`, `physics_interpolation=true`
-- **Rendering:** `gl_compatibility` on both desktop and mobile; `import_etc2_astc=true` (Android/iOS) and `import_s3tc_bptc=true` (Windows/Linux/macOS)
+  - `WorldOrigin` → `res://src/core/world_origin_controller.gd` (floating-origin rebasing via `accumulated_world_offset`, `REBASE_THRESHOLD_M = 500.0`)
+  - `RallyInput` → `res://src/input/input_manager.gd` (keyboard, gamepad, touch buttons, virtual steering, tilt)
+- **Display:** `1280×720`, `stretch/mode="canvas_items"`, `stretch/aspect="expand"`, landscape orientation
+- **Physics:** `120 Hz` desktop (`60 Hz` mobile override), `max_physics_steps_per_frame=6`, `physics_interpolation=true`
+- **Rendering:** `gl_compatibility` on both desktop and mobile; `import_etc2_astc=true` (Android/iOS), `import_s3tc_bptc=true` (desktop); tiered anisotropic filtering (`level=3` desktop / `level=2` mobile)
 - **Type Safety:** `untyped_declaration=2` (compile error), `inferred_declaration=1`, `unsafe_property_access=1`, `unsafe_method_access=1`
 
 ---
@@ -61,185 +66,162 @@ From [project.godot](file:///h:/rally/game/project.godot):
 
 ```mermaid
 flowchart TD
-    Boot["boot.tscn"] --> MainMenu["main_menu.tscn"]
-    MainMenu --> Career["career_menu.tscn (13 Events)"]
-    MainMenu --> Garage["garage_menu.tscn (23 Vehicles)"]
+    Boot["boot.tscn (Shader Prewarm: 11)"] --> MainMenu["main_menu.tscn (Lit Service Bay)"]
+    MainMenu --> Career["career_menu.tscn (13 Tracks / 4 Tiers)"]
+    MainMenu --> Garage["garage_menu.tscn (23 Cars + VehicleBuildSpec)"]
     MainMenu --> Proving["proving_ground.tscn"]
     Career --> Launch["StageLaunchConfig"]
-    Garage --> Save["SaveManager (SHA-256 JSON)"]
+    Garage --> Save["SaveManager (Atomic SHA-256 JSON)"]
     Launch --> Stage["rally_stage.tscn"]
     Save --> Stage
 
     subgraph Runtime["Live Stage Runtime (rally_stage.gd)"]
-        Streamer["WorldStreamer + RoadSplineGenerator"]
-        Terrain["TerrainChunkBuilder (flat urban / ridged rural)"]
-        Landmarks["TrackLandmarkLibrary (49 GLBs, 640m spatial window)"]
-        Scatter["PropScatterGenerator (is_city exclusion gate)"]
-        Physics["RallyVehicleBody + Drivetrain + Tyre + Suspension"]
-        Visuals["RallyVehicleRig / GlbVehicleAdapter + ContactShadow"]
-        AI["AiRaceCoordinator (3-car staggered pack)"]
-        Audio["VehicleAudioSynthesizer + CoDriver + UrbanAmbience"]
-        Render["DayNightWeather + LightingAndQuality + AdaptiveRes"]
-        UI["RallyHud + Minimap + Tachometer + Pause/Touch"]
+        Streamer["WorldStreamer + RoadSplineGenerator (fposmod wrap)"]
+        Terrain["TerrainChunkBuilder (Glacial valleys / Flat cities / Start apron)"]
+        Landmarks["TrackLandmarkLibrary (MultiMesh pools + Flyovers + Water + Tunnels)"]
+        Traffic["UrbanTrafficController (Main-lane / Cross-street / Parked MMIs)"]
+        Physics["RallyVehicleBody + Pacejka Tyre + NitrousSystem + KnockableProp"]
+        Vehicles["RallyVehicleRig / GlbVehicleAdapter + Cockpit + Damage"]
+        AI["AiRaceCoordinator (12 Desktop / 8 Mobile, 12 personas)"]
+        Audio["VehicleAudioSynthesizer (4 profiles + Reverb) + CoDriver + Crowd"]
+        Render["DayNightWeather + Zone Exposure + 11 Compat Shaders"]
+        Cam["RallyCameraRig (11 views + LOS/ground collision)"]
+        UI["RallyHud + 5-Light Start + Minimap + Tachometer + Replay"]
     end
 
     Stage --> Runtime
     Streamer --> Terrain
-    Streamer --> Scatter
     Streamer --> Landmarks
-    Physics --> Visuals
+    Streamer --> Traffic
+    Physics --> Vehicles
     Physics --> Audio
+    Physics --> Cam
     Physics --> UI
     AI --> Physics
 ```
 
 ---
 
-## 5. Source Code Modules (`game/src/` — 73 GDScript Files)
+## 5. Source Code Modules (`game/src/` — 81 GDScript Files)
 
-| Domain | Files | Key Responsibilities |
+| Domain | Files | Key Modules & Responsibilities |
 | :--- | ---: | :--- |
-| `core` | 9 | `WorldOrigin` floating-origin controller, shared enums (`RallyEnums`), contracts (`InputState`, `VehicleTelemetry`, `DamageState`) |
-| `world` | 11 | `RoadSplineGenerator`, `TerrainChunkBuilder`, `WorldStreamer` (async `WorkerThreadPool`), `PropScatterGenerator`, `TrackLandmarkLibrary`, `BiomeDefinition`, `BiomeVisualProfile` |
-| `rendering` | 10 | `PbrMaterialFactory` (terrain PBR + mipmapped urban curtain-wall/masonry + ORM/AO), `DayNightWeatherController`, `LightingAndQualityManager`, `AdaptiveResolutionController` (`60/90/120 Hz`), `GraphicsQualityProfile`, `SurfaceVfxController`, `SkidMarkPool` |
-| `physics` | 6 | `RallyVehicleBody`, `DrivetrainModel`, `TyreModel`, `SuspensionWheel`, `SurfacePhysicsTable`, `VehicleConfig` |
-| `vehicles` | 6 | `VehicleRoster` (23 cars), `RallyVehicleRig`, `RallyCarMeshBuilder`, `GlbVehicleAdapter` (contact shadows, clearcoat polish, wheel/axle patterns, suspension droop, LOD), `VehicleDamageController`, `VehicleTuningSetup` |
-| `gameplay` | 7 | `TrackConfig` (13 events + `default_laps`), `StageLaunchConfig`, `RaceModeController` (Endless, Time Trial, Stage Rally, Circuit Loop, Drift Attack, Hill Climb, Free Roam), `CareerManager`, `SaveManager` (atomic SHA-256), `SaveProfileData`, `GhostRecorder` |
-| `ai` | 5 | `AiRaceCoordinator`, spline following, overtaking, hazard avoidance, stuck recovery, adaptive difficulty, co-driver pace notes |
-| `audio` | 4 | `VehicleAudioSynthesizer` (layered RPM/turbo/surface), `CoDriverSpeechQueue` (ducking/priority), `UrbanAmbienceController` (procedural NYC/Desert/Russian city ambience), `AudioBusBootstrap` |
-| `input` | 3 | `InputManager` (`RallyInput`), `InputProcessor` (deadzone, gamma, speed-sensitive steering), `InputProfile` (keyboard, gamepad, touch, tilt, remapping) |
-| `ui` | 5 | `RallyHud` (30 Hz throttled), `RallyMinimap`, `TachometerDial`, `PauseSettingsOverlay`, `TouchControlsOverlay` |
-| `cameras` | 1 | `RallyCameraRig` (chase, wide, hood, bumper, cockpit, drone; speed FOV & center-masked radial motion blur; `far=950 m`) |
+| `world` | 14 | `RoadSplineGenerator` (closed-loop Fourier hairpins/chicanes/climbs/crests), `TerrainChunkBuilder` (domain-warped glacial valleys, cliff strata, talus scree, snowlines, flat urban planes, rural start-line apron), `TerrainChunkNode`, `TerrainChunkData`, `WorldStreamer` (wrap-safe async `WorkerThreadPool` + pooling), `PropScatterGenerator`, `PropScatterData` (inward-deflecting guardrail ribbon colliders), `TrackLandmarkLibrary` (`MultiMesh` batching, continuous curbs/sidewalks w/ ADA cuts, flyovers, drift clips, tunnel lighting, animated crowds, exposure zones), `WaterFeatureBuilder`, `UrbanTrafficController`, `KnockableProp`, `EnvironmentPropMeshBuilder` (vista rings & foliage cards), `BiomeDefinition`, `BiomeVisualProfile` |
+| `rendering` | 10 | `PbrMaterialFactory` (`512×512` urban atlas, leaf/shrub alpha-scissor cards, panel-gap normal map, cracked glass texture, snow albedo clamp `<= 0.78`, `11`-shader boot prewarm), `DayNightWeatherController` (indigo night sky/moon rim/ambient floor `0.272`, smooth tunnel/streetlamp/twilight exposure adaptation), `LightingAndQualityManager`, `AdaptiveResolutionController`, `GraphicsQualityProfile`, `LodChainConfig`, `AssetManifestLoader`, `WeatherState`, `SurfaceVfxController` (headlight weather drift, heat shimmer, gated spray/dust/snow), `SkidMarkPool` |
+| `vehicles` | 9 | `VehicleBuildSpec` (canonical single-source-of-truth customization), `VehicleRoster` (23 cars), `RallyVehicleRig` (exterior microdetails, dual-beam headlights + cones, crimson brake bounce, compact 1-DC outer-grid proxy), `GlbVehicleAdapter` (weighted smooth normals, safety glass, rotors/calipers, dirt/snow wear masks), `CockpitInteriorBuilder` (dash, cage, A-pillars, live digital cluster, 5 shift LEDs, animated wheel/shifter/handbrake), `ServiceBayShowroomBuilder` (lit garage & main menu bay), `VehicleDamageController` (crumple, detached debris, cracked glass, broken lights, smoke, repair), `RallyCarMeshBuilder` (dynamic 5×7 plate & number textures), `VehicleTuningSetup` |
+| `core` | 9 | `WorldOriginController`, `RallyEnums` (12 surface types, biomes, race states), `InputState`, `VehicleTelemetry` (assist/nitrous/brake-bias/damage fields), `DamageState`, shared contracts |
+| `gameplay` | 8 | `TrackConfig` (13 events + `default_laps`), `StageLaunchConfig` (carries `VehicleBuildSpec`, `traffic_enabled`), `RaceModeController` (5-light start countdown, live sector split deltas, track-limits penalties, drift combos, podium breakdown), `CareerManager` (4 tiers, 12 rivals, 4 sponsors, daily challenge seeds, `32` achievements), `SaveManager` (atomic SHA-256), `SaveProfileData`, `GhostRecorder`, `InstantReplayBuffer` (`30 s` `20 Hz` ring buffer) |
+| `physics` | 7 | `RallyVehicleBody` (manual/sequential gearbox, live brake bias, driving assists, car-to-car elastic rubs), `DrivetrainModel`, `TyreModel` (Pacejka combined-slip, load sensitivity, hydroplaning), `SuspensionWheel` (velocity bump-stop damping), `NitrousSystem` (`N2O` earning/burn/thermal cooldown), `SurfacePhysicsTable`, `VehicleConfig` |
 | `net` | 6 | `NetProtocol`, `NetSessionManager`, `NetRaceCoordinator`, `NetVehicleInterpolator`, `NetAntiCheatValidator`, `LeaderboardStore` |
+| `ai` | 5 | `AiRaceCoordinator` (`12` Desktop / `8` Mobile grid scaling, staggered motorsport grid spacing), `AiDifficultyProfile` (12 named personas), `AiDriverController` (late-apex braking, slipstream draft, strategic `N2O`), `AiTacticalPlanner` (pack separation, fast `1.8 s` stuck recovery), co-driver pace notes |
+| `ui` | 5 | `RallyHud` (30 Hz throttled, 5-light gantry, sector deltas, gap-to-leader, drift combo badge, finish podium card, animated pace-note pulse), `RallyMinimap` (surface badge), `TachometerDial` (outer-annulus needle never overlapping digits), `PauseSettingsOverlay`, `TouchControlsOverlay` |
+| `audio` | 4 | `VehicleAudioSynthesizer` (`I4_TURBO`, `FLAT_4`, `V6`, `V8`, straight-cut whine, BOV/anti-lag, `N2O` hiss, splash/crunch/scrape, tunnel/bridge `AudioEffectReverb`), `CoDriverSpeechQueue`, `UrbanAmbienceController` (biome ambience + crowd proximity cheer), `AudioBusBootstrap` |
+| `input` | 3 | `InputManager`, `InputProcessor`, `InputProfile` |
+| `cameras` | 1 | `RallyCameraRig` (11 views, LOS/ground collision avoidance, impact shake, `N2O`/speed FOV kick, `snap_to_target()`, persisted settings, `far = 4200 m`) |
 
 ---
 
-## 6. Scenes & Player Flow
+## 6. `gl_compatibility` Shader Suite (11 Shaders — All Boot-Prewarmed)
 
-1. **[boot.tscn](file:///h:/rally/game/scenes/boot/boot.tscn):** Verifies engine initialization (`BOOT_OK`), autoloads, and transitions cleanly into the main menu.
-2. **[main_menu.tscn](file:///h:/rally/game/scenes/main_menu/main_menu.tscn):** Entry hub for Career, Quick Modes (Endless, Time Trial, Drift Attack, Hill Climb, Free Roam), Garage, and Proving Ground.
-3. **[career_menu.tscn](file:///h:/rally/game/scenes/career/career_menu.tscn):** Lists all **13** championship events with real preview thumbnails, surface/weather/difficulty info, credit rewards, and launch routing via `StageLaunchConfig`.
-4. **[garage_menu.tscn](file:///h:/rally/game/scenes/garage/garage_menu.tscn):** 3D turntable for all **23** vehicles, livery presets, wheel/tyre/aero tuning, repairs, and instant selection persistence (`DEF-GARAGE-001` fixed: all 9 free `0 Cr` CC0 GLB cars auto-unlock via `SaveManager.ensure_free_vehicles_unlocked()`).
-5. **[proving_ground.tscn](file:///h:/rally/game/scenes/proving_ground/proving_ground.tscn):** Isolated deterministic physics test arena.
-6. **[rally_stage.tscn](file:///h:/rally/game/scenes/rally_stage/rally_stage.tscn):** Live gameplay scene wiring streaming terrain, landmarks, weather/lighting, player & 3-car AI pack, HUD, minimap, touch controls, co-driver, and urban ambience.
+Located in [game/src/rendering/shaders/](file:///h:/rally/game/src/rendering/shaders):
 
----
-
-## 7. Tracks & Urban Cities Reconstruction (`S1`–`S11`)
-
-### All 13 Playable Tracks (`TrackConfig`)
-- **Rural / Natural Rally (10 events):** Forest Gravel Open, Alpine Tarmac Cup, Desert Canyon Raid, Nordic Snow Masters, Volcanic Ash Rally, Tropical Rainforest Rally, Coastal Cliff Rally, Autumn Highland Rally, Night Mountain Rally, Savannah Dirt Rally.
-- **Urban Grand Prix Circuits (3 events, `default_laps = 3`, `16.0–16.8 m` wide avenues):**
-  - **`new_york_city_gp` (`4.8 km` × 3 laps, `16.8 m` wide, golden daylight `13:48`, exposure `+0.01`):** Midtown Glass/Art Deco → Historic Brownstone/Plaza → Downtown Towers, `bridge_nyc_suspension_01`, double-yellow lane markings, raised concrete curbs, zebra crosswalks, cross-streets, Manhattan maple trees, cantilevered traffic lights, benches, parked CC0 cars, and hidden rural mountain ring.
-  - **`desert_city_mirage` (`5.2 km` × 3 laps, `16.0 m` wide, crisp desert sun `14:30`, exposure `-0.14`):** Glass Spires Downtown → Souk & Windtower Old Quarter → Oasis Boulevard, twin `bldg_desert_arch_gate_01` monumental arches, sandstone curbs, white lane dashes, multi-frond date palms, and low distant dune horizon (`0.36×`).
-  - **`russian_city_winter_gp` (`5.4 km` × 3 laps, `16.4 m` wide, crisp winter daylight `11:48`, exposure `-0.08`):** Cathedral & Neoclassical Square → Seven-Sisters Boulevard → Imperial Avenue, twin `bldg_russian_avenue_gate_01` red-brick gates, metallic gold spires (zero Moiré aliasing), white winter lane lines, frosted twin-trunk silver birch trees, and hidden rural mountain ring.
-
-### Key Urban Engineering Fixes Implemented
-- **Flat Urban Ground Corridors:** [terrain_chunk_builder.gd](file:///h:/rally/game/src/world/terrain_chunk_builder.gd) flattens engineered ground inside `|lat| <= 96 m` with raised sidewalk curb aprons.
-- **Zero Floating Buildings & Solid Colliders:** [track_landmark_library.gd](file:///h:/rally/game/src/world/track_landmark_library.gd) uses 5-point minimum-height footprint seating, `6 m` subterranean `FoundationPlinth` meshes, AABB-fitted `StaticBody3D` `SolidCollider` boxes on every urban building, and `PierColliders` on arches/bridges/gates.
-- **Zero Rural Leakage in Cities:** [prop_scatter_generator.gd](file:///h:/rally/game/src/world/prop_scatter_generator.gd) excludes 100% of pine trees, dark wet boulders, cliffs, shrubs, driftwood logs, ferns, loose pebbles, and white rally bollards inside urban biomes.
-- **Zero-Aliasing Urban PBR:** [pbr_material_factory.gd](file:///h:/rally/game/src/rendering/pbr_material_factory.gd) strips noisy rocky `gravel` normals off urban towers and start-precinct structures, applying crisp mipmapped procedural curtain-wall glass grids, architectural masonry cladding, and metallic gold domes/spires.
-- **Spatial Streaming & Living Details:** `640 m` active landmark streaming window + `30 Hz` traffic signal lens animation (`green → amber → red`), `UrbanCrossStreets`, `UrbanCrosswalks`, `UrbanPedestrians`, real CC0 Kenney parked sedans/SUVs, and `UrbanAmbienceController` audio.
+1. `pbr_terrain.gdshader` — Slope-blended triplanar terrain splatting, macro anti-tiling, height-blended snowline (`<= 0.78` linear), aggregate asphalt micro-normals, rubber racing lines, sealed tar cracks, FIA apex kerbs, manholes, drain grates, expansion joints, retroreflective cat's eyes/lane lines, wet-tarmac sky reflection, and animated raindrop puddle ripples.
+2. `water_surface.gdshader` — Gerstner waves + Schlick Fresnel + vertex-depth shoreline foam (`ocean`, `river`, `oasis`, `frozen_river`, `shallow_ford`, `0` depth/screen samplers).
+3. `building_window_parallax.gdshader` — 3D interior-mapped parallax rooms, Venetian blinds, mullions/spandrels, Fresnel sky reflection, warm/cool dusk-night lighting (`0` samplers).
+4. `crowd_pedestrian_anim.gdshader` — Distance-faded vertex-animated cheering/arm-wave/bounce + seasonal `MultiMesh.use_colors` outfits (`0` samplers).
+5. `compat_hdri_reflection.gdshader` — Equirectangular HDRI sky lookup + Schlick Fresnel + baked vertex AO.
+6. `foliage_wind.gdshader` — Alpha-scissor leaf/palm/shrub card wind sway.
+7. `dynamic_rally_sky.gdshader` — Daytime scattering + deep luminous indigo night sky dome, tilted Milky Way veil, twinkling starfield, lunar halo & cratered moon disc.
+8. `speed_motion_blur.gdshader` — Center-masked peripheral radial speed blur (`~80–225 km/h`).
+9. `headlight_cone.gdshader` — Fresnel-softened volumetric dual-beam headlight cones (`0` samplers).
+10. `retroreflector.gdshader` — Prismatic `165–175 m` headlight-return glow for rally chevrons, guardrail tabs & delineator bollards (`0` samplers).
+11. `desert_heat_shimmer.gdshader` — Sunlit horizon thermal distortion wave (`0` screen textures/samplers).
 
 ---
 
-## 8. Vehicle Roster, Physics & Animation
+## 7. Scenes, Modes & Controls
 
-- **Roster (23 cars in [vehicle_roster.gd](file:///h:/rally/game/src/vehicles/vehicle_roster.gd)):**
-  - **14 procedural rally vehicles** (`RallyVehicleRig`): `wrc_hatch`, `wedge_coupe`, `sedan_evo`, `fastback_coupe`, `group_b_box`, `raid_pickup`, `hyper_rally` across FWD, RWD, and AWD classes (`580–980 Nm`).
-  - **9 external CC0 GLB vehicles** (`GlbVehicleAdapter`): 6 Kenney Car Kit 3.1 + 3 Quaternius Cars Pack (`0 Cr` free unlock).
-- **Physics Pipeline:**
-  - `120 Hz` desktop / `60 Hz` mobile with interpolation.
-  - Per-wheel surface queries (`TARMAC`, `GRAVEL`, `DIRT`, `MUD`, `SAND`, `SNOW`, `ICE`, `VOLCANIC_ASH`, wetness).
-  - Speed-sensitive steering damping (`0.34`, ref `65 m/s`), `4200 Nm` ABS-modulated brakes, `4800 Nm` handbrake.
-- **Animation & Visuals:**
-  - Wheel spin, front-axle-only steering isolation, centered suspension compression/extension, airborne droop (`wt.grounded`), chassis roll/pitch/heave, steering wheel sync, wipers, lights/damage, clearcoat automotive paint polish, dynamic radial contact shadow fading when airborne, and tier-aware LODs (`140–340 m` AI fade margins).
+### Scenes (`game/scenes/`)
+1. **[boot.tscn](file:///h:/rally/game/scenes/boot/boot.tscn):** Initializes engine, prewarms 11 shaders, emits `BOOT_OK`.
+2. **[main_menu.tscn](file:///h:/rally/game/scenes/main_menu/main_menu.tscn):** Live lit `ServiceBayShowroomBuilder` backdrop, dynamic `13`-track & `23`-car roster readouts, launch dashboard (Endless, Career, Time Trial, Drift Attack, Hill Climb, Free Roam, Garage, Proving Ground).
+3. **[career_menu.tscn](file:///h:/rally/game/scenes/career/career_menu.tscn):** 4-tier Championship selector (`Clubman Rally` → `World Legend`), 13 event cards with previews, rival standings, sponsors, daily challenge seed, and 32 achievements.
+4. **[garage_menu.tscn](file:///h:/rally/game/scenes/garage/garage_menu.tscn):** Lit motorsport service bay turntable for all 23 vehicles with live `VehicleBuildSpec` persistence: 8 paint swatches, 5 finishes (`gloss`/`metallic`/`matte`/`satin`/`pearl`), sanitized unique license plate editor (rejects `UR-07`), rim styles, caliper colors, aero kits, window tint slider, and `ENGINE`/`TURBO`/`NITROUS`/`SUSPENSION`/`BRAKES`/`DIFF` upgrades + repairs.
+5. **[proving_ground.tscn](file:///h:/rally/game/scenes/proving_ground/proving_ground.tscn):** Isolated physics validation arena.
+6. **[rally_stage.tscn](file:///h:/rally/game/scenes/rally_stage/rally_stage.tscn):** Full gameplay scene unifying streaming, landmarks, traffic, weather/exposure, 12/8-car AI grids, 5-light start, physics, audio, replay, HUD, and 11-view camera.
+
+### Key Keyboard Controls
+| Key | Action |
+| :--- | :--- |
+| `W`/`A`/`S`/`D` or Arrows | Throttle / Steer / Brake-Reverse |
+| `Space` | Handbrake |
+| `N` (or `JOY_BUTTON_A`) | Activate **Nitrous (`N2O`)** |
+| `H` | Toggle Low Beam / High Beam + Rally Pod |
+| `C` | Cycle **11 Camera Views** (`Chase Near`, `Chase Far`, `Hood`, `Bumper`, `Cockpit`, `Cinematic TV`, `Dash/T-Cam`, `Front`, `Rear`, `Side Orbit`, `Helicopter`) |
+| `M` | Toggle Automatic / Manual-Sequential Gearbox |
+| `E` / `Q` | Shift Up / Shift Down (manual mode) |
+| `[` / `]` | Adjust live Front/Rear Brake Bias (`±2%`) |
+| `P` | Toggle **30 s Instant Replay** |
+
+---
+
+## 8. Tracks & Urban Cities (`13` Playable Events)
+
+- **Natural / Rural Rally (`10` events):** Forest Gravel Open, Alpine Tarmac Cup, Desert Canyon Raid, Nordic Snow Masters, Volcanic Ash Rally (`time_of_day_hour=15.6`, calibrated pumice albedo & `+0.22` exposure bias, level graded start-line service-park apron), Tropical Rainforest Rally, Coastal Cliff Rally, Autumn Highland Rally, Night Mountain Rally (deep indigo sky, starfield, moon rim, `0.272` ambient floor, dual-beam headlights, `165–175 m` retroreflectors, warm lit rural service garage), Savannah Dirt Rally.
+- **Urban Grand Prix Circuits (`3` events, `default_laps = 3`, `16.0–16.8 m` avenues, `12`-car Desktop / `8`-car Mobile grids):**
+  - **`new_york_city_gp` (`4.8 km` × 3 laps):** 8 distinct Manhattan building archetypes (`artdeco`, `glass`, `brownstone`, `corner_plaza`, `soho_loft`, `tenement`, `flatiron`, `financial`), `bridge_nyc_suspension_01`, double-yellow markings, continuous spline-extruded concrete curbs/sidewalks w/ ADA curb cuts, `MultiLevelFlyoversMMI` (`7.4 m`), fire hydrants/bus shelters/newsstands/sagging cables, maple foliage cards, animated pedestrians, cross-street traffic & parked cars clear of sidewalks.
+  - **`desert_city_mirage` (`5.2 km` × 3 laps):** 8 desert/oasis archetypes (`spire`, `windtower`, `souk_arcade`, `arch_gate`, `mashrabiya`, `courtyard_villa`, `hotel`, `emirate_tower`), oasis lagoons, palm foliage cards, desert heat shimmer, dune outskirts, cross-street traffic & parked cars clear of sidewalks.
+  - **`russian_city_winter_gp` (`5.4 km` × 3 laps):** 7+ winter/imperial archetypes (`sister_tower`, `neoclassical`, `cathedral`, `avenue_gate`, `winter_palace`, `imperial_arcade`, `constructivist`, `moscow_tower`), linear snow albedo clamped `<= 0.78`, ploughed snowbanks, frozen riverbanks, frosted birch foliage cards, cross-street traffic & parked cars clear of sidewalks.
 
 ---
 
 ## 9. Blender Asset Pipeline (`tools/blender/`)
 
-All bespoke 3D assets are generated headlessly inside Podman (`localhost/ultimaterally-blender:latest`, Blender `3.4.1`) via shared [blender_pipeline.py](file:///h:/rally/tools/blender/blender_pipeline.py) and validated with [validate_glb.py](file:///h:/rally/scripts/validate_glb.py):
+All bespoke assets are authored headlessly inside Podman (`localhost/ultimaterally-blender:latest`, Blender `3.4.1`) with shared `consolidate_scene_materials(max_slots=3)` and `bake_vertex_ao()` in [blender_pipeline.py](file:///h:/rally/tools/blender/blender_pipeline.py):
 
-- **Rural Buildings (`build_buildings.py`):** `bldg_nordic_cabin_01`, `bldg_alpine_chalet_01`, `bldg_desert_outpost_01`, `bldg_service_garage_01`, `bldg_timing_tower_01`, `bldg_grandstand_01`
-- **Bridges (`build_bridges.py`):** `bridge_alpine_truss_01`, `bridge_forest_timber_01`, `bridge_coastal_viaduct_01`, `bridge_nordic_concrete_01`
-- **Tunnels (`build_tunnels.py`):** `tunnel_alpine_concrete_01`, `tunnel_nordic_snowshed_01`, `tunnel_rockcut_01`
-- **Utilities (`build_utilities.py`):** `util_wood_pole_01`, `util_concrete_pole_01`, `util_street_lamp_01`, `util_catenary_cable_01`, `util_sign_gantry_01`
-- **New York City (`build_nyc_architecture.py`):** `bldg_nyc_artdeco_tower_01`, `bldg_nyc_glass_tower_01`, `bldg_nyc_brownstone_block_01`, `bldg_nyc_corner_plaza_01`, `bridge_nyc_suspension_01`
-- **Desert City (`build_desert_city_architecture.py`):** `bldg_desert_spire_01`, `bldg_desert_windtower_01`, `bldg_desert_souk_arcade_01`, `bldg_desert_arch_gate_01`
-- **Russian City (`build_russian_city_architecture.py`):** `bldg_russian_sister_tower_01`, `bldg_russian_neoclassical_01`, `bldg_russian_cathedral_01`, `bldg_russian_avenue_gate_01`
-- **Urban Trees, Street Furniture & Race Arch (`build_urban_props.py`):** `prop_tree_nyc_maple_01`, `prop_tree_desert_palm_01`, `prop_tree_russian_birch_01`, `prop_urban_traffic_light_01`, `prop_urban_bench_01`, `prop_urban_race_arch_01`
-- **Photogrammetry/Decimation (`decimate_boulder.py`):** Supporting optimization script for natural rock scatter.
+- **Rural Architecture, Bridges, Tunnels & Utilities:** `build_buildings.py`, `build_bridges.py`, `build_tunnels.py`, `build_utilities.py`, `decimate_boulder.py`
+- **Urban Cities (24 Building Archetypes + Landmark Spans):** `build_nyc_architecture.py`, `build_desert_city_architecture.py`, `build_russian_city_architecture.py`, `build_city_microdetail_archetypes.py` (12 microdetail archetypes with recessed shopfronts, signage, awnings, fire escapes, mashrabiya, pilasters, HVAC & water towers)
+- **Zero-Icosphere Urban Foliage & Street Props:** `build_urban_props.py` (tapered bark maple/palm/birch trees with alpha-scissor leaf/frond cards, cantilevered traffic lights, benches, `20.6 m` GP race arch)
 
-All `.blend` source files are tracked in [assets_src/blender/](file:///h:/rally/assets_src/blender).
+**Asset Totals:** **`61` 3D model files** (`58` `.glb` + `3` `.gltf`), **`58/58` `.glb` ground-validated**, **`125` asset files / `126` manifest entries** in [LICENSES.json](file:///h:/rally/game/assets/LICENSES.json).
 
 ---
 
-## 10. Verified Quality, Performance & Visual Evidence
+## 10. Verified Quality, Performance & Perceptual Audit Results
 
-### Automated Checks
-| Check | Command | Latest Verified Result |
+| Verification Gate | Command | Verified Result |
 | :--- | :--- | :--- |
-| Full Test Suite | `python scripts/run_tests.py` | **`208 passed, 0 failed`**, `0` `SCRIPT ERROR` |
-| GLB Geometry & Grounding | `python scripts/validate_glb.py --check-ground` | **`49 / 49` models PASS** |
-| Asset License Manifest | `python scripts/validate_assets.py` | **`113` files / `114` entries PASS** |
-| Security & Secret Audit | `python scripts/security_audit.py` | **`296` files scanned, `0` secrets, `0` unapproved telemetry** |
-| S11 Framework Validation | `python scripts/validate_antigravity_framework.py` | Exit `0` (`skills=25, rules=4, workflows=17, subphases=159, 0 conflicts`) |
-| 159-Subphase Tracker Sync | `python scripts/manage_urban_tracker.py` | **`159 / 159 VERIFIED` (`100.0%`)** |
-| Windows Release Export | `python scripts/build_windows.py` | **`BOOT_OK`** (`UltimateRally.exe`) |
-
-### Performance Metrics (`Intel Arc 130T`, OpenGL 3.3, `1280×720`)
-- **Headless Benchmark (`scripts/run_benchmark.py`):** `chunk_gen_mean = 12.49 ms`, `chunk_gen_p95 = 16.68 ms` (`<= 25 ms`), `physics_step_mean = 101.1 µs`, `physics_step_p95 = 111.0 µs`, `soak_25km_mem_delta = 0.43 MB` (`<= 5.0 MB`), `static_mem_peak = 132.26 MB`.
-- **Per-City GPU Profiles (`scripts/profile_gpu.gd --preset=high`):**
-  - `new_york_city_gp`: **`546,280` primitives** (`<= 1.0M`), `2,363` draw calls, `131.13 MB` VRAM
-  - `desert_city_mirage`: **`416,076` primitives** (`<= 1.0M`), `2,150` draw calls, `150.41 MB` VRAM
-  - `russian_city_winter_gp`: **`436,828` primitives** (`<= 1.0M`), `2,294` draw calls, `142.27 MB` VRAM
-
-### Live Rendered Visual Captures
-- **Start Line:** [new_york_city_gp.png](file:///h:/rally/docs/visual_checks/new_york_city_gp.png) · [desert_city_mirage.png](file:///h:/rally/docs/visual_checks/desert_city_mirage.png) · [russian_city_winter_gp.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp.png)
-- **Mid-Avenue (`~260 m`):** [new_york_city_gp_mid.png](file:///h:/rally/docs/visual_checks/new_york_city_gp_mid.png) · [desert_city_mirage_mid.png](file:///h:/rally/docs/visual_checks/desert_city_mirage_mid.png) · [russian_city_winter_gp_mid.png](file:///h:/rally/docs/visual_checks/russian_city_winter_gp_mid.png)
-- **Full-Throttle Driving Sequences (9 PNGs):** [docs/visual_checks/sequences/](file:///h:/rally/docs/visual_checks/sequences)
+| Full Regression Test Suite | `python scripts/run_tests.py` | **`247 passed, 0 failed`** (`31` unit, `8` integration, `exit 0`) |
+| GLB Geometry & Grounding | `python scripts/validate_glb.py --check-ground <58 GLBs>` | **`58 / 58 PASS`** (`exit 0`) |
+| Asset License Manifest | `python scripts/validate_assets.py` | **`125` files / `126` entries PASS** (`exit 0`) |
+| Security & Secret Audit | `python scripts/security_audit.py` | **`359` files scanned, `0` secrets, `0` unapproved telemetry** (`exit 0`) |
+| Antigravity Framework | `python scripts/validate_antigravity_framework.py` | **`skills=30, rules=8, workflows=17, subphases=159, 0 conflicts`** (`exit 0`) |
+| Realism Overhaul Tracker | `python scripts/manage_realism_tracker.py --status` | **`56 / 56 VERIFIED` (`IN_PROGRESS=NONE`)** |
+| CPU / Streaming Benchmark | `python scripts/run_benchmark.py` | `chunk_gen_mean=8.73 ms`, **`chunk_gen_p95=11.73 ms`** (`<= 14 ms`), `physics_mean=114.6 us` (`p95=161.0 us`, `p99=307.0 us`), **`soak_25km_delta=0.46 MB`** (`<= 1.0 MB`), `pool_reuses=248`, `static_mem_peak=132.97 MB` |
+| OpenGL 3.3 GPU Profiler | `scripts/profile_gpu.gd` (`Intel Arc 130T`) | `draw_calls=476`, `objects=704`, `primitives=945,544`, **`vram_mb=151.38 MB`** |
+| Full-Lap Perceptual Audit | `capture_full_lap_audit.gd` + `audit_frame_metrics.py` | **`82 / 82 PASS` (`0` violations)** — `max_dc=626 <= 650`, `max_wc=0.22% <= 5%`, `18/18` urban checkpoints `hud=TARMAC` |
+| Windows Release Export | `python scripts/build_windows.py` | **`BOOT_OK \| ShadersPrewarmed: 11`** ([UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe)) |
 
 ---
 
-## 11. Governance & Documentation Index
-
-| Document | Purpose |
-| :--- | :--- |
-| [AGENTS.md](file:///h:/rally/AGENTS.md) & [GEMINI.md](file:///h:/rally/GEMINI.md) | Repository operating contract and Antigravity entry rules |
-| [docs/IMPLEMENTATION_TRACKER.md](file:///h:/rally/docs/IMPLEMENTATION_TRACKER.md) / [.json](file:///h:/rally/docs/IMPLEMENTATION_TRACKER.json) | Individual 159-subphase `S1`–`S11` Urban Reconstruction tracker |
-| [docs/GAP_ANALYSIS.md](file:///h:/rally/docs/GAP_ANALYSIS.md) | Screenshot-backed defect register (`CITY-001`–`CITY-009`) |
-| [docs/ARCHITECTURE_DECISIONS.md](file:///h:/rally/docs/ARCHITECTURE_DECISIONS.md) | Urban architecture decisions (`ADR-001`–`ADR-006`) + legacy ADRs in [docs/adr/](file:///h:/rally/docs/adr) |
-| [docs/ENGINEERING_CONTRACTS.md](file:///h:/rally/docs/ENGINEERING_CONTRACTS.md) | 10 global engineering contracts (`EC-01`–`EC-10`) |
-| [docs/TEST_RESULTS.md](file:///h:/rally/docs/TEST_RESULTS.md) | Latest automated regression suite evidence (`208/208`) |
-| [docs/VISUAL_VALIDATION.md](file:///h:/rally/docs/VISUAL_VALIDATION.md) | Before/after visual evidence and polish backlog |
-| [docs/PERFORMANCE_REPORT.md](file:///h:/rally/docs/PERFORMANCE_REPORT.md) | Headless benchmark + per-city GPU table |
-| [docs/BLOCKERS.md](file:///h:/rally/docs/BLOCKERS.md) | Honest external verification boundaries |
-| [docs/FINAL_ACCEPTANCE_REPORT.md](file:///h:/rally/docs/FINAL_ACCEPTANCE_REPORT.md) | Sign-off summary with explicit external boundaries |
-| [docs/QUALITY_GATES.md](file:///h:/rally/docs/QUALITY_GATES.md) | `QG-01`–`QG-10` gate matrix |
-| [.agents/agents/ROSTER.md](file:///h:/rally/.agents/agents/ROSTER.md) | 15 core agents mapped cleanly to the 10 Urban Reconstruction roles |
-
----
-
-## 12. Developer Quickstart
+## 11. Developer Quickstart
 
 ```powershell
-# Run full automated test suite (208 tests)
+# Run full automated test suite (247 tests)
 python scripts/run_tests.py
 
-# Validate GLB geometry, asset licenses, security, and S11 framework
+# Validate assets, security, Antigravity framework, and tracker state
 python scripts/validate_assets.py
 python scripts/security_audit.py
 python scripts/validate_antigravity_framework.py
+python scripts/manage_realism_tracker.py --status
 
-# Run headless performance benchmark & per-city GPU profile
+# Benchmark CPU physics & 25km streaming soak
 python scripts/run_benchmark.py
-$godot = "C:\Users\dayan\AppData\Local\Programs\Godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe"
-& $godot --path game --script ../scripts/profile_gpu.gd -- --preset=high --event=new_york_city_gp
 
-# Capture live city screenshots & driving motion sequences
-& $godot --path game --script ../scripts/capture_city_screenshots.gd
-& $godot --path game --script ../scripts/capture_gameplay_sequence.gd
+# Full 82-frame OpenGL 3.3 capture & perceptual frame-metric audit
+$godot = "C:\Users\dayan\AppData\Local\Programs\Godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe"
+& $godot --rendering-driver opengl3 --resolution 1280x720 --path game --script res://../scripts/capture_full_lap_audit.gd -- --out=docs/visual_checks/full_lap_audit_latest
+python scripts/audit_frame_metrics.py --manifest docs/visual_checks/full_lap_audit_latest/audit_manifest.json --report-only
 
 # Export & smoke-test Windows x86_64 release binary
 python scripts/build_windows.py
@@ -247,8 +229,21 @@ python scripts/build_windows.py
 
 ---
 
-## 13. Known Honest External Boundaries
+## 12. Honest Disclosures & External Boundaries
 
-- **Live Android `iQOO 10R` (120 Hz FPS, thermals, power):** **`UNVERIFIED`** (`ADB_NOT_FOUND` on this Windows host — see `BLK-ANDROID-001` in [BLOCKERS.md](file:///h:/rally/docs/BLOCKERS.md)). Desktop proxy presets and `60/90/120 Hz` pacing/hysteresis tests are implemented and verified.
-- **macOS / iOS / Linux Exports:** Local Windows `BOOT_OK` is verified here; multi-OS CI exports run via [.github/workflows/ci-release.yml](file:///h:/rally/.github/workflows/ci-release.yml) on pushed tags (`v0.1.0-alpha`, `v0.2.0-alpha`).
-- **Known Benign Headless Audio Note:** Under immediate headless `Dummy`-driver exit (`--quit-after`), Godot 4.x may log `3 × AudioStreamGeneratorPlayback (ref=1)` during async audio-thread shutdown; the 25 km soak confirms zero growing leak (`0.43 MB` delta).
+- **Physical Android `iQOO 10R` (`UNVERIFIED`):** `ADB_NOT_FOUND` on this Windows host (`BLK-ANDROID-001`). Physical OpenGL ES 3.0 FPS, thermals, and battery metrics require running with an attached device.
+- **macOS / iOS Signing & Runtime (`UNVERIFIED`):** Handled via [.github/workflows/ci-release.yml](file:///h:/rally/.github/workflows/ci-release.yml) (`BLK-MULTI-OS-001`).
+- **Outer-Grid AI Proxy Optimization:** On 12-car GP grids, AI vehicles at slot `i >= 2` use 1-draw-call `far_lod_proxy` silhouettes (`RallyVehicleRig.enable_compact_grid_proxy()`) to remain strictly within the `<= 650` draw-call budget (`new_york_city_gp@cp00% dc=616`).
+- **Benign Pre-Existing Log Noise:** `test_vehicle_rig_animation.gd` emits a null-instance `visibility_range_end` log line plus harmless shutdown `ObjectDB` leaks (`run_tests.py` exits `0` with `247 passed, 0 failed`), and `profile_gpu.gd` logs a benign shader cache mismatch notice (`exit 0`).
+
+---
+
+## 13. Key Documentation Index
+
+- [FINAL_ACCEPTANCE_REPORT.md](file:///h:/rally/docs/FINAL_ACCEPTANCE_REPORT.md) — Part A (`SG`–`S8` Realism Overhaul) & Part B (`S1`–`S11` Urban Reconstruction)
+- [REALISM_OVERHAUL_TRACKER.md](file:///h:/rally/docs/REALISM_OVERHAUL_TRACKER.md) / [.json](file:///h:/rally/docs/REALISM_OVERHAUL_TRACKER.json) — `56 / 56 VERIFIED`
+- [IMPLEMENTATION_TRACKER.md](file:///h:/rally/docs/IMPLEMENTATION_TRACKER.md) / [.json](file:///h:/rally/docs/IMPLEMENTATION_TRACKER.json) — `159 / 159 VERIFIED`
+- [08_1_1_performance_benchmark.md](file:///h:/rally/docs/benchmarks/08_1_1_performance_benchmark.md) — Latest CPU/memory/soak benchmark
+- [ENGINEERING_CONTRACTS.md](file:///h:/rally/docs/ENGINEERING_CONTRACTS.md) (`EC-01`–`EC-16`) & [QUALITY_GATES.md](file:///h:/rally/docs/QUALITY_GATES.md) (`QG-01`–`QG-18`)
+- [CHANGELOG.md](file:///h:/rally/CHANGELOG.md) & [TODO.md](file:///h:/rally/TODO.md)
+- [BLOCKERS.md](file:///h:/rally/docs/BLOCKERS.md) — External hardware/platform verification boundaries
