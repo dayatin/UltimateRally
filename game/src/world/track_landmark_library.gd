@@ -354,16 +354,18 @@ static func build_stage_landmark_plan(
 			if dc_idx % 2 == 0:
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": -9.4, "yaw_off": PI * 0.5, "y_off": -0.02})
 				plan.append({"id": "util_street_lamp_01", "dist_m": dc_d, "lat_m": 9.4, "yaw_off": -PI * 0.5, "y_off": -0.02})
-			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": -11.2, "yaw_off": float(dh % 6), "y_off": -0.02})
-			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": 11.2, "yaw_off": float((dh >> 3) % 6), "y_off": -0.02})
+			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": -11.4, "yaw_off": float(dh % 6), "y_off": 0.16})
+			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 18.0, "lat_m": 11.4, "yaw_off": float((dh >> 3) % 6), "y_off": 0.16})
+			# S3.1.4: Denser desert oasis palm boulevard canopy (MultiMesh-batched!)
+			plan.append({"id": "prop_tree_desert_palm_01", "dist_m": dc_d + 38.0, "lat_m": -11.8 if (dc_idx % 2 == 0) else 11.8, "yaw_off": float((dh >> 7) % 6), "y_off": 0.16})
 			if dc_idx % 6 == 1:
-				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": dc_d + 8.0, "lat_m": 9.8, "yaw_off": PI, "y_off": -0.02})
+				plan.append({"id": "prop_urban_traffic_light_01", "dist_m": dc_d + 8.0, "lat_m": 9.8, "yaw_off": PI, "y_off": 0.16})
 			if dc_idx % 3 == 1:
-				plan.append({"id": "prop_urban_bench_01", "dist_m": dc_d + 6.0, "lat_m": -10.8, "yaw_off": PI * 0.5, "y_off": -0.02})
-			if dc_idx % 3 == 0:
+				plan.append({"id": "prop_urban_bench_01", "dist_m": dc_d + 6.0, "lat_m": -10.8, "yaw_off": PI * 0.5, "y_off": 0.16})
+			if dc_idx % 2 == 0:
 				var pk_dc: String = "prop_parked_suv_01" if (dh & 1) == 0 else "prop_parked_sedan_01"
 				var pk_dc_side: float = -1.0 if ((dh >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 15.2, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 15.2, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": 0.16})
 			dc_d += 46.0 + float((dh >> 16) % 14)
 			dc_idx += 1
 		return plan
@@ -1003,6 +1005,87 @@ static func _spawn_regional_street_furniture_and_zones(
 			if not cs_xfs.is_empty():
 				_add_multimesh(parent, "RussianCyrillicSignsMMI", cs_mesh, cs_mat, cs_xfs, 0.0, false)
 
+		# S3.1.4: Desert Mirage fabric souk canopies, ornate bronze street lamps, dune drifts & oasis reeds (4 DC total!)
+		if biome == RallyEnums.BiomeType.DESERT_CITY:
+			var canopy_mesh: ArrayMesh = _build_desert_market_canopy_mesh()
+			var canopy_xfs: Array[Transform3D] = []
+			var canopy_cols: Array[Color] = []
+			var canopy_pal: Array[Color] = [
+				Color(0.84, 0.58, 0.18), # Saffron gold
+				Color(0.74, 0.30, 0.20), # Terracotta
+				Color(0.18, 0.48, 0.50), # Oasis teal
+				Color(0.82, 0.74, 0.58), # Woven linen
+			]
+			var d_cn: float = 36.0
+			var cni: int = 0
+			while d_cn < max_d:
+				var xw_c: float = absf(fposmod(d_cn - 34.0 + 70.0, 140.0) - 70.0)
+				if xw_c > 12.0:
+					var scn: SplineSample = spline.sample_at_distance(fposmod(d_cn, max_d))
+					var fwdcn: Vector3 = Vector3(scn.forward.x, 0.0, scn.forward.z).normalized()
+					var rightcn: Vector3 = fwdcn.cross(Vector3.UP).normalized()
+					var side_cn: float = -1.0 if (cni % 2 == 0) else 1.0
+					var bcn: Basis = Basis.looking_at(fwdcn, Vector3.UP)
+					canopy_xfs.append(Transform3D(bcn, scn.position + rightcn * (side_cn * (half_w + 5.8)) + Vector3(0.0, 0.18, 0.0)))
+					canopy_cols.append(canopy_pal[cni % canopy_pal.size()])
+				d_cn += 58.0
+				cni += 1
+			if not canopy_xfs.is_empty():
+				var cn_mat: StandardMaterial3D = StandardMaterial3D.new()
+				cn_mat.vertex_color_use_as_albedo = true
+				cn_mat.roughness = 0.88
+				_add_multimesh(parent, "DesertMarketCanopiesMMI", canopy_mesh, cn_mat, canopy_xfs, 0.0, false, canopy_cols)
+
+			var dl_mesh: ArrayMesh = _build_desert_ornate_lamp_mesh()
+			var dl_xfs: Array[Transform3D] = []
+			var d_dl: float = 24.0
+			while d_dl < max_d:
+				var sdl: SplineSample = spline.sample_at_distance(fposmod(d_dl, max_d))
+				var fwddl: Vector3 = Vector3(sdl.forward.x, 0.0, sdl.forward.z).normalized()
+				var rightdl: Vector3 = fwddl.cross(Vector3.UP).normalized()
+				var bdl: Basis = Basis.looking_at(fwddl, Vector3.UP)
+				for side_dl: float in [-1.0, 1.0]:
+					dl_xfs.append(Transform3D(bdl, sdl.position + rightdl * (side_dl * (half_w + 1.45)) + Vector3(0.0, 0.18, 0.0)))
+				d_dl += 36.0
+			if not dl_xfs.is_empty():
+				_add_multimesh(parent, "DesertOrnateLampsMMI", dl_mesh, vcol_mat, dl_xfs, 0.0, false)
+
+			var dr_mesh: BoxMesh = BoxMesh.new()
+			dr_mesh.size = Vector3(1.65, 0.24, 5.4)
+			var dr_mat: StandardMaterial3D = StandardMaterial3D.new()
+			dr_mat.albedo_color = Color(0.78, 0.62, 0.42)
+			dr_mat.roughness = 0.94
+			var dr_xfs: Array[Transform3D] = []
+			var d_dr: float = 20.0
+			var dri: int = 0
+			while d_dr < max_d:
+				var sdr: SplineSample = spline.sample_at_distance(fposmod(d_dr, max_d))
+				var fwddr: Vector3 = Vector3(sdr.forward.x, 0.0, sdr.forward.z).normalized()
+				var rightdr: Vector3 = fwddr.cross(Vector3.UP).normalized()
+				var side_dr: float = 1.0 if (dri % 2 == 0) else -1.0
+				var bdr: Basis = Basis.looking_at(fwddr, Vector3.UP)
+				dr_xfs.append(Transform3D(bdr, sdr.position + rightdr * (side_dr * (half_w + 0.95)) + Vector3(0.0, 0.10, 0.0)))
+				d_dr += 42.0
+				dri += 1
+			if not dr_xfs.is_empty():
+				_add_multimesh(parent, "DesertSandDriftsMMI", dr_mesh, dr_mat, dr_xfs, 0.0, false)
+
+			var rd_mesh: ArrayMesh = _build_desert_oasis_reeds_mesh()
+			var rd_xfs: Array[Transform3D] = []
+			var d_rd: float = 30.0
+			var rdi: int = 0
+			while d_rd < max_d:
+				var srd: SplineSample = spline.sample_at_distance(fposmod(d_rd, max_d))
+				var fwdrd: Vector3 = Vector3(srd.forward.x, 0.0, srd.forward.z).normalized()
+				var rightrd: Vector3 = fwdrd.cross(Vector3.UP).normalized()
+				var side_rd: float = -1.0 if (rdi % 2 == 0) else 1.0
+				var brd: Basis = Basis.looking_at(fwdrd, Vector3.UP)
+				rd_xfs.append(Transform3D(brd, srd.position + rightrd * (side_rd * (half_w + 4.45)) + Vector3(0.0, 0.18, 0.0)))
+				d_rd += 34.0
+				rdi += 1
+			if not rd_xfs.is_empty():
+				_add_multimesh(parent, "DesertOasisReedsMMI", rd_mesh, vcol_mat, rd_xfs, 0.0, false)
+
 	# 3. Ploughed winter snowbanks (Russian City & Nordic Snow, albedo clamped <= 0.78 linear)
 	if biome == RallyEnums.BiomeType.RUSSIAN_CITY or biome == RallyEnums.BiomeType.NORDIC_SNOW:
 		var sb_mesh: BoxMesh = BoxMesh.new()
@@ -1169,6 +1252,51 @@ static func _get_crowd_outfit_palette(biome: RallyEnums.BiomeType) -> Array[Colo
 				Color(0.76, 0.16, 0.16), # Team red
 				Color(0.18, 0.52, 0.28), # Racing green
 			]
+
+
+static func _build_desert_market_canopy_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Pitched fabric souk awning roof + 4 slender corner poles (inherits vibrant instance color!)
+	_append_uv_box(st, Vector3(0.0, 3.05, 0.0), Vector3(3.6, 0.16, 4.8), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 2.86, -2.35), Vector3(3.6, 0.36, 0.08), Vector2(0.5, 0.5))
+	_append_uv_box(st, Vector3(0.0, 2.86,  2.35), Vector3(3.6, 0.36, 0.08), Vector2(0.5, 0.5))
+	for px: float in [-1.62, 1.62]:
+		for pz: float in [-2.22, 2.22]:
+			_append_uv_box(st, Vector3(px, 1.50, pz), Vector3(0.11, 3.00, 0.11), Vector2(0.5, 0.5))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_desert_ornate_lamp_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bronze: Color = Color(0.26, 0.22, 0.16)
+	var gold: Color = Color(0.72, 0.58, 0.26)
+	var globe: Color = Color(0.95, 0.88, 0.68)
+	_append_vcol_box(st, Vector3(0.0, 0.45, 0.0), Vector3(0.32, 0.90, 0.32), bronze)
+	_append_vcol_box(st, Vector3(0.0, 3.10, 0.0), Vector3(0.14, 4.60, 0.14), bronze)
+	_append_vcol_box(st, Vector3(0.0, 5.25, 0.0), Vector3(1.15, 0.10, 0.12), gold)
+	_append_vcol_box(st, Vector3(-0.52, 5.48, 0.0), Vector3(0.28, 0.36, 0.28), globe)
+	_append_vcol_box(st, Vector3( 0.52, 5.48, 0.0), Vector3(0.28, 0.36, 0.28), globe)
+	_append_vcol_box(st, Vector3(0.0, 5.72, 0.0), Vector3(0.22, 0.34, 0.22), gold)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_desert_oasis_reeds_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var planter: Color = Color(0.68, 0.56, 0.40)
+	var reed_a: Color = Color(0.26, 0.48, 0.24)
+	var reed_b: Color = Color(0.38, 0.58, 0.26)
+	_append_vcol_box(st, Vector3(0.0, 0.22, 0.0), Vector3(1.25, 0.44, 1.85), planter)
+	for i: int in range(6):
+		var z: float = -0.65 + float(i) * 0.26
+		var h: float = 0.78 + float(i % 3) * 0.24
+		_append_vcol_box(st, Vector3(-0.22 + float(i % 2) * 0.44, 0.44 + h * 0.5, z), Vector3(0.11, h, 0.11), reed_a if (i % 2 == 0) else reed_b)
+	st.generate_normals()
+	return st.commit()
 
 
 static func _build_russian_pedestrian_railing_mesh() -> ArrayMesh:
@@ -1410,7 +1538,7 @@ static func _build_continuous_curb_and_sidewalk_ribbon(
 	var prof_y_cut: Array[float] = [-0.02, 0.00, 0.03, 0.16, -0.22]
 	var prof_ao: Array[float] = [0.62, 0.68, 0.94, 0.96, 0.65]
 	var prof_u: Array[float] = [0.0, 0.06, 0.10, 0.95, 1.0]
-	if biome == RallyEnums.BiomeType.NEW_YORK_CITY or biome == RallyEnums.BiomeType.RUSSIAN_CITY:
+	if biome == RallyEnums.BiomeType.NEW_YORK_CITY or biome == RallyEnums.BiomeType.RUSSIAN_CITY or biome == RallyEnums.BiomeType.DESERT_CITY:
 		prof_lat = [0.02, 0.28, 0.42, 4.62, 16.50, 17.10]
 		prof_y_full = [-0.02, 0.00, 0.18, 0.20, 0.19, -0.24]
 		prof_y_cut = [-0.02, 0.00, 0.03, 0.16, 0.18, -0.24]

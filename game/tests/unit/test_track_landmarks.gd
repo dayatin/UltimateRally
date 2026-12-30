@@ -566,3 +566,32 @@ func test_s313_russian_winter_railings_catenary_overpass_and_birches() -> String
 	if not ok_all:
 		return "Russian City missing railings/catenary/overpass/Cyrillic signs/dense birches (birches=%d)" % birch_cnt
 	return ""
+
+
+func test_s314_desert_canopies_lamps_reeds_and_apron() -> String:
+	var tc_dc: TrackConfig = TrackConfig.get_track_by_event_id(&"desert_city_mirage")
+	var sp_dc: RoadSplineGenerator = RoadSplineGenerator.new(tc_dc.world_seed, [BiomeDefinition.create_default(tc_dc.biome)])
+	sp_dc.configure_closed_loop(tc_dc.world_seed, 1200.0, [BiomeDefinition.create_default(tc_dc.biome)])
+	var holder: Node3D = Node3D.new()
+	_get_tree().root.add_child(holder)
+	var dc_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(holder, sp_dc, tc_dc.biome, tc_dc.world_seed, 1200.0, 420.0)
+	var can: MultiMeshInstance3D = dc_root.get_node_or_null("DesertMarketCanopiesMMI") as MultiMeshInstance3D
+	var lmp: MultiMeshInstance3D = dc_root.get_node_or_null("DesertOrnateLampsMMI") as MultiMeshInstance3D
+	var drf: MultiMeshInstance3D = dc_root.get_node_or_null("DesertSandDriftsMMI") as MultiMeshInstance3D
+	var rds: MultiMeshInstance3D = dc_root.get_node_or_null("DesertOasisReedsMMI") as MultiMeshInstance3D
+	var plan: Array[Dictionary] = TrackLandmarkLibrary.build_stage_landmark_plan(tc_dc.biome, tc_dc.world_seed, 1200.0)
+	var palm_cnt: int = 0
+	for p: Dictionary in plan:
+		if str(p.get("id", "")) == "prop_tree_desert_palm_01":
+			palm_cnt += 1
+	var ok_all: bool = (
+		can != null and can.multimesh != null and can.multimesh.use_colors and can.multimesh.instance_count >= 12
+		and lmp != null and lmp.multimesh != null and lmp.multimesh.instance_count >= 40
+		and drf != null and drf.multimesh != null and drf.multimesh.instance_count >= 20
+		and rds != null and rds.multimesh != null and rds.multimesh.instance_count >= 20
+		and palm_cnt >= 36
+	)
+	holder.queue_free()
+	if not ok_all:
+		return "Desert City missing canopies/lamps/sand drifts/oasis reeds/dense palms (palms=%d)" % palm_cnt
+	return ""

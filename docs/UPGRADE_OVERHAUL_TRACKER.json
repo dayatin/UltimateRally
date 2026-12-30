@@ -352,13 +352,19 @@
       "phase": "3.1",
       "title": "desert_city_mirage (5.2 km) corridor set-dressing (sandstone normals, market canopies, lamps, oasis reeds, SUVs, dune-to-curb blends)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/track_landmark_library.gd",
+        "game/src/world/urban_traffic_controller.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=desert_city_mirage",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=255/255_PASS,TOTAL_LINES=259,errors=0,leaks=0,audit=4/4_PASS,violations=0,props150m=175..191,dc_start=612/650,dc_lap=344..356,wc=0.12%,bc=3.00..4.99%",
+      "evidence_path": "docs/visual_checks/s314_desert_after/desert_city_mirage_cp25.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:00:44Z"
     },
     {
       "id": "S4.1.1",
