@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`51 / 56` (91.1%)**  
-**Status Breakdown:** `VERIFIED`: 51 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 5  
-**Active Subphase:** `NONE` | **Next Queued:** `S7.3.1`
+**Verified Progress:** **`52 / 56` (92.9%)**  
+**Status Breakdown:** `VERIFIED`: 52 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 4  
+**Active Subphase:** `NONE` | **Next Queued:** `S7.3.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -15,7 +15,7 @@
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 7 | 7 | 100.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 5 | 5 | 100.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 5 | 5 | 100.0% |
-| `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 2 | 4 | 50.0% |
+| `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 3 | 4 | 75.0% |
 | `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 0 | 3 | 0.0% |
 
 ## All Subphases (56 Total)
@@ -72,7 +72,7 @@
 | `S6.3.1` | `S6` | `6.3` | `shader-compat-architect` | `VERIFIED` | Add rain streaks + working cockpit wipers, blowing snow/sand drift, puddle ripples, mist & heat shimmer | Added animated concentric puddle rain ripples in pbr_terrain.gdshader (0 samplers), desert_heat_shimmer.gdshader (0 screen textures/samplers, ShadersPrewarmed: 11), blowing HeadlightDrift snow/sand/rain streak emitter, lower valley-mist threshold (fog_density_mult >= 1.35), and sunlit DesertHeatShimmer plane (with is_inside_tree look_at guard) in SurfaceVfxController wired in rally_stage.gd alongside working rain/snow cockpit wipers. Tests: 241 passed, 0 failed. OpenGL3 desert_city_mirage audit: 1/1 PASS (wc=0.12%, bc=1.76%, dc=642, 0 shader errors). |
 | `S7.1.1` | `S7` | `7.1` | `racing-ai-gameplay-engineer` | `VERIFIED` | Upgrade tracks with hairpins, 10-16% grades, blind crests, flyovers (>=6.5m), lit tunnels, fords & GP chicanes | Upgraded RoadSplineGenerator with k=6..7 hairpin/chicane harmonics, m=5..6 steep 10%-16% climbs/descents (16.14% measured on Alpine, 11 hairpins, 9 chicanes, blind crests) + get_track_feature_summary() + tighter rural hairpin road width (3.6m min). Added MultiLevelFlyoversMMI (7.4m >= 6.5m clearance, 1 draw call), DriftClipMarkersMMI retroreflective FIA clip pylons, and _attach_tunnel_interior_lighting() warm amber strips + dual OmniLight3D pools. Tests: 242 passed, 0 failed. OpenGL3 urban audit: 3/3 PASS (NYC dc=639, Desert dc=649, Russian dc=648, 0 shader/script errors). |
 | `S7.2.1` | `S7` | `7.2` | `racing-ai-gameplay-engineer` | `VERIFIED` | Scale GP/Circuit grids to 12 cars (8 Mobile) with distinct AI profiles, slipstreaming, nitrous + test_ai_full_grid_race.gd | Scaled GP/Circuit grids to 12 active racing cars Desktop / 8 Mobile (AiRaceCoordinator.MAX_GRID_CARS_DESKTOP/MOBILE) while keeping Endless at 3 AI. Added 12 distinct AI driver personas (AiDifficultyProfile.create_driver_persona), late-apex braking, slipstream draft detection & strategic straight-line N2O (AiDriverController), pack separation & fast stuck recovery (1.8s trigger / 1.4s duration, AiTacticalPlanner), 1-DC outer-grid proxy mode (RallyVehicleRig.enable_compact_grid_proxy), and test_ai_full_grid_race.gd. Tests: 243 passed, 0 failed. OpenGL3 12-car NYC GP audit: 1/1 PASS (wc=0.12%, bc=1.38%, dc=610 <= 650). |
-| `S7.3.1` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `TODO` | Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium | — |
+| `S7.3.1` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium | 5-light FIA start countdown gantry (get_start_lights_lit(), StartLightsGantry), live PB sector split deltas (green/red), position/gap-to-leader HUD (+4.6s visible on NYC GP grid), step_track_limits() warning & +1.5s penalty, DriftComboBadge across modes, best_lap_ghost snapshot on circuits/stages, and build_podium_breakdown()/FinishPodiumCard checkered-flag breakdown. Tests: 244 passed, 0 failed. OpenGL3 12-car NYC GP: dc=615 <= 650, 0 shader/script errors. |
 | `S7.3.2` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `TODO` | Build tiered Career Championships, rival standings, sponsors, daily seeds, >=30 achievements, replay & manual gearbox | — |
 | `S8.1.1` | `S8` | `8.1` | `racing-ai-gameplay-engineer` | `TODO` | Implement all 10 RallyCameraRig views + wall collision avoidance, shake & persisted FOV + test_camera_rig_all_views.gd | — |
 | `S8.2.1` | `S8` | `8.2` | `racing-ai-gameplay-engineer` | `TODO` | Add distinct engine profiles, straight-cut whine, BOV/anti-lag pops, nitrous hiss, surface audio, reverb & crowds | — |

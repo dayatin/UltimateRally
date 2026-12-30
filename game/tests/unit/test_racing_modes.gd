@@ -160,3 +160,56 @@ func test_race_rules_dnf_penalties_pause_and_scoring_matrix() -> String:
 
 	ctrl.free()
 	return ""
+
+
+func test_5_light_start_sector_deltas_track_limits_ghost_and_podium() -> String:
+	var ctrl: RaceModeController = RaceModeController.new()
+	ctrl.configure_circuit(2400.0, 2, &"s731_test_circuit")
+	ctrl.start_countdown()
+
+	# 1. 5-light FIA start gantry lights up 1..5 sequentially and extinguishes at launch
+	var l_start: int = ctrl.get_start_lights_lit()
+	ctrl.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 2.5)
+	var l_late: int = ctrl.get_start_lights_lit()
+	ctrl.step_race(0.0, Vector3.ZERO, 0.0, 0.0, 0.0, 0.6)
+	var l_go: int = ctrl.get_start_lights_lit()
+	if l_start < 1 or l_late != 5 or l_go != 0 or ctrl.state != RallyEnums.RaceState.RACING:
+		ctrl.free()
+		return "5-light gantry sequence invalid (start=%d late=%d go=%d)" % [l_start, l_late, l_go]
+
+	# 2. Sector splits + live PB delta + best-lap ghost recording
+	ctrl.step_race(820.0, Vector3(0.0, 0.0, -820.0), 0.0, 0.45, 32.0, 22.0)
+	ctrl.step_race(1620.0, Vector3(0.0, 0.0, -1620.0), 0.0, 0.0, 34.0, 18.0)
+	var delta_valid: bool = ctrl.last_sector_delta_valid
+	var delta_val: float = ctrl.last_sector_delta_s
+	ctrl.step_race(1900.0, Vector3(0.0, 0.0, -1900.0), 0.0, 0.0, 34.0, 6.0)
+	ctrl.step_race(2420.0, Vector3(0.0, 0.0, -2420.0), 0.0, 0.0, 34.0, 10.0)
+	var has_ghost: bool = ctrl.best_lap_ghost != null and not ctrl.best_lap_ghost.samples.is_empty()
+
+	# 3. Track-limits strike 1 warns, strike 2 issues +1.5 s penalty
+	var pen1: float = ctrl.step_track_limits(9.5, 5.0, 22.0, 1.4)
+	ctrl.step_track_limits(0.0, 5.0, 22.0, 2.6)
+	var pen2: float = ctrl.step_track_limits(-9.8, 5.0, 22.0, 1.4)
+
+	# 4. Podium breakdown + RallyHud widgets
+	var bd: Dictionary = ctrl.build_podium_breakdown(1, 12, 15000, "GOLD")
+	var hud: RallyHud = RallyHud.new()
+	hud.update_telemetry(VehicleTelemetry.new(), ctrl, DamageState.new(), 1, 12, 0.0)
+	hud.show_podium_breakdown(bd)
+	var hud_ok: bool = (
+		hud.start_lights_panel != null
+		and hud.finish_overlay != null and hud.finish_overlay.visible
+		and hud.finish_title_label.text.contains("P1")
+	)
+	hud.free()
+	ctrl.free()
+
+	if not delta_valid or delta_val >= 0.0:
+		return "Expected faster second sector PB delta (<0), got valid=%s val=%.2f" % [str(delta_valid), delta_val]
+	if not has_ghost:
+		return "Expected best_lap_ghost snapshot after completing lap 1"
+	if pen1 != 0.0 or not is_equal_approx(pen2, RaceModeController.TRACK_LIMITS_PENALTY_S):
+		return "Track-limits warning/penalty invalid (pen1=%.2f pen2=%.2f)" % [pen1, pen2]
+	if str(bd["title"]) != "P1 • CHAMPION" or int(bd["credits_earned"]) < 15000 or not hud_ok:
+		return "Podium breakdown / HUD overlay invalid: %s hud_ok=%s" % [str(bd), str(hud_ok)]
+	return ""

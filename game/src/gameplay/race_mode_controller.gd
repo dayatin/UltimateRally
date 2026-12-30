@@ -23,6 +23,9 @@ const ENDLESS_CHECKPOINT_BONUS_S: float = 35.0
 const ENDLESS_MIN_CHECKPOINT_BONUS_S: float = 22.0
 const ENDLESS_MAX_TIMER_S: float = 120.0
 const REQUIRED_LAP_SECTOR_MASK: int = 0b111 # 25%, 50%, 75% anti-cheat gates
+const TRACK_LIMITS_MARGIN_M: float = 2.8
+const TRACK_LIMITS_GRACE_S: float = 1.25
+const TRACK_LIMITS_PENALTY_S: float = 1.5
 
 var mode: RaceMode = RaceMode.ENDLESS_HORIZON
 var state: RallyEnums.RaceState = RallyEnums.RaceState.PRE_STAGE
@@ -53,10 +56,16 @@ var _prev_pos_y: float = 0.0
 var _has_prev_pos_y: bool = false
 var _last_sector_elapsed_s: float = 0.0
 var _best_sector_time_s: float = 0.0
+var last_sector_delta_s: float = 0.0
+var last_sector_delta_valid: bool = false
+var track_limits_warnings: int = 0
+var _off_track_timer_s: float = 0.0
+var _track_limits_cooldown_s: float = 0.0
 var _lap_start_elapsed_s: float = 0.0
 var _lap_sector_mask: int = 0
 
 var ghost_recorder: GhostRecorder = GhostRecorder.new()
+var best_lap_ghost: GhostRecorder = null
 var last_result: Dictionary = {}
 
 
@@ -115,10 +124,16 @@ func restart_race() -> void:
 	_has_prev_pos_y = false
 	_last_sector_elapsed_s = 0.0
 	_best_sector_time_s = 0.0
+	last_sector_delta_s = 0.0
+	last_sector_delta_valid = false
+	track_limits_warnings = 0
+	_off_track_timer_s = 0.0
+	_track_limits_cooldown_s = 0.0
 	_lap_start_elapsed_s = 0.0
 	_lap_sector_mask = 0
 	last_result.clear()
 	ghost_recorder.reset()
+	best_lap_ghost = null
 	_set_state(RallyEnums.RaceState.PRE_STAGE)
 
 
@@ -204,15 +219,21 @@ func step_race(
 		if _drift_combo_grace_s <= 0.0:
 			drift_combo_multiplier = 1.0
 
-	if mode == RaceMode.TIME_TRIAL:
+	if mode == RaceMode.TIME_TRIAL or mode == RaceMode.CIRCUIT_LOOP or mode == RaceMode.STAGE_RALLY:
 		ghost_recorder.record_frame(elapsed_time_s, current_distance_m, vehicle_pos, vehicle_yaw)
 
-	# Checkpoints / Sector Splits every 1,000m
+	# Checkpoints / Sector Splits every 800m with live PB split deltas (S7.3.1)
 	var next_cp_dist: float = float(checkpoints_cleared + 1) * CHECKPOINT_INTERVAL_M
 	if current_distance_m >= next_cp_dist:
 		checkpoints_cleared += 1
 		var sector_dur: float = elapsed_time_s - _last_sector_elapsed_s
 		_last_sector_elapsed_s = elapsed_time_s
+		if _best_sector_time_s > 0.0 and sector_dur > 0.0:
+			last_sector_delta_s = sector_dur - _best_sector_time_s
+			last_sector_delta_valid = true
+		else:
+			last_sector_delta_s = 0.0
+			last_sector_delta_valid = false
 		if sector_dur > 0.0 and (_best_sector_time_s <= 0.0 or sector_dur < _best_sector_time_s):
 			_best_sector_time_s = sector_dur
 		sector_splits_s.append(elapsed_time_s)
@@ -243,6 +264,9 @@ func step_race(
 			lap_times_s.append(lap_dur)
 			if best_lap_time_s <= 0.0 or lap_dur < best_lap_time_s:
 				best_lap_time_s = lap_dur
+				var snap: GhostRecorder = GhostRecorder.new()
+				snap.samples = ghost_recorder.samples.duplicate(true)
+				best_lap_ghost = snap
 			lap_completed.emit(completed_laps, lap_dur, best_lap_time_s)
 
 	# Mode-specific finish conditions
@@ -272,6 +296,59 @@ func get_effective_time_s() -> float:
 
 func get_result_summary() -> Dictionary:
 	return last_result.duplicate(true)
+
+
+func get_start_lights_lit() -> int:
+	if state != RallyEnums.RaceState.COUNTDOWN:
+		return 0
+	var prog: float = clampf(1.0 - (countdown_remaining_s / maxf(COUNTDOWN_DURATION_S, 0.1)), 0.0, 1.0)
+	return clampi(int(ceil(prog * 5.0)), 1, 5)
+
+
+func step_track_limits(lateral_offset_m: float, road_half_width_m: float, speed_mps: float, delta: float) -> float:
+	if state != RallyEnums.RaceState.RACING or mode == RaceMode.FREE_ROAM:
+		return 0.0
+	var dt: float = maxf(delta, 0.0)
+	_track_limits_cooldown_s = maxf(_track_limits_cooldown_s - dt, 0.0)
+	var limit_m: float = maxf(road_half_width_m, 3.0) + TRACK_LIMITS_MARGIN_M
+	if absf(lateral_offset_m) > limit_m and speed_mps > 10.0 and _track_limits_cooldown_s <= 0.0:
+		_off_track_timer_s += dt
+		if _off_track_timer_s >= TRACK_LIMITS_GRACE_S:
+			_off_track_timer_s = 0.0
+			_track_limits_cooldown_s = 2.5
+			track_limits_warnings += 1
+			if track_limits_warnings >= 2:
+				add_time_penalty(TRACK_LIMITS_PENALTY_S)
+				return TRACK_LIMITS_PENALTY_S
+	else:
+		_off_track_timer_s = maxf(_off_track_timer_s - dt * 1.5, 0.0)
+	return 0.0
+
+
+func build_podium_breakdown(position_rank: int, total_racers: int, credits_earned: int, medal: String = "") -> Dictionary:
+	var clean_bonus: int = 1000 if (track_limits_warnings == 0 and penalty_time_s <= 0.01) else 0
+	var drift_bonus: int = int(round(drift_score * 0.25))
+	var podium_title: String = "CHECKERED FLAG"
+	if position_rank == 1:
+		podium_title = "P1 • CHAMPION"
+	elif position_rank == 2:
+		podium_title = "P2 • RUNNER-UP"
+	elif position_rank == 3:
+		podium_title = "P3 • PODIUM"
+	return {
+		"title": podium_title,
+		"position_rank": position_rank,
+		"total_racers": total_racers,
+		"medal": medal,
+		"total_time_s": get_effective_time_s(),
+		"penalty_time_s": penalty_time_s,
+		"best_lap_time_s": best_lap_time_s,
+		"drift_score": int(round(drift_score)),
+		"best_drift_combo": best_drift_combo,
+		"clean_bonus_cr": clean_bonus,
+		"drift_bonus_cr": drift_bonus,
+		"credits_earned": credits_earned + clean_bonus + drift_bonus,
+	}
 
 
 func get_drift_combo_fraction() -> float:

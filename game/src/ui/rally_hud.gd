@@ -15,6 +15,12 @@ var top_left_panel: PanelContainer
 var pacenote_panel: PanelContainer
 var pacenote_label: Label
 var countdown_label: Label
+var start_lights_panel: PanelContainer
+var _start_light_dots: Array[Panel] = []
+var drift_combo_label: Label
+var finish_overlay: PanelContainer
+var finish_title_label: Label
+var finish_stats_label: Label
 
 var tachometer: TachometerDial
 var minimap: RallyMinimap
@@ -79,7 +85,75 @@ func _build_layout() -> void:
 	pacenote_panel.add_child(pacenote_label)
 	root.add_child(pacenote_panel)
 
-	# 3. Center Countdown / Finish Banner
+	# 3. Center 5-Light FIA Start Gantry, Countdown, Drift Combo & Finish Podium Card (S7.3.1)
+	start_lights_panel = PanelContainer.new()
+	start_lights_panel.name = "StartLightsGantry"
+	start_lights_panel.anchor_left = 0.5
+	start_lights_panel.anchor_right = 0.5
+	start_lights_panel.anchor_top = 0.16
+	start_lights_panel.anchor_bottom = 0.16
+	start_lights_panel.offset_left = -132.0
+	start_lights_panel.offset_right = 132.0
+	start_lights_panel.offset_top = 0.0
+	start_lights_panel.offset_bottom = 52.0
+	start_lights_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.24, 0.28, 0.34, 0.92), 2, 2))
+	var lights_row: HBoxContainer = HBoxContainer.new()
+	lights_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lights_row.add_theme_constant_override("separation", 12)
+	_start_light_dots.clear()
+	for li: int in range(5):
+		var dot: Panel = Panel.new()
+		dot.name = "StartLight_%d" % li
+		dot.custom_minimum_size = Vector2(34.0, 34.0)
+		var dot_sb: StyleBoxFlat = StyleBoxFlat.new()
+		dot_sb.bg_color = Color(0.14, 0.15, 0.18, 0.95)
+		dot_sb.set_corner_radius_all(17)
+		dot_sb.border_color = Color(0.32, 0.36, 0.42)
+		dot_sb.set_border_width_all(2)
+		dot.add_theme_stylebox_override("panel", dot_sb)
+		lights_row.add_child(dot)
+		_start_light_dots.append(dot)
+	start_lights_panel.add_child(lights_row)
+	start_lights_panel.visible = false
+	root.add_child(start_lights_panel)
+
+	drift_combo_label = _make_label("", 20)
+	drift_combo_label.name = "DriftComboBadge"
+	drift_combo_label.anchor_left = 0.5
+	drift_combo_label.anchor_right = 0.5
+	drift_combo_label.anchor_top = 0.24
+	drift_combo_label.anchor_bottom = 0.28
+	drift_combo_label.offset_left = -160.0
+	drift_combo_label.offset_right = 160.0
+	drift_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	drift_combo_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.18))
+	drift_combo_label.visible = false
+	root.add_child(drift_combo_label)
+
+	finish_overlay = PanelContainer.new()
+	finish_overlay.name = "FinishPodiumCard"
+	finish_overlay.anchor_left = 0.5
+	finish_overlay.anchor_right = 0.5
+	finish_overlay.anchor_top = 0.5
+	finish_overlay.anchor_bottom = 0.5
+	finish_overlay.offset_left = -220.0
+	finish_overlay.offset_right = 220.0
+	finish_overlay.offset_top = -105.0
+	finish_overlay.offset_bottom = 105.0
+	finish_overlay.add_theme_stylebox_override("panel", _make_card_style(Color(1.0, 0.80, 0.22, 0.96), 4, 4))
+	var fin_box: VBoxContainer = VBoxContainer.new()
+	fin_box.add_theme_constant_override("separation", 10)
+	finish_title_label = _make_label("CHECKERED FLAG", 28)
+	finish_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	finish_title_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.28))
+	finish_stats_label = _make_label("", 15)
+	finish_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fin_box.add_child(finish_title_label)
+	fin_box.add_child(finish_stats_label)
+	finish_overlay.add_child(fin_box)
+	finish_overlay.visible = false
+	root.add_child(finish_overlay)
+
 	countdown_label = _make_label("", 68)
 	countdown_label.anchor_left = 0.5
 	countdown_label.anchor_right = 0.5
@@ -232,7 +306,8 @@ func update_telemetry(
 	race_ctrl: RaceModeController,
 	damage_state: DamageState,
 	position_rank: int = 1,
-	total_racers: int = 1
+	total_racers: int = 1,
+	gap_to_leader_s: float = 0.0
 ) -> void:
 	var kmh: int = 0
 	var gear: int = 1
@@ -278,15 +353,39 @@ func update_telemetry(
 		elif race_ctrl.mode == RaceModeController.RaceMode.HILL_CLIMB:
 			position_label.text = "CLIMB +%.0fm" % race_ctrl.elevation_gain_m
 		else:
-			position_label.text = "POS %d/%d" % [position_rank, maxi(total_racers, 1)]
+			var gap_txt: String = ("  +%.1fs" % gap_to_leader_s) if (position_rank > 1 and gap_to_leader_s > 0.05) else ""
+			position_label.text = "POS %d/%d%s" % [position_rank, maxi(total_racers, 1), gap_txt]
 
 		if sector_label != null:
 			if race_ctrl.checkpoints_cleared > 0 and not race_ctrl.sector_splits_s.is_empty():
 				var last_split: float = race_ctrl.sector_splits_s[race_ctrl.sector_splits_s.size() - 1]
-				sector_label.text = "CP %d · %02d:%04.1f" % [race_ctrl.checkpoints_cleared, int(last_split / 60.0), fmod(last_split, 60.0)]
+				var delta_txt: String = ""
+				var s_col: Color = Color(0.42, 0.92, 0.60)
+				if race_ctrl.last_sector_delta_valid:
+					delta_txt = " (%+.2fs)" % race_ctrl.last_sector_delta_s
+					s_col = Color(0.32, 0.96, 0.56) if race_ctrl.last_sector_delta_s <= 0.0 else Color(1.0, 0.34, 0.28)
+				sector_label.text = "CP %d · %02d:%04.1f%s" % [race_ctrl.checkpoints_cleared, int(last_split / 60.0), fmod(last_split, 60.0), delta_txt]
+				sector_label.add_theme_color_override("font_color", s_col)
 				sector_label.visible = true
 			else:
 				sector_label.visible = false
+
+		if drift_combo_label != null:
+			if race_ctrl.drift_combo_multiplier > 1.05 and race_ctrl.state == RallyEnums.RaceState.RACING:
+				drift_combo_label.text = "DRIFT  ×%.1f  (%d)" % [race_ctrl.drift_combo_multiplier, int(round(race_ctrl.drift_score))]
+				drift_combo_label.visible = true
+			else:
+				drift_combo_label.visible = false
+
+		if start_lights_panel != null:
+			var is_cd: bool = race_ctrl.state == RallyEnums.RaceState.COUNTDOWN
+			start_lights_panel.visible = is_cd
+			if is_cd:
+				var lit_count: int = race_ctrl.get_start_lights_lit()
+				for li: int in range(_start_light_dots.size()):
+					var sb: StyleBoxFlat = _start_light_dots[li].get_theme_stylebox("panel") as StyleBoxFlat
+					if sb != null:
+						sb.bg_color = Color(0.96, 0.14, 0.12) if li < lit_count else Color(0.14, 0.15, 0.18, 0.95)
 
 		if race_ctrl.state == RallyEnums.RaceState.COUNTDOWN:
 			countdown_label.text = str(int(ceil(race_ctrl.countdown_remaining_s)))
@@ -296,6 +395,27 @@ func update_telemetry(
 			countdown_label.text = ""
 		else:
 			countdown_label.text = ""
+
+
+func show_podium_breakdown(breakdown: Dictionary) -> void:
+	if finish_overlay == null:
+		return
+	finish_title_label.text = str(breakdown.get("title", "CHECKERED FLAG"))
+	var t_s: float = float(breakdown.get("total_time_s", 0.0))
+	var pen_s: float = float(breakdown.get("penalty_time_s", 0.0))
+	var best_l: float = float(breakdown.get("best_lap_time_s", 0.0))
+	var best_str: String = ("%02d:%04.1f" % [int(best_l / 60.0), fmod(best_l, 60.0)]) if best_l > 0.0 else "--:--.-"
+	finish_stats_label.text = "POS %d/%d  •  %s\nTIME %02d:%04.1f  (PEN +%.1fs)  •  BEST LAP %s\nDRIFT %d (×%.1f)  •  CLEAN +%d Cr  •  TOTAL +%d Cr" % [
+		int(breakdown.get("position_rank", 1)),
+		int(breakdown.get("total_racers", 1)),
+		str(breakdown.get("medal", "")),
+		int(t_s / 60.0), fmod(t_s, 60.0), pen_s, best_str,
+		int(breakdown.get("drift_score", 0)),
+		float(breakdown.get("best_drift_combo", 1.0)),
+		int(breakdown.get("clean_bonus_cr", 0)),
+		int(breakdown.get("credits_earned", 0)),
+	]
+	finish_overlay.visible = true
 
 
 func show_pace_note(text: String, event: PaceNoteEvent = null) -> void:

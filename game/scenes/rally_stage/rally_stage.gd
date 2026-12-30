@@ -644,7 +644,14 @@ func _physics_process(delta: float) -> void:
 	codriver_speech.step_queue(delta)
 	race_ctrl.step_race(streamer.current_distance_m, player_vehicle.global_position + origin_off, player_vehicle.rotation.y, tel.slip_angle_rad, tel.speed_mps, delta)
 	if should_update_hud:
-		hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers)
+		var cur_sp: SplineSample = streamer.spline.sample_at_distance(streamer.current_distance_m)
+		var player_lat_m: float = ((player_vehicle.global_position + origin_off) - cur_sp.position).dot(cur_sp.right)
+		race_ctrl.step_track_limits(player_lat_m, cur_sp.road_half_width, tel.speed_mps, delta)
+		var leader_dist_m: float = streamer.current_distance_m
+		for ag_s: Dictionary in ai_coordinator.agents:
+			leader_dist_m = maxf(leader_dist_m, float(ag_s.get("spline_dist", 0.0)))
+		var gap_s: float = maxf(leader_dist_m - streamer.current_distance_m, 0.0) / maxf(tel.speed_mps, 18.0)
+		hud.update_telemetry(tel, race_ctrl, damage_ctrl.state, _last_rank, total_racers, gap_s)
 		hud.update_minimap(streamer.spline, streamer.current_distance_m, player_vehicle.global_position + origin_off, -player_vehicle.global_transform.basis.z, _opp_positions_buf)
 
 	if race_ctrl.state == RallyEnums.RaceState.FINISHED and not _finish_handled:
@@ -674,6 +681,9 @@ func _handle_stage_finished() -> void:
 	var prof: SaveProfileData = loaded["profile"] as SaveProfileData
 	var result_dict: Dictionary = race_ctrl.get_result_summary()
 	var reward: Dictionary = CareerManager.record_event_result(prof, StageLaunchConfig.event_id, _last_rank, result_dict)
+	var podium_bd: Dictionary = race_ctrl.build_podium_breakdown(_last_rank, 1 + ai_vehicles.size(), int(reward.get("credits_earned", 0)), str(reward.get("medal", "")))
+	if hud != null:
+		hud.show_podium_breakdown(podium_bd)
 	SaveManager.save_profile(prof)
 	_show_finish_podium_overlay(result_dict, reward)
 

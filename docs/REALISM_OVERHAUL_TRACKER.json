@@ -621,10 +621,10 @@
       "phase": "7.3",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "5-light FIA start countdown gantry (get_start_lights_lit(), StartLightsGantry), live PB sector split deltas (green/red), position/gap-to-leader HUD (+4.6s visible on NYC GP grid), step_track_limits() warning & +1.5s penalty, DriftComboBadge across modes, best_lap_ghost snapshot on circuits/stages, and build_podium_breakdown()/FinishPodiumCard checkered-flag breakdown. Tests: 244 passed, 0 failed. OpenGL3 12-car NYC GP: dc=615 <= 650, 0 shader/script errors.",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T01:04:36Z"
     },
     {
       "id": "S7.3.2",
