@@ -60,13 +60,14 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_density_per_100m = 56
 			p.rock_density_per_100m = 22
 		RallyEnums.BiomeType.VOLCANIC_ASH:
-			p.road_color = Color(0.32, 0.30, 0.32)
-			p.verge_color = Color(0.26, 0.24, 0.26)
-			p.terrain_color = Color(0.24, 0.22, 0.24)
-			p.tree_foliage_color = Color(0.28, 0.26, 0.24)
-			p.rock_color = Color(0.32, 0.30, 0.33)
-			p.fog_color = Color(0.54, 0.48, 0.45)
-			p.fog_density = 0.0034
+			# Weathered grey-charcoal pumice/ash tones preserve shadowed cliff strata without crushing to pure black
+			p.road_color = Color(0.42, 0.39, 0.39)
+			p.verge_color = Color(0.45, 0.41, 0.39)
+			p.terrain_color = Color(0.44, 0.40, 0.38)
+			p.tree_foliage_color = Color(0.32, 0.30, 0.28)
+			p.rock_color = Color(0.50, 0.46, 0.45)
+			p.fog_color = Color(0.62, 0.56, 0.52)
+			p.fog_density = 0.0030
 			p.tree_density_per_100m = 0
 			p.rock_density_per_100m = 52
 		RallyEnums.BiomeType.TROPICAL_RAINFOREST:

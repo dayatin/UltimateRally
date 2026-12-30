@@ -112,7 +112,7 @@ static func get_additional_tracks() -> Array[TrackConfig]:
 	t5.world_seed = 50505
 	t5.length_m = 4800.0
 	t5.weather = WeatherState.WeatherType.OVERCAST
-	t5.time_of_day_hour = 17.6
+	t5.time_of_day_hour = 15.6
 	t5.ai_skill = AiDifficultyProfile.SkillTier.PRO
 	t5.primary_surface_label = "Volcanic Ash / Basalt"
 	t5.difficulty_label = "Pro"

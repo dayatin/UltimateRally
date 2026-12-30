@@ -151,19 +151,30 @@ func _capture_track_checkpoints(
 		var target_d: float = maxf(10.0, stage_len * (float(pct) / 100.0))
 		if pv != null and streamer != null and streamer.get("spline") != null:
 			var spline_obj: Object = streamer.get("spline") as Object
+			var is_loop: bool = bool(spline_obj.get("closed_loop"))
+			if is_loop:
+				var loop_len: float = float(spline_obj.get("loop_length_m"))
+				if loop_len > 100.0:
+					target_d = fposmod(maxf(10.0, loop_len * (float(pct) / 100.0)), loop_len)
 			var s: Object = spline_obj.call("sample_at_distance", target_d) as Object
 			var world_pos: Vector3 = (s.get("position") as Vector3) + Vector3(0.0, 0.72, 0.0)
 			if pv is RigidBody3D:
 				(pv as RigidBody3D).linear_velocity = Vector3.ZERO
 				(pv as RigidBody3D).angular_velocity = Vector3.ZERO
+			# Reset streamer focus distance before update_for_focus() so large checkpoint jumps
+			# (>160m projection search window) always stream the actual road chunks at target_d.
+			streamer.set("current_distance_m", target_d)
 			pv.global_position = world_pos - _get_world_offset()
 			pv.global_transform.basis = Basis.looking_at(s.get("forward") as Vector3, Vector3.UP)
-			streamer.call("update_for_focus", world_pos)
+			streamer.call("update_for_focus", world_pos - _get_world_offset())
 			if landmark_root != null:
 				var lm_script: GDScript = load("res://src/world/track_landmark_library.gd") as GDScript
 				if lm_script != null:
-					lm_script.call("update_spatial_streaming", landmark_root, world_pos, 640.0)
-		await _settle_frames(10, 4)
+					lm_script.call("update_spatial_streaming", landmark_root, world_pos - _get_world_offset(), 640.0)
+			var cam_rig: Node = stage.get("camera_rig") as Node
+			if cam_rig != null and cam_rig.has_method("snap_to_target"):
+				cam_rig.call("snap_to_target", pv.global_transform)
+		await _settle_frames(14, 6)
 
 		var fname: String = "%s_cp%02d.png" % [String(tc.event_id), pct]
 		var img_path: String = out_abs.path_join(fname)
@@ -333,7 +344,8 @@ func _sample_surface_truth(stage: Node3D, pv: Node3D, streamer: Object, target_d
 		if cb.is_valid():
 			var spline_obj: Object = streamer.get("spline") as Object
 			var s: Object = spline_obj.call("sample_at_distance", target_d) as Object
-			var hit: Object = cb.call(s.get("position") as Vector3) as Object
+			# surface_query_callback expects local-space position (it adds accumulated origin offset internally).
+			var hit: Object = cb.call((s.get("position") as Vector3) - _get_world_offset()) as Object
 			if hit != null:
 				var st_keys: Array = RallyEnums.SurfaceType.keys()
 				var st_idx: int = int(hit.get("surface_type"))
@@ -407,7 +419,7 @@ func _settle_frames(phys_n: int, proc_n: int) -> void:
 func _get_world_offset() -> Vector3:
 	var wo: Node = root.get_node_or_null("/root/WorldOrigin")
 	if wo != null:
-		var v: Variant = wo.get("origin_offset")
+		var v: Variant = wo.get("accumulated_world_offset")
 		if v is Vector3:
 			return v as Vector3
 	return Vector3.ZERO

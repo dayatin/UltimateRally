@@ -2,11 +2,11 @@
 
 ## Part A — Realism, Microdetails & Full Racing Overhaul (`SG`–`S8`)
 
-**Acceptance Status:** **`ACCEPTED WITH DISCLOSED WARNINGS (DESKTOP / AUTOMATED — 56 / 56 SUBPHASES VERIFIED)`** | **Live Android `iQOO 10R` Hardware:** **`EXTERNAL / UNVERIFIED` (`ADB_NOT_FOUND`, see `docs/BLOCKERS.md`)**  
+**Acceptance Status:** **`ACCEPTED (DESKTOP / AUTOMATED — 56 / 56 SUBPHASES VERIFIED, 82 / 82 PERCEPTUAL AUDIT PASS)`** | **Live Android `iQOO 10R` Hardware:** **`EXTERNAL / UNVERIFIED` (`ADB_NOT_FOUND`, see `docs/BLOCKERS.md`)**  
 **Date:** `2026-12-30`  
-**Build:** `H:\rally\builds\windows\UltimateRally.exe` (`103,176,704` bytes, `2026-12-30 06:48:47`, **`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true | ShadersPrewarmed: 11`**)  
+**Build:** `H:\rally\builds\windows\UltimateRally.exe` (`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true | ShadersPrewarmed: 11`)  
 **Renderer:** `gl_compatibility` (OpenGL 3.3 Desktop / OpenGL ES 3.0 Mobile)  
-**Commit Baseline:** `e1fd8c0` (`S8.2.1`) + `S8.3.1` validation & sign-off
+**Commit Baseline:** `d45160d` (`S8.3.1`) + post-audit `82/82` fix pass
 
 ### Master Validation Matrix (`S8.3.1`)
 
@@ -20,8 +20,8 @@
 | `python scripts/run_benchmark.py` (`docs/benchmarks/08_1_1_performance_benchmark.md`) | **`PASS`** (`exit 0`) | `chunk_gen_mean_ms=8.73 ms`, **`chunk_gen_p95_ms=11.73 ms`** (`<= 14 ms`), `physics_step_mean_us=114.6 us` (`p95=161.0 us`, `p99=307.0 us`), **`soak_25km_mem_delta_mb=0.46 MB`** (`<= 1.0 MB`), `soak_pool_reuses=248`, `static_mem_peak_mb=132.97 MB` |
 | OpenGL3 `scripts/profile_gpu.gd` | **`PASS`** (`exit 0`) | `draw_calls=476`, `objects_in_frame=704`, `primitives=945,544`, `texture_mem_mb=129.7 MB`, `buffer_mem_mb=21.68 MB`, `static_mem_mb=72.54 MB`, **`vram_mb=151.38 MB`** |
 | `python scripts/build_windows.py` | **`PASS`** (`exit 0`) | **`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true | ShadersPrewarmed: 11`** |
-| OpenGL3 `scripts/capture_full_lap_audit.gd` (`docs/visual_checks/full_lap_audit_s831`) | **`PASS`** (`exit 0`) | **`AUDIT_CAPTURE_DONE total=82`** (13 tracks × 6 spline checkpoints + garage turntable + night mountain + 2 vehicle close-ups; `0` shader/`SCRIPT ERROR`s) |
-| `python scripts/audit_frame_metrics.py --report-only` | **`80/82 PASS` (`2` warnings)** | Max draw calls **`626 <= 650`** (`russian_city_winter_gp@cp00%`); max white-clip **`0.21% <= 5%`** (Russian snow `0.12% < 3%`); `garage_turntable` `wc=0.21%, bc=0.34%, dc=419`; `rally_awd_wrc` `wc=0.21%, bc=0.16%, dc=419`; `cc0_quaternius_dakar` `wc=0.21%, bc=0.17%, dc=419`; `night_mountain_rally` `wc=0.12%, bc=8.09%, dc=543` |
+| OpenGL3 `scripts/capture_full_lap_audit.gd` (`docs/visual_checks/s831_verified_82`) | **`PASS`** (`exit 0`) | **`AUDIT_CAPTURE_DONE total=82`** (13 tracks × 6 true on-road spline checkpoints + garage turntable + night mountain + 2 vehicle close-ups; `0` shader/`SCRIPT ERROR`s; **`18/18` urban checkpoints `hud=TARMAC`**) |
+| `python scripts/audit_frame_metrics.py --report-only` | **`82/82 PASS` (`0` violations)** | Max draw calls **`626 <= 650`** (`russian_city_winter_gp@cp00%`, `desert_city_mirage@cp00%`); max white-clip **`0.22% <= 5%`** (Russian snow `0.12% < 3%`); **`volcanic_ash_rally@cp00%` `bc=2.88%`, `cp90%` `bc=5.40%`**; **`new_york_city_gp@cp90%` `bc=1.33%`**; `garage_turntable` `wc=0.21%, bc=0.35%, dc=419`; `night_mountain_rally` `wc=0.12%, bc=8.13%, dc=542` |
 | Physical Android `iQOO 10R` (`adb`) | **`UNVERIFIED`** | **`ADB_NOT_FOUND`** — live phone FPS, thermals, power, and OpenGL ES 3.0 hardware telemetry are not verified in this host environment |
 
 ### Prewarmed `gl_compatibility` Shaders (`11`)
@@ -39,14 +39,17 @@
 - **Stage 7 (`S7.1.1`–`S7.3.2`, `4/4`):** Steep `10%–16%` climbs/descents, hairpins, blind crests, `7.4 m` flyovers, lit tunnels & drift clip markers; `12`-car Desktop / `8`-car Mobile competitive AI grids with 12 personas, slipstreaming, strategic `N2O`, pack separation & fast stuck recovery; 5-light start countdown, sector split deltas, position/gap HUD, track-limits penalties, drift combos, best-lap ghosts & podium breakdown; 4-tier Career Championships, 4 sponsors, daily challenge seeds, `32` achievements, `30 s` instant replay (`KEY_P`), manual/sequential gearbox (`KEY_M`, `KEY_E`/`KEY_Q`), live brake bias (`[`/`]`) & animated pace-note HUD.
 - **Stage 8 (`S8.1.1`–`S8.3.1`, `3/3`):** `11`-perspective `RallyCameraRig` with wall/ground clearance guards & persisted settings; distinct `I4_TURBO`/`FLAT_4`/`V6`/`V8` engine profiles, nitrous hiss, water splash, snow crunch, barrier scrape, tunnel/bridge reverb & crowd cheer ambience; full regression suite, Windows `BOOT_OK` build, `82`-frame OpenGL3 audit, and this acceptance report.
 
-### Honest Disclosures, Warnings & External Boundaries
-1. **Perceptual Audit — 2 Localized Black-Crush Warnings (`80/82 PASS`):**
-   - `volcanic_ash_rally@cp00%`: `wc=0.12%, bc=34.13%, dc=520` (`black_crush=34.13% > 8.0%`) — localized start-line shadow over dark volcanic basalt/ash (`cp15%–cp90%` are all `bc=0.00%`).
-   - `new_york_city_gp@cp90%`: `wc=0.12%, bc=17.20%, dc=317` (`black_crush=17.20% > 8.0%`) — localized skyscraper canyon shadow at 90% lap (`cp00%–cp75%` are all `bc <= 1.55%`).
-2. **Outer-Grid AI Proxy Optimization:** On 12-car GP grids, AI vehicles at slot `i >= 2` use 1-draw-call `far_lod_proxy` silhouettes (`RallyVehicleRig.enable_compact_grid_proxy()`) to keep active scene draw calls strictly `<= 650` (`new_york_city_gp@cp00% dc=615`).
-3. **Physical Android `iQOO 10R` Telemetry (`UNVERIFIED`):** `ADB_NOT_FOUND` on host (`BLK-ANDROID-001`). Physical OpenGL ES 3.0 FPS, thermals, and battery draw remain unverified until tested on device.
-4. **macOS/iOS Code-Signing & Runtime (`UNVERIFIED`):** Requires macOS/Xcode via `.github/workflows/ci-release.yml` (`BLK-MULTI-OS-001`).
-5. **Known Benign Test/Cache Log Noise:** `test_vehicle_rig_animation.gd` emits a pre-existing `visibility_range_end` null-instance log line plus harmless shutdown `ObjectDB` leaks (`run_tests.py` exits `0` with `247 passed, 0 failed`), and `profile_gpu.gd` logs a benign shader cache mismatch line (`exit 0`).
+### Honest Disclosures, Minor Visual Notes & External Boundaries
+1. **Perceptual Audit Fix Applied (`80/82` → `82/82 PASS`, `0` violations):**
+   - Root cause of `new_york_city_gp@cp90%` (`bc=17.20%`) and misplaced `cp15..cp90` screenshots was **`capture_full_lap_audit.gd`**: wrong `WorldOrigin` property (`origin_offset` → `accumulated_world_offset`), unreset `streamer.current_distance_m` on `> 160 m` jumps, missing `RallyCameraRig.snap_to_target()`, and double-added origin offset in `_sample_surface_truth()`. Fixing these restored true on-road `cp00..cp90` captures (`18/18` urban checkpoints `hud=TARMAC`, `new_york_city_gp@cp90% bc=1.33%`).
+   - Root cause of `volcanic_ash_rally@cp00%` (`bc=34.13%`) / `cp90%` (`bc=17.33%`) was backlit `time_of_day_hour = 17.6` + dark `0.22–0.26` ash albedo with zero biome exposure bias. Calibrated `VOLCANIC_ASH` to `time_of_day_hour = 15.6`, weathered grey-charcoal pumice albedo (`0.42–0.50`), and `biome_exposure_bias = +0.22` (`cp00% bc=2.88%`, `cp15–75% bc=0.00%`, `cp90% bc=5.40%`, `wc=0.12%`).
+2. **Minor Non-Blocking Visual Polish Observations (From Full-Res Frame Inspection):**
+   - `volcanic_ash_rally@cp00%`: rural start-line `bldg_service_garage_01` and `bldg_grandstand_01` partially recess into the steep `VOLCANIC_ASH` valley slopes at `lat_m = ±15 m`.
+   - `desert_city_mirage@cp55%`: one parked car on the far right sidewalk edge clips slightly into the curb.
+3. **Outer-Grid AI Proxy Optimization:** On 12-car GP grids, AI vehicles at slot `i >= 2` use 1-draw-call `far_lod_proxy` silhouettes (`RallyVehicleRig.enable_compact_grid_proxy()`) to keep active scene draw calls strictly `<= 650` (`new_york_city_gp@cp00% dc=616`).
+4. **Physical Android `iQOO 10R` Telemetry (`UNVERIFIED`):** `ADB_NOT_FOUND` on host (`BLK-ANDROID-001`). Physical OpenGL ES 3.0 FPS, thermals, and battery draw remain unverified until tested on device.
+5. **macOS/iOS Code-Signing & Runtime (`UNVERIFIED`):** Requires macOS/Xcode via `.github/workflows/ci-release.yml` (`BLK-MULTI-OS-001`).
+6. **Known Benign Test/Cache Log Noise:** `test_vehicle_rig_animation.gd` emits a pre-existing `visibility_range_end` null-instance log line plus harmless shutdown `ObjectDB` leaks (`run_tests.py` exits `0` with `247 passed, 0 failed`), and `profile_gpu.gd` logs a benign shader cache mismatch line (`exit 0`).
 
 ---
 

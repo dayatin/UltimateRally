@@ -298,6 +298,8 @@ func _apply_biome_atmosphere(b_type: RallyEnums.BiomeType) -> void:
 				weather_ctrl.biome_exposure_bias = -0.14
 			RallyEnums.BiomeType.RUSSIAN_CITY:
 				weather_ctrl.biome_exposure_bias = -0.14
+			RallyEnums.BiomeType.VOLCANIC_ASH:
+				weather_ctrl.biome_exposure_bias = 0.22
 			_:
 				weather_ctrl.biome_exposure_bias = 0.0
 	if world_env != null and world_env.environment != null:

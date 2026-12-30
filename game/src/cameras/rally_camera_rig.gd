@@ -79,6 +79,23 @@ func _on_origin_shifted(offset: Vector3) -> void:
 	camera.position += offset
 
 
+## Instantly snaps smoothed camera state behind vehicle_xf (used after teleports/resets/audit jumps).
+func snap_to_target(vehicle_xf: Transform3D) -> void:
+	_collision_dist_scale = 1.0
+	var target_pos: Vector3 = vehicle_xf.origin + vehicle_xf.basis.z * 5.05 + Vector3(0.0, 1.88 + chase_height_offset_m, 0.0)
+	var look_target: Vector3 = vehicle_xf.origin - vehicle_xf.basis.z * 5.8 + Vector3(0.0, 0.82, 0.0)
+	if active_mode == CameraMode.CHASE_FAR:
+		target_pos = vehicle_xf.origin + vehicle_xf.basis.z * 7.2 + Vector3(0.0, 2.65 + chase_height_offset_m, 0.0)
+		look_target = vehicle_xf.origin - vehicle_xf.basis.z * 6.2 + Vector3(0.0, 0.90, 0.0)
+	_smoothed_cam_pos = target_pos
+	_smoothed_look_target = look_target
+	var view_dir: Vector3 = look_target - target_pos
+	if view_dir.length_squared() > 1e-4:
+		camera.transform = Transform3D(Basis.looking_at(view_dir.normalized(), Vector3.UP), target_pos)
+	else:
+		camera.position = target_pos
+
+
 func cycle_mode() -> CameraMode:
 	var next_idx: int = (int(active_mode) + 1) % CameraMode.size()
 	set_mode(next_idx as CameraMode)
