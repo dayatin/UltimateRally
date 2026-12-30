@@ -657,10 +657,10 @@
       "phase": "8.2",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Add distinct engine profiles, straight-cut whine, BOV/anti-lag pops, nitrous hiss, surface audio, reverb & crowds",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Added distinct combustion profiles (I4_TURBO, FLAT_4 boxer rumble, V6, V8), pressurized nitrous_hiss_gain, water_splash_gain, snow_crunch_gain, barrier_scrape_gain, tunnel/bridge AudioEffectReverb (set_acoustic_environment), and UrbanAmbienceController crowd ambience wired into rally_stage.gd. Tests: 247 passed, 0 failed (all 6 spatial audio checks PASS). Security & framework validators: exit 0.",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T01:17:09Z"
     },
     {
       "id": "S8.3.1",

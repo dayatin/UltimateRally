@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`54 / 56` (96.4%)**  
-**Status Breakdown:** `VERIFIED`: 54 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 2  
-**Active Subphase:** `NONE` | **Next Queued:** `S8.2.1`
+**Verified Progress:** **`55 / 56` (98.2%)**  
+**Status Breakdown:** `VERIFIED`: 55 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 1  
+**Active Subphase:** `NONE` | **Next Queued:** `S8.3.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -16,7 +16,7 @@
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 5 | 5 | 100.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 5 | 5 | 100.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 4 | 4 | 100.0% |
-| `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 1 | 3 | 33.3% |
+| `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 2 | 3 | 66.7% |
 
 ## All Subphases (56 Total)
 | ID | Stage | Phase | Agent | Status | Task | Evidence / Blocker |
@@ -75,5 +75,5 @@
 | `S7.3.1` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium | 5-light FIA start countdown gantry (get_start_lights_lit(), StartLightsGantry), live PB sector split deltas (green/red), position/gap-to-leader HUD (+4.6s visible on NYC GP grid), step_track_limits() warning & +1.5s penalty, DriftComboBadge across modes, best_lap_ghost snapshot on circuits/stages, and build_podium_breakdown()/FinishPodiumCard checkered-flag breakdown. Tests: 244 passed, 0 failed. OpenGL3 12-car NYC GP: dc=615 <= 650, 0 shader/script errors. |
 | `S7.3.2` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Build tiered Career Championships, rival standings, sponsors, daily seeds, >=30 achievements, replay & manual gearbox | Expanded CareerManager with 4 tiered championships, 12-entry rival standings, 4 sponsor objectives, deterministic date-seeded daily challenge, and 32 achievements (>= 30). Created fixed-memory 30s InstantReplayBuffer (KEY_P). Added manual/sequential gearbox toggle (KEY_M, KEY_E/KEY_Q) & live brake bias ([/]) in RallyVehicleBody + rally_stage.gd, plus animated co-driver pace-note pop pulse in RallyHud. Tests: 245 passed, 0 failed. Security & framework validators: exit 0. |
 | `S8.1.1` | `S8` | `8.1` | `racing-ai-gameplay-engineer` | `VERIFIED` | Implement all 10 RallyCameraRig views + wall collision avoidance, shake & persisted FOV + test_camera_rig_all_views.gd | Expanded RallyCameraRig to all 11 perspectives (10 gameplay views + Cinematic TV), enabled wall/ground collision avoidance on all external modes, added persisted FOV/chase-height/shake/mode settings (to_settings_dict/apply_settings_dict), and added test_camera_rig_all_views.gd. Tests: 246 passed, 0 failed (all 10 camera checks PASS). Security & framework validators: exit 0. |
-| `S8.2.1` | `S8` | `8.2` | `racing-ai-gameplay-engineer` | `TODO` | Add distinct engine profiles, straight-cut whine, BOV/anti-lag pops, nitrous hiss, surface audio, reverb & crowds | — |
+| `S8.2.1` | `S8` | `8.2` | `racing-ai-gameplay-engineer` | `VERIFIED` | Add distinct engine profiles, straight-cut whine, BOV/anti-lag pops, nitrous hiss, surface audio, reverb & crowds | Added distinct combustion profiles (I4_TURBO, FLAT_4 boxer rumble, V6, V8), pressurized nitrous_hiss_gain, water_splash_gain, snow_crunch_gain, barrier_scrape_gain, tunnel/bridge AudioEffectReverb (set_acoustic_environment), and UrbanAmbienceController crowd ambience wired into rally_stage.gd. Tests: 247 passed, 0 failed (all 6 spatial audio checks PASS). Security & framework validators: exit 0. |
 | `S8.3.1` | `S8` | `8.3` | `perceptual-qa-auditor` | `TODO` | Run full regression, perceptual audit, GPU/CPU benchmarks, Windows BOOT_OK build & FINAL_ACCEPTANCE_REPORT.md | — |

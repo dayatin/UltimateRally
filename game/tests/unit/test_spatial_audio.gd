@@ -132,3 +132,42 @@ func test_audio_transients_and_interior_cabin_mix() -> String:
 	if float(m_int.get("interior_mix", 0.0)) < 0.9 or eng_int_db >= eng_ext_db:
 		return "Interior cockpit mix should attenuate engine volume (int=%.2f dB, ext=%.2f dB)" % [eng_int_db, eng_ext_db]
 	return ""
+
+
+func test_engine_profiles_nitrous_splash_crunch_reverb_scrape_and_crowd() -> String:
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.rpm = 4800.0
+	tel.speed_mps = 30.0
+	tel.nitrous_active = true
+	tel.impact_impulse = 4200.0
+	tel.wheel_states[0].grounded = true
+	tel.wheel_states[0].surface_type = RallyEnums.SurfaceType.SHALLOW_WATER
+	tel.wheel_states[1].grounded = true
+	tel.wheel_states[1].surface_type = RallyEnums.SurfaceType.SNOW
+
+	var m_flat: Dictionary = VehicleAudioSynthesizer.compute_audio_mix(tel, null, VehicleAudioSynthesizer.EngineProfile.FLAT_4)
+	var m_v6: Dictionary = VehicleAudioSynthesizer.compute_audio_mix(tel, null, VehicleAudioSynthesizer.EngineProfile.V6)
+	var m_v8: Dictionary = VehicleAudioSynthesizer.compute_audio_mix(tel, null, VehicleAudioSynthesizer.EngineProfile.V8)
+	if float(m_v8["engine_hz"]) <= float(m_v6["engine_hz"]) or float(m_v6["engine_hz"]) <= float(m_flat["engine_hz"]):
+		return "Engine firing frequencies failed to separate (F4=%.1f V6=%.1f V8=%.1f)" % [float(m_flat["engine_hz"]), float(m_v6["engine_hz"]), float(m_v8["engine_hz"])]
+	if float(m_flat["nitrous_hiss_gain"]) <= 0.4 or float(m_flat["water_splash_gain"]) <= 0.4 or float(m_flat["snow_crunch_gain"]) <= 0.3 or float(m_flat["barrier_scrape_gain"]) <= 0.2:
+		return "Missing nitrous/splash/snow/scrape audio channels: %s" % str(m_flat)
+
+	var synth: VehicleAudioSynthesizer = VehicleAudioSynthesizer.new()
+	synth.set_acoustic_environment(true, false)
+	var wet_tunnel: float = synth.get_reverb_wet()
+	synth.set_acoustic_environment(false, true)
+	var wet_bridge: float = synth.get_reverb_wet()
+	synth.set_acoustic_environment(false, false)
+	var wet_open: float = synth.get_reverb_wet()
+	synth.free()
+	if wet_tunnel <= wet_bridge or wet_bridge <= wet_open or wet_open != 0.0:
+		return "Acoustic reverb wet scaling invalid (tunnel=%.2f bridge=%.2f open=%.2f)" % [wet_tunnel, wet_bridge, wet_open]
+
+	var amb: UrbanAmbienceController = UrbanAmbienceController.new()
+	amb.set_crowd_proximity(0.85)
+	var c_prox: float = amb.get_crowd_proximity()
+	amb.free()
+	if not is_equal_approx(c_prox, 0.85):
+		return "UrbanAmbienceController crowd proximity failed"
+	return ""

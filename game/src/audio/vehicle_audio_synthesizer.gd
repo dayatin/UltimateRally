@@ -1,6 +1,19 @@
 class_name VehicleAudioSynthesizer
 extends Node3D
 
+enum EngineProfile {
+	I4_TURBO,
+	FLAT_4,
+	V6,
+	V8,
+}
+
+var engine_profile: EngineProfile = EngineProfile.I4_TURBO
+var _reverb_effect: AudioEffectReverb = null
+var _reverb_wet: float = 0.0
+var _in_tunnel: bool = false
+var _on_bridge: bool = false
+
 var engine_player: AudioStreamPlayer3D
 var surface_player: AudioStreamPlayer3D
 var ambience_player: AudioStreamPlayer3D
@@ -69,10 +82,69 @@ func get_interior_mix() -> float:
 	return _interior_mix
 
 
-static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState = null) -> Dictionary:
+## S8.2.1 — Select distinct combustion voice (Flat-4 boxer rumble, I4 turbo, V6 howl, V8 burble).
+func configure_engine_profile(profile: EngineProfile) -> void:
+	engine_profile = profile
+
+
+static func profile_from_body_style(body_style: StringName, peak_torque_nm: float = 500.0) -> EngineProfile:
+	match body_style:
+		&"raid_pickup":
+			return EngineProfile.V8
+		&"hyper_rally":
+			return EngineProfile.V8 if peak_torque_nm >= 780.0 else EngineProfile.V6
+		&"wedge_coupe", &"fastback_coupe":
+			return EngineProfile.V6
+		&"sedan_evo", &"group_b_box":
+			return EngineProfile.FLAT_4
+		_:
+			return EngineProfile.I4_TURBO
+
+
+## S8.2.1 — Tunnel / bridge acoustic reverb scaling (wet 0.34 in tunnels, 0.16 on bridges).
+func set_acoustic_environment(in_tunnel: bool, on_bridge: bool = false) -> void:
+	_in_tunnel = in_tunnel
+	_on_bridge = on_bridge
+	var target_wet: float = 0.34 if in_tunnel else (0.16 if on_bridge else 0.0)
+	_reverb_wet = target_wet
+	var eng_idx: int = AudioServer.get_bus_index(&"Engine")
+	if eng_idx >= 0:
+		if _reverb_effect == null:
+			for ei: int in range(AudioServer.get_bus_effect_count(eng_idx)):
+				if AudioServer.get_bus_effect(eng_idx, ei) is AudioEffectReverb:
+					_reverb_effect = AudioServer.get_bus_effect(eng_idx, ei) as AudioEffectReverb
+					break
+			if _reverb_effect == null:
+				_reverb_effect = AudioEffectReverb.new()
+				_reverb_effect.damping = 0.45
+				AudioServer.add_bus_effect(eng_idx, _reverb_effect)
+		if _reverb_effect != null:
+			_reverb_effect.room_size = 0.74 if in_tunnel else 0.46
+			_reverb_effect.wet = target_wet
+
+
+func get_reverb_wet() -> float:
+	return _reverb_wet
+
+
+static func compute_audio_mix(
+	telemetry: VehicleTelemetry,
+	weather: WeatherState = null,
+	profile: EngineProfile = EngineProfile.I4_TURBO
+) -> Dictionary:
 	var rpm: float = clampf(telemetry.rpm, 800.0, 9000.0)
-	# 4-cylinder firing frequency (2 ignitions per revolution)
-	var engine_hz: float = (rpm / 60.0) * 2.0
+	# Profile-specific firing order multiplier
+	var ign_per_rev: float = 2.0
+	match profile:
+		EngineProfile.FLAT_4:
+			ign_per_rev = 1.92
+		EngineProfile.V6:
+			ign_per_rev = 3.0
+		EngineProfile.V8:
+			ign_per_rev = 4.0
+		_:
+			ign_per_rev = 2.0
+	var engine_hz: float = (rpm / 60.0) * ign_per_rev
 	var engine_gain: float = clampf(0.28 + telemetry.throttle_load * 0.55 + (rpm / 8500.0) * 0.25, 0.1, 1.0)
 
 	var turbo_norm: float = clampf(telemetry.boost_bar / 1.8, 0.0, 1.0)
@@ -87,18 +159,32 @@ static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState
 
 	# Lift-off wastegate / blow-off valve flutter when dropping throttle on boost
 	var bov_gain: float = clampf(turbo_norm * 0.55, 0.0, 0.55) if (telemetry.throttle_load < 0.15 and telemetry.boost_bar > 0.30 and rpm > 3200.0) else 0.0
+	# Active Nitrous jet hiss (S8.2.1)
+	var nitrous_hiss_gain: float = 0.72 if telemetry.nitrous_active else 0.0
 
 	var max_tarmac_slip: float = 0.0
 	var max_loose_intensity: float = 0.0
+	var max_water_splash: float = 0.0
+	var max_snow_crunch: float = 0.0
 	var speed_norm: float = clampf(telemetry.speed_mps / 40.0, 0.0, 1.0)
 	for wt: WheelTelemetry in telemetry.wheel_states:
 		if not wt.grounded:
 			continue
 		var slip: float = maxf(absf(wt.slip_ratio), absf(sin(wt.slip_angle_rad)))
-		if wt.surface_type == RallyEnums.SurfaceType.TARMAC or wt.surface_type == RallyEnums.SurfaceType.ICE:
+		if wt.surface_type == RallyEnums.SurfaceType.SHALLOW_WATER:
+			max_water_splash = maxf(max_water_splash, clampf(speed_norm * 1.15, 0.0, 1.0))
+		elif wt.surface_type == RallyEnums.SurfaceType.WET_TARMAC:
+			max_water_splash = maxf(max_water_splash, clampf(speed_norm * 0.45, 0.0, 0.65))
+			max_tarmac_slip = maxf(max_tarmac_slip, slip * speed_norm * 0.85)
+		elif wt.surface_type == RallyEnums.SurfaceType.SNOW or wt.surface_type == RallyEnums.SurfaceType.SLUSH:
+			max_snow_crunch = maxf(max_snow_crunch, clampf(speed_norm * 0.65 + slip * 0.45, 0.0, 1.0))
+			max_loose_intensity = maxf(max_loose_intensity, clampf(speed_norm * 0.55 + slip * 0.65, 0.0, 1.0))
+		elif wt.surface_type == RallyEnums.SurfaceType.TARMAC or wt.surface_type == RallyEnums.SurfaceType.ICE:
 			max_tarmac_slip = maxf(max_tarmac_slip, slip * speed_norm)
 		else:
 			max_loose_intensity = maxf(max_loose_intensity, clampf(speed_norm * 0.55 + slip * 0.65, 0.0, 1.0))
+
+	var barrier_scrape_gain: float = clampf(telemetry.impact_impulse / 6500.0, 0.0, 0.85) if (telemetry.impact_impulse > 500.0 and telemetry.speed_mps > 4.0) else 0.0
 
 	var rain: float = weather.rain_intensity if weather != null else 0.0
 	var snow: float = weather.snow_intensity if weather != null else 0.0
@@ -121,6 +207,10 @@ static func compute_audio_mix(telemetry: VehicleTelemetry, weather: WeatherState
 		"gear_whine_hz": gear_whine_hz,
 		"gear_whine_gain": gear_whine_gain,
 		"bov_gain": bov_gain,
+		"nitrous_hiss_gain": nitrous_hiss_gain,
+		"water_splash_gain": clampf(max_water_splash, 0.0, 1.0),
+		"snow_crunch_gain": clampf(max_snow_crunch, 0.0, 1.0),
+		"barrier_scrape_gain": barrier_scrape_gain,
 		"skid_gain": clampf(max_tarmac_slip, 0.0, 1.0),
 		"gravel_gain": clampf(max_loose_intensity, 0.0, 1.0),
 		"wind_gust_gain": wind_gust_gain,
@@ -139,7 +229,7 @@ func update_from_telemetry(
 	delta: float = 0.016
 ) -> Dictionary:
 	var dt: float = maxf(delta, 0.0)
-	last_mix = compute_audio_mix(telemetry, weather)
+	last_mix = compute_audio_mix(telemetry, weather, engine_profile)
 
 	# Detect gear shift mechanical clunk + brief clutch cut
 	if telemetry.gear != _prev_gear and _prev_gear != 0:
@@ -169,11 +259,12 @@ func update_from_telemetry(
 	last_mix["handbrake_gain"] = _handbrake_env
 	last_mix["impact_env"] = _impact_env
 	last_mix["interior_mix"] = _interior_mix
+	last_mix["reverb_wet"] = _reverb_wet
 
 	var ext_atten: float = lerpf(1.0, 0.62, _interior_mix)
 	var eng_atten: float = lerpf(1.0, 0.80, _interior_mix)
 	engine_player.volume_db = linear_to_db(maxf(float(last_mix["engine_gain"]) * eng_atten, 0.001))
-	var surf_gain: float = maxf(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]))
+	var surf_gain: float = maxf(float(last_mix["skid_gain"]), maxf(float(last_mix["gravel_gain"]), maxf(float(last_mix["water_splash_gain"]), float(last_mix["barrier_scrape_gain"]))))
 	surface_player.volume_db = linear_to_db(maxf(surf_gain * ext_atten, 0.001))
 	ambience_player.volume_db = linear_to_db(maxf(float(last_mix["wind_rain_gain"]) * ext_atten, 0.001))
 
@@ -184,9 +275,10 @@ func update_from_telemetry(
 		float(last_mix["gear_whine_hz"]),
 		float(last_mix["gear_whine_gain"]),
 		float(last_mix["bov_gain"]),
-		clampf(telemetry.throttle_load, 0.0, 1.0)
+		clampf(telemetry.throttle_load, 0.0, 1.0),
+		float(last_mix["nitrous_hiss_gain"])
 	)
-	_fill_surface_buffer(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]))
+	_fill_surface_buffer(float(last_mix["skid_gain"]), float(last_mix["gravel_gain"]), float(last_mix["water_splash_gain"]), float(last_mix["snow_crunch_gain"]), float(last_mix["barrier_scrape_gain"]))
 	_fill_ambience_buffer(
 		float(last_mix["wind_gust_gain"]),
 		float(last_mix["rain_patter_gain"]),
@@ -203,7 +295,8 @@ func _fill_engine_buffer(
 	gear_hz: float = 0.0,
 	gear_gain: float = 0.0,
 	bov_gain: float = 0.0,
-	throttle_load: float = 0.5
+	throttle_load: float = 0.5,
+	nitrous_gain: float = 0.0
 ) -> void:
 	if not engine_player.playing:
 		return
@@ -240,12 +333,16 @@ func _fill_engine_buffer(
 		var pop: float = 0.0
 		if bov_gain > 0.05 and _rng.randf() < 0.0028:
 			pop = _rng.randf_range(-0.65, 0.65) * bov_gain
+		# Distinct boxer unequal-length sub-harmonic rumble & pressurized N2O jet roar
+		var profile_flavor: float = 0.16 * sin(_phase_engine * TAU * 1.5) if engine_profile == EngineProfile.FLAT_4 else (0.14 * sin(_phase_engine * TAU * 0.25) if engine_profile == EngineProfile.V8 else 0.0)
+		var n2o_sig: float = nitrous_gain * _rng.randf_range(-0.42, 0.42) if nitrous_gain > 0.05 else 0.0
 		var sig: float = (
-			eng_sat * 0.72
+			(eng_sat + profile_flavor) * 0.72
 			+ turbo_gain * 0.24 * sin(_phase_turbo * TAU)
 			+ gear_gain * 0.18 * sin(_phase_gear * TAU)
 			+ bov_sig
 			+ pop
+			+ n2o_sig
 			+ startup_sig
 			+ shift_sig
 			+ hb_sig
@@ -259,7 +356,7 @@ func _fill_engine_buffer(
 		pb.push_frame(Vector2(s, s))
 
 
-func _fill_surface_buffer(skid_gain: float, gravel_gain: float) -> void:
+func _fill_surface_buffer(skid_gain: float, gravel_gain: float, splash_gain: float = 0.0, snow_crunch_gain: float = 0.0, scrape_gain: float = 0.0) -> void:
 	if not surface_player.playing:
 		return
 	var pb: AudioStreamGeneratorPlayback = surface_player.get_stream_playback() as AudioStreamGeneratorPlayback
@@ -272,9 +369,12 @@ func _fill_surface_buffer(skid_gain: float, gravel_gain: float) -> void:
 		_surf_lp_state = lerpf(_surf_lp_state, raw, 0.14)
 		var pebble: float = _rng.randf_range(-0.9, 0.9) if (gravel_gain > 0.12 and _rng.randf() < 0.0065) else 0.0
 		var loose_sig: float = (_surf_lp_state * 0.55 + pebble * 0.45) * gravel_gain
-		# High-frequency tarmac/ice slip scrub
+		# High-frequency tarmac/ice slip scrub + water splash roar + snow crunch + metallic barrier scrape
 		var scrub_sig: float = (raw - _surf_lp_state) * 0.42 * skid_gain
-		var s: float = clampf((loose_sig + scrub_sig) * 0.45, -0.95, 0.95)
+		var splash_sig: float = (raw * 0.65 + _surf_lp_state * 0.35) * 0.38 * splash_gain
+		var crunch_sig: float = _surf_lp_state * 0.32 * snow_crunch_gain
+		var scrape_sig: float = (raw - _surf_lp_state) * 0.52 * scrape_gain
+		var s: float = clampf((loose_sig + scrub_sig + splash_sig + crunch_sig + scrape_sig) * 0.45, -0.95, 0.95)
 		pb.push_frame(Vector2(s, s))
 
 

@@ -12,7 +12,16 @@ var _phase_a: float = 0.0
 var _phase_b: float = 0.0
 var _rng_state: int = 1234567
 var _lp_state: float = 0.0
+var _crowd_proximity: float = 0.0
 var _active: bool = false
+
+
+func set_crowd_proximity(factor: float) -> void:
+	_crowd_proximity = clampf(factor, 0.0, 1.0)
+
+
+func get_crowd_proximity() -> float:
+	return _crowd_proximity
 
 
 func setup_for_biome(biome: RallyEnums.BiomeType) -> void:
@@ -59,7 +68,8 @@ func _process(_delta: float) -> void:
 		_phase_a = fmod(_phase_a + tone_hz * TAU * inv_sr, TAU)
 		_phase_b = fmod(_phase_b + 0.35 * TAU * inv_sr, TAU)
 		var gust: float = 0.65 + 0.35 * sin(_phase_b)
-		var sample: float = clampf((_lp_state * 0.72 + sin(_phase_a) * tone_gain) * gust, -0.8, 0.8)
+		var crowd_murmur: float = _crowd_proximity * 0.24 * (_lp_state * 0.6 + sin(_phase_a * 2.1) * 0.4) * (0.7 + 0.3 * sin(_phase_b * 3.0))
+		var sample: float = clampf((_lp_state * 0.72 + sin(_phase_a) * tone_gain) * gust + crowd_murmur, -0.8, 0.8)
 		_playback.push_frame(Vector2(sample, sample * 0.96))
 
 

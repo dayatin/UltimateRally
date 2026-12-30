@@ -230,6 +230,7 @@ func _ready() -> void:
 	add_child(vfx_ctrl)
 
 	audio_synth = VehicleAudioSynthesizer.new()
+	audio_synth.configure_engine_profile(VehicleAudioSynthesizer.profile_from_body_style(effective_cfg.body_style, effective_cfg.peak_torque_nm))
 	player_vehicle.add_child(audio_synth)
 	audio_synth.trigger_engine_startup()
 
@@ -549,6 +550,8 @@ func _physics_process(delta: float) -> void:
 		_exposure_zones
 	)
 	weather_ctrl.update_exposure_zone(bool(exp_zone["in_tunnel"]), float(exp_zone["streetlamp_factor"]))
+	if audio_synth != null:
+		audio_synth.set_acoustic_environment(bool(exp_zone["in_tunnel"]), false)
 	weather_ctrl.step_simulation(delta)
 	_weather_apply_accum += delta
 	if _weather_apply_accum >= 0.05:
