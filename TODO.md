@@ -34,3 +34,11 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S8.1.1`: 11-perspective `RallyCameraRig` (10 views + Cinematic TV) with collision avoidance, impact shake & persisted FOV/height settings
 - [x] `S8.2.1`: Layered engine profiles (flat-4, I4 turbo, V6/V8), straight-cut whine, BOV/anti-lag pops, nitrous jet hiss, surface/splash/crunch audio, tunnel/bridge reverb, barrier scrapes & crowd ambience
 - [x] `S8.3.1`: Full regression suite, `build_windows.py` (`BOOT_OK`) & `docs/FINAL_ACCEPTANCE_REPORT.md` (`56 / 56 VERIFIED` — Realism Overhaul COMPLETE; Android `iQOO 10R` `UNVERIFIED` (`ADB_NOT_FOUND`), 2 dark-shadow perceptual audit warnings disclosed)
+
+## Upgrade Overhaul (`S0`–`S5` — [UPGRADE_OVERHAUL_TRACKER.md](docs/UPGRADE_OVERHAUL_TRACKER.md))
+- [x] **Stage 0 (`S0.1.1`–`S0.1.5`)** — Antigravity IDE Governance & Tracker Bootstrap (`5 / 25 VERIFIED`)
+- [ ] **Stage 1 (`S1.1.1`–`S1.1.3`)** — Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier
+- [ ] **Stage 2 (`S2.1.1`–`S2.1.5`)** — All 23 Vehicles Overhaul (Widebody GLBs, Wear Masks, LOD2 Proxies, Cockpit & Damage)
+- [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)
+- [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages
+- [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs

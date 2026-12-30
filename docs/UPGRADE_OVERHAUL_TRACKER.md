@@ -1,0 +1,45 @@
+# Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
+
+**Verified Progress:** **`5 / 25` (20.0%)**  
+**Baseline SHA:** `1f2215b`  
+**Status Breakdown:** `VERIFIED`: 5 | `IN_PROGRESS`: 0 | `PENDING`: 20 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S1.1.1`
+
+## Stage Summary
+| Stage | Name | Verified | Total | Progress |
+| :--- | :--- | ---: | ---: | ---: |
+| `S0` | Antigravity IDE Governance & Tracker Bootstrap | 5 | 5 | 100.0% |
+| `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 0 | 3 | 0.0% |
+| `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 0 | 5 | 0.0% |
+| `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 0 | 4 | 0.0% |
+| `S4` | 10 Natural & Rural Rally Stages | 0 | 4 | 0.0% |
+| `S5` | Full Verification, Benchmarking, Release & Docs | 0 | 4 | 0.0% |
+
+## All Subphases (25 Total)
+| ID | Stage | Phase | Owner Agent | Status | Commit | Title | Metrics / Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `S0.1.1` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | `1f2215b` | Audit existing governance (.agents/, EC-01..16, QG-01..18, manage_realism_tracker.py) | Audited 5 agents, 8 rules, 30 skills, 17 workflows, EC-01..16, QG-01..18; found Vulkan flags & 1100/1600 DC budgets in graphics_quality_profile.gd |
+| `S0.1.2` | `S0` | `0.1` | `shader-compat-architect` | `VERIFIED` | `bf292d2` | Update/add Asset & Material Parity and Corridor-First Set Dressing rules & specialist agents | validate_antigravity_framework.py exit 0 (skills=30, rules=10, workflows=17, subphases=159, 0 conflicts) |
+| `S0.1.3` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | `4390502` | Add upgrade-subphase, audit-corridor-density, vehicle-glb-swap & tier-benchmark skills/workflows | validate_antigravity_framework.py exit 0 (skills=34, rules=10, workflows=21, subphases=159, 0 conflicts) |
+| `S0.1.4` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | `c179c90` | Append EC-17..EC-20 to ENGINEERING_CONTRACTS.md and QG-19..QG-22 to QUALITY_GATES.md | Appended EC-17..EC-20 and QG-19..QG-22; synced QG-11..QG-18 PASS; validator exit 0 |
+| `S0.1.5` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Create manage_upgrade_tracker.py, seed UPGRADE_OVERHAUL_TRACKER.{json,md}, validate framework | Seeded 25 subphases (S0-S5); validate_antigravity_framework.py exit 0 (skills=34, rules=10, workflows=21, subphases=159, 0 conflicts) |
+| `S1.1.1` | `S1` | `1.1` | `perceptual-qa-auditor` | `PENDING` | — | Fix benign visibility_range_end null log, ObjectDB leaks in test_vehicle_rig_animation.gd & profile_gpu.gd cache notice | — |
+| `S1.1.2` | `S1` | `1.1` | `blender-microdetail-artist` | `PENDING` | — | Audit & remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks | — |
+| `S1.1.3` | `S1` | `1.1` | `shader-compat-architect` | `PENDING` | — | Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC | — |
+| `S2.1.1` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade first 7 procedural RallyVehicleRig models to sculpted widebody GLB silhouettes | — |
+| `S2.1.2` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade remaining 7 procedural RallyVehicleRig models & validate all 23 vehicles | — |
+| `S2.1.3` | `S2` | `2.1` | `shader-compat-architect` | `PENDING` | — | Upgrade compat_hdri_reflection.gdshader & bounded rocker/diffuser/wheel-well dirt/mud/snow wear masks | — |
+| `S2.1.4` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade enable_compact_grid_proxy() to textured ground-hugging LOD2 proxy w/ lights (<=650 DC) | — |
+| `S2.1.5` | `S2` | `2.1` | `vehicle-dynamics-engineer` | `PENDING` | — | Refine CockpitInteriorBuilder material separation & verify VehicleDamageController crumple/glass/sparks/debris | — |
+| `S3.1.1` | `S3` | `3.1` | `shader-compat-architect` | `PENDING` | — | Upgrade urban texture atlases (1024x1024 Desktop / 512x512 Mobile: brick, mortar normal, pavers, cracks, salt curbs) | — |
+| `S3.1.2` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | new_york_city_gp (4.8 km) corridor set-dressing (water towers, fire escapes, awnings, blades, hydrants, mailboxes, cabs, maples) | — |
+| `S3.1.3` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | russian_city_winter_gp (5.4 km) corridor set-dressing (girder bridges, trolley wires, Cyrillic signs, balconies, shelters, birches, snow<=0.78) | — |
+| `S3.1.4` | `S3` | `3.1` | `blender-microdetail-artist` | `PENDING` | — | desert_city_mirage (5.2 km) corridor set-dressing (sandstone normals, market canopies, lamps, oasis reeds, SUVs, dune-to-curb blends) | — |
+| `S4.1.1` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade shared start-line service-park apron (weathered garages, tents, tire stacks, tool chests, generators, banners, poles, crowds) | — |
+| `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade Tropical Rainforest & Coastal Cliff (layered palms/banana/ferns/grass, mossy rocks, wet laterite mud puddles roughness<=0.12) | — |
+| `S4.1.3` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Deepen Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah shoulder foliage, ruts, culverts, puddles & horizon ridges | — |
+| `S4.1.4` | `S4` | `4.1` | `shader-compat-architect` | `PENDING` | — | Refine Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain splatmaps, 165-175m retroreflectors & 0.272 ambient floor | — |
+| `S5.1.1` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Run full static, GLB, asset license, security, framework & >=247 headless test suite with spotless logs | — |
+| `S5.1.2` | `S5` | `5.1` | `shader-compat-architect` | `PENDING` | — | Run CPU/streaming benchmarks & GPU profiling on Baseline (<=650 DC) and Desktop High (<=950 DC) | — |
+| `S5.1.3` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Run 82-frame+ OpenGL 3.3 perceptual audit (0 violations) & before/after contact sheets | — |
+| `S5.1.4` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Build Windows BOOT_OK exe, update walkthrough/CHANGELOG/TODO/BLOCKERS (external hardware honestly UNVERIFIED) | — |
