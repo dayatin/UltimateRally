@@ -1,16 +1,16 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`9 / 25` (36.0%)**  
+**Verified Progress:** **`10 / 25` (40.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 9 | `IN_PROGRESS`: 0 | `PENDING`: 16 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S2.1.2`
+**Status Breakdown:** `VERIFIED`: 10 | `IN_PROGRESS`: 0 | `PENDING`: 15 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S2.1.3`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `S0` | Antigravity IDE Governance & Tracker Bootstrap | 5 | 5 | 100.0% |
 | `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 3 | 3 | 100.0% |
-| `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 1 | 5 | 20.0% |
+| `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 2 | 5 | 40.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 0 | 4 | 0.0% |
 | `S4` | 10 Natural & Rural Rally Stages | 0 | 4 | 0.0% |
 | `S5` | Full Verification, Benchmarking, Release & Docs | 0 | 4 | 0.0% |
@@ -27,7 +27,7 @@
 | `S1.1.2` | `S1` | `1.1` | `blender-microdetail-artist` | `VERIFIED` | — | Audit & remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks | OpenGL3 8/8 PASS (0 violations, max_dc=599<=650, tropical cp00 dc=578, alpine cp00 dc=599, volcanic cp00 dc=559, volcanic cp90 bc=5.83% 0 shrubs); 247/247 tests spotless (0 errors, 0 leaks) |
 | `S1.1.3` | `S1` | `1.1` | `shader-compat-architect` | `VERIFIED` | — | Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC | OpenGL3 NYC: default dc=592/650 atlas=512 aniso=2 vram=133.87MB, desktop_high dc=592/850 atlas=1024 aniso=4 vram=133.87MB, desktop_ultra dc=592/950 atlas=2048 aniso=4 vram=149.97MB; 248/248 tests spotless (0 errors, 0 leaks) |
 | `S2.1.1` | `S2` | `2.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade first 7 procedural RallyVehicleRig models to sculpted widebody GLB silhouettes | 7/7 widebody GLBs PASS (3 mats, baked AO, 34deg crease split, 1452-1488 tris); 132 assets/133 manifest entries; 365 files security PASS; 248/248 tests spotless (0 errors, 0 leaks); 3 OpenGL3 rear 3/4 renders visually verified |
-| `S2.1.2` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade remaining 7 procedural RallyVehicleRig models & validate all 23 vehicles | — |
+| `S2.1.2` | `S2` | `2.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade remaining 7 procedural RallyVehicleRig models & validate all 23 vehicles | All 23/23 vehicle GLBs PASS (14 widebody 3 mats + 9 CC0 external); 139 assets/140 manifest entries; 366 files security PASS; wb_rally_outback_v8 bed louver fix verified; 248/248 tests spotless (0 errors, 0 leaks) |
 | `S2.1.3` | `S2` | `2.1` | `shader-compat-architect` | `PENDING` | — | Upgrade compat_hdri_reflection.gdshader & bounded rocker/diffuser/wheel-well dirt/mud/snow wear masks | — |
 | `S2.1.4` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade enable_compact_grid_proxy() to textured ground-hugging LOD2 proxy w/ lights (<=650 DC) | — |
 | `S2.1.5` | `S2` | `2.1` | `vehicle-dynamics-engineer` | `PENDING` | — | Refine CockpitInteriorBuilder material separation & verify VehicleDamageController crumple/glass/sparks/debris | — |

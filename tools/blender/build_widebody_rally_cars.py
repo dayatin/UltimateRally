@@ -55,7 +55,7 @@ BATCH_2_SPECS: list[dict[str, object]] = [
     {"id": "wb_rally_kansai_evo9", "style": "sedan_evo", "len": 4.24, "width": 2.02, "roof_z": 1.13, "flare": 0.13, "f_axle": 1.31, "r_axle": -1.31, "louver": 5, "wing_z": 1.08, "wing_w": 1.76, "exhaust_sep": 0.52},
     {"id": "wb_rally_stuttgart_dakar", "style": "fastback_coupe", "len": 4.16, "width": 2.00, "roof_z": 1.08, "flare": 0.13, "f_axle": 1.24, "r_axle": -1.24, "louver": 5, "wing_z": 0.96, "wing_w": 1.66, "exhaust_sep": 0.36},
     {"id": "wb_rally_valhalla_s1", "style": "group_b_box", "len": 4.12, "width": 2.06, "roof_z": 1.14, "flare": 0.16, "f_axle": 1.19, "r_axle": -1.19, "louver": 5, "wing_z": 1.14, "wing_w": 1.88, "exhaust_sep": 0.48},
-    {"id": "wb_rally_outback_v8", "style": "raid_pickup", "len": 4.30, "width": 2.06, "roof_z": 1.26, "flare": 0.14, "f_axle": 1.42, "r_axle": -1.42, "louver": 3, "wing_z": 1.08, "wing_w": 1.76, "exhaust_sep": 0.62},
+    {"id": "wb_rally_outback_v8", "style": "raid_pickup", "len": 4.30, "width": 2.06, "roof_z": 1.26, "flare": 0.14, "f_axle": 1.42, "r_axle": -1.42, "louver": 0, "wing_z": 1.08, "wing_w": 1.76, "exhaust_sep": 0.62},
     {"id": "wb_rally_dune_raider", "style": "hyper_rally", "len": 4.26, "width": 2.08, "roof_z": 1.06, "flare": 0.16, "f_axle": 1.33, "r_axle": -1.33, "louver": 6, "wing_z": 1.08, "wing_w": 1.90, "exhaust_sep": 0.40},
 ]
 

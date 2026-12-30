@@ -199,13 +199,21 @@
       "phase": "2.1",
       "title": "Upgrade remaining 7 procedural RallyVehicleRig models & validate all 23 vehicles",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "tools/blender/build_widebody_rally_cars.py",
+        "game/assets/models/vehicles_widebody/",
+        "assets_src/blender/vehicles_widebody/",
+        "game/assets/LICENSES.json",
+        "game/src/vehicles/vehicle_roster.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/validate_glb.py --check-ground && python scripts/validate_assets.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "All 23/23 vehicle GLBs PASS (14 widebody 3 mats + 9 CC0 external); 139 assets/140 manifest entries; 366 files security PASS; wb_rally_outback_v8 bed louver fix verified; 248/248 tests spotless (0 errors, 0 leaks)",
+      "evidence_path": "docs/visual_checks/s211_widebody_check/wb_rally_outback_v8.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:23:54Z"
     },
     {
       "id": "S2.1.3",

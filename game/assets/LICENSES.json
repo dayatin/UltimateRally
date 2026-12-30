@@ -1074,6 +1074,69 @@
       "source_url": "tools/blender/build_widebody_rally_cars.py",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_nordic_gr4/wb_rally_nordic_gr4.glb",
+      "title": "Nordic GR-4 Turbo widebody rally shell (wb_rally_nordic_gr4)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_fuji_sti/wb_rally_fuji_sti.glb",
+      "title": "Fuji 22B Spec-C widebody rally shell (wb_rally_fuji_sti)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_kansai_evo9/wb_rally_kansai_evo9.glb",
+      "title": "Kansai Evo IX MR widebody rally shell (wb_rally_kansai_evo9)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_stuttgart_dakar/wb_rally_stuttgart_dakar.glb",
+      "title": "Stuttgart 911 Dakar widebody rally shell (wb_rally_stuttgart_dakar)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_valhalla_s1/wb_rally_valhalla_s1.glb",
+      "title": "Valhalla S1 Quattro widebody rally shell (wb_rally_valhalla_s1)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_outback_v8/wb_rally_outback_v8.glb",
+      "title": "Outback V8 Raid widebody rally shell (wb_rally_outback_v8)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_dune_raider/wb_rally_dune_raider.glb",
+      "title": "Dune Raider T1+ widebody rally shell (wb_rally_dune_raider)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }

@@ -59,6 +59,13 @@ const WIDEBODY_GLB_IDS: Array[StringName] = [
 	&"rally_corsa_037",
 	&"rally_alpine_rgt",
 	&"rally_bavaria_m3",
+	&"rally_nordic_gr4",
+	&"rally_fuji_sti",
+	&"rally_kansai_evo9",
+	&"rally_stuttgart_dakar",
+	&"rally_valhalla_s1",
+	&"rally_outback_v8",
+	&"rally_dune_raider",
 ]
 
 
