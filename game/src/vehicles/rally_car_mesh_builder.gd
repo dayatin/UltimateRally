@@ -389,13 +389,20 @@ static func build_far_lod_proxy_mesh() -> ArrayMesh:
 	var cache_key: String = "far_lod_proxy"
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as ArrayMesh
-	# Lightweight WRC Rally1 wedge silhouette (~64 tris) for distant AI vehicles beyond lod2_end_m
+	# S2.1.4 — Single-surface, textured, ground-hugging LOD2 rally car proxy (<= 1 DC, ~288 verts):
+	# Vertex COLOR region masks decoded by lod2_car_proxy.gdshader:
+	#   body  = Color(1, 0, 0, ao),  glass = Color(0, 0, 0, 1),
+	#   trim/tyre/wheel = Color(0, 0, 0, 0.25),
+	#   headlights = Color(0, 1, 0, 1), taillights = Color(0, 0, 1, 1).
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
 	var stations: Array[Array] = [
-		[-2.10, 0.80, -0.08, 0.40], # Front nose
-		[-0.65, 0.90, -0.10, 0.54], # Hood / windshield base
-		[-0.18, 0.88, -0.10, 1.00], # Roof front
-		[ 0.98, 0.90, -0.10, 0.96], # Roof rear
-		[ 2.04, 0.86, -0.06, 0.54], # Rear tail
+		[-2.08, 0.84, -0.14, 0.42], # Front nose
+		[-0.72, 0.94, -0.14, 0.56], # Hood / windshield base
+		[-0.14, 0.92, -0.14, 1.02], # Roof front
+		[ 1.02, 0.94, -0.14, 0.96], # Roof rear
+		[ 2.04, 0.90, -0.10, 0.56], # Rear tail
 	]
 	var rings: Array[Array] = []
 	for s: Array in stations:
@@ -403,27 +410,179 @@ static func build_far_lod_proxy_mesh() -> ArrayMesh:
 		var w: float = float(s[1])
 		var yb: float = float(s[2])
 		var yt: float = float(s[3])
-		var wt: float = w * (0.78 if yt > 0.7 else 0.90)
+		var wt: float = w * (0.76 if yt > 0.7 else 0.90)
 		rings.append([
 			Vector3(-w, yb, z),
 			Vector3( w, yb, z),
 			Vector3( wt, yt, z),
 			Vector3(-wt, yt, z),
 		])
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var c_paint_hi: Color = Color(1.0, 0.0, 0.0, 0.96)
+	var c_paint_lo: Color = Color(1.0, 0.0, 0.0, 0.78)
+	var c_glass: Color = Color(0.0, 0.0, 0.0, 1.0)
+	var c_trim: Color = Color(0.0, 0.0, 0.0, 0.25)
+	var c_hl: Color = Color(0.0, 1.0, 0.0, 1.0)
+	var c_tl: Color = Color(0.0, 0.0, 1.0, 1.0)
+
+	# Atlas UV bands (kept inset by 0.015 to avoid mipmap bleed across bands)
+	var uv_p0: Vector2 = Vector2(0.06, 0.02)
+	var uv_p1: Vector2 = Vector2(0.94, 0.02)
+	var uv_p2: Vector2 = Vector2(0.94, 0.23)
+	var uv_p3: Vector2 = Vector2(0.06, 0.23)
+	var uv_g0: Vector2 = Vector2(0.08, 0.27)
+	var uv_g1: Vector2 = Vector2(0.92, 0.27)
+	var uv_g2: Vector2 = Vector2(0.92, 0.48)
+	var uv_g3: Vector2 = Vector2(0.08, 0.48)
+	var uv_t0: Vector2 = Vector2(0.04, 0.52)
+	var uv_t1: Vector2 = Vector2(0.46, 0.52)
+	var uv_t2: Vector2 = Vector2(0.46, 0.73)
+	var uv_t3: Vector2 = Vector2(0.04, 0.73)
+	var uv_w0: Vector2 = Vector2(0.54, 0.52)
+	var uv_w1: Vector2 = Vector2(0.96, 0.52)
+	var uv_w2: Vector2 = Vector2(0.96, 0.73)
+	var uv_w3: Vector2 = Vector2(0.54, 0.73)
+	var uv_h0: Vector2 = Vector2(0.04, 0.77)
+	var uv_h1: Vector2 = Vector2(0.46, 0.77)
+	var uv_h2: Vector2 = Vector2(0.46, 0.98)
+	var uv_h3: Vector2 = Vector2(0.04, 0.98)
+	var uv_r0: Vector2 = Vector2(0.54, 0.77)
+	var uv_r1: Vector2 = Vector2(0.96, 0.77)
+	var uv_r2: Vector2 = Vector2(0.96, 0.98)
+	var uv_r3: Vector2 = Vector2(0.54, 0.98)
+
+	# Body shell quads with glass windshield, rear hatch glass & painted sides/roof
+	# Compute outward direction per face so winding is guaranteed CW front-facing for cull_back!
 	for i: int in range(rings.size() - 1):
 		var r0: Array = rings[i]
 		var r1: Array = rings[i + 1]
 		for j: int in range(4):
 			var jn: int = (j + 1) % 4
-			_add_quad(st, r0[j] as Vector3, r0[jn] as Vector3, r1[jn] as Vector3, r1[j] as Vector3)
-	_add_cap(st, rings[0], false)
-	_add_cap(st, rings[rings.size() - 1], true)
+			var a: Vector3 = r0[j] as Vector3
+			var b: Vector3 = r0[jn] as Vector3
+			var c: Vector3 = r1[jn] as Vector3
+			var d: Vector3 = r1[j] as Vector3
+			var out_d: Vector3 = Vector3(0.0, -1.0, 0.0)
+			if j == 1:
+				out_d = Vector3(1.0, 0.12, 0.0)
+			elif j == 2:
+				out_d = Vector3(0.0, 1.0, (b.z - c.z) * 0.2)
+			elif j == 3:
+				out_d = Vector3(-1.0, 0.12, 0.0)
+			if j == 0:
+				_add_outward_quad(st, a, b, c, d, uv_t0, uv_t1, uv_t2, uv_t3, c_trim, out_d)
+			elif j == 2 and (i == 1 or i == 3):
+				_add_outward_quad(st, a, b, c, d, uv_g0, uv_g1, uv_g2, uv_g3, c_glass, out_d)
+			else:
+				_add_outward_quad(st, a, b, c, d, uv_p0, uv_p1, uv_p2, uv_p3, c_paint_hi if j == 2 else c_paint_lo, out_d)
+
+	# Front nose & rear tail painted caps
+	var fn: Array = rings[0]
+	var rt: Array = rings[rings.size() - 1]
+	_add_outward_quad(st, fn[0] as Vector3, fn[1] as Vector3, fn[2] as Vector3, fn[3] as Vector3, uv_p0, uv_p1, uv_p2, uv_p3, c_paint_lo, Vector3(0.0, 0.0, -1.0))
+	_add_outward_quad(st, rt[0] as Vector3, rt[1] as Vector3, rt[2] as Vector3, rt[3] as Vector3, uv_p0, uv_p1, uv_p2, uv_p3, c_paint_lo, Vector3(0.0, 0.0, 1.0))
+
+	# Side window decals flush outside upper cabin flanks
+	_add_outward_quad(st, Vector3(-0.87, 0.56, -0.58), Vector3(-0.76, 0.92, -0.10), Vector3(-0.76, 0.88, 0.92), Vector3(-0.87, 0.56, 1.05), uv_g0, uv_g1, uv_g2, uv_g3, c_glass, Vector3(-1.0, 0.25, 0.0))
+	_add_outward_quad(st, Vector3( 0.87, 0.56, 1.05), Vector3( 0.76, 0.88, 0.92), Vector3( 0.76, 0.92, -0.10), Vector3( 0.87, 0.56, -0.58), uv_g0, uv_g1, uv_g2, uv_g3, c_glass, Vector3( 1.0, 0.25, 0.0))
+
+	# Front dark radiator grille + twin live warm-white headlight strips
+	_add_outward_quad(st, Vector3(-0.46, -0.06, -2.095), Vector3(0.46, -0.06, -2.095), Vector3(0.44, 0.20, -2.095), Vector3(-0.44, 0.20, -2.095), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 0.0, -1.0))
+	for sx: float in [-1.0, 1.0]:
+		var hx0: float = sx * 0.42
+		var hx1: float = sx * 0.76
+		var xmin_h: float = minf(hx0, hx1)
+		var xmax_h: float = maxf(hx0, hx1)
+		_add_outward_quad(st, Vector3(xmin_h, 0.22, -2.095), Vector3(xmax_h, 0.22, -2.095), Vector3(xmax_h, 0.34, -2.095), Vector3(xmin_h, 0.34, -2.095), uv_h0, uv_h1, uv_h2, uv_h3, c_hl, Vector3(0.0, 0.0, -1.0))
+
+	# Rear dark carbon diffuser + twin live crimson HDR taillight bars
+	_add_outward_quad(st, Vector3(-0.78, -0.08, 2.055), Vector3(0.78, -0.08, 2.055), Vector3(0.78, 0.14, 2.055), Vector3(-0.78, 0.14, 2.055), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 0.0, 1.0))
+	for sx: float in [-1.0, 1.0]:
+		var tx0: float = sx * 0.36
+		var tx1: float = sx * 0.80
+		var xmin_t: float = minf(tx0, tx1)
+		var xmax_t: float = maxf(tx0, tx1)
+		_add_outward_quad(st, Vector3(xmin_t, 0.28, 2.055), Vector3(xmax_t, 0.28, 2.055), Vector3(xmax_t, 0.42, 2.055), Vector3(xmin_t, 0.42, 2.055), uv_r0, uv_r1, uv_r2, uv_r3, c_tl, Vector3(0.0, 0.0, 1.0))
+
+	# Elevated rear carbon rally wing (double-sided main blade + 2 endplates + 2 struts)
+	_add_outward_quad(st, Vector3(-0.84, 0.96, 1.76), Vector3(0.84, 0.96, 1.76), Vector3(0.84, 0.96, 2.04), Vector3(-0.84, 0.96, 2.04), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 1.0, 0.0))
+	_add_outward_quad(st, Vector3(-0.84, 0.95, 1.76), Vector3(0.84, 0.95, 1.76), Vector3(0.84, 0.95, 2.04), Vector3(-0.84, 0.95, 2.04), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, -1.0, 0.0))
+	_add_outward_quad(st, Vector3(-0.84, 0.96, 2.04), Vector3(0.84, 0.96, 2.04), Vector3(0.84, 0.92, 2.04), Vector3(-0.84, 0.92, 2.04), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 0.0, 1.0))
+	_add_outward_quad(st, Vector3(-0.84, 0.72, 1.76), Vector3(-0.84, 0.98, 1.76), Vector3(-0.84, 0.98, 2.06), Vector3(-0.84, 0.72, 2.06), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(-1.0, 0.0, 0.0))
+	_add_outward_quad(st, Vector3( 0.84, 0.72, 2.06), Vector3( 0.84, 0.98, 2.06), Vector3( 0.84, 0.98, 1.76), Vector3( 0.84, 0.72, 1.76), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3( 1.0, 0.0, 0.0))
+	_add_outward_quad(st, Vector3(-0.42, 0.62, 1.88), Vector3(-0.42, 0.96, 1.88), Vector3(-0.42, 0.96, 1.98), Vector3(-0.42, 0.62, 1.98), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(-1.0, 0.0, 0.0))
+	_add_outward_quad(st, Vector3( 0.42, 0.62, 1.98), Vector3( 0.42, 0.96, 1.98), Vector3( 0.42, 0.96, 1.88), Vector3( 0.42, 0.62, 1.88), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3( 1.0, 0.0, 0.0))
+
+	# Ground-hugging 4-wheel blocks reaching road contact plane (y = -0.56 m below body_root)
+	var wy_bot: float = -0.56
+	var wy_top: float = -0.02
+	var w_half_x: float = 0.14
+	var w_half_z: float = 0.30
+	var w_centers: Array[Vector2] = [
+		Vector2(-0.84, -1.28),
+		Vector2( 0.84, -1.28),
+		Vector2(-0.84,  1.28),
+		Vector2( 0.84,  1.28),
+	]
+	for wc: Vector2 in w_centers:
+		var x0: float = wc.x - w_half_x
+		var x1: float = wc.x + w_half_x
+		var z0: float = wc.y - w_half_z
+		var z1: float = wc.y + w_half_z
+		# Outer & inner wheel faces (mapped to silver alloy spoke rosette!)
+		_add_outward_quad(st, Vector3(x0, wy_bot, z0), Vector3(x0, wy_top, z0), Vector3(x0, wy_top, z1), Vector3(x0, wy_bot, z1), uv_w0, uv_w1, uv_w2, uv_w3, c_trim, Vector3(-1.0, 0.0, 0.0))
+		_add_outward_quad(st, Vector3(x1, wy_bot, z1), Vector3(x1, wy_top, z1), Vector3(x1, wy_top, z0), Vector3(x1, wy_bot, z0), uv_w0, uv_w1, uv_w2, uv_w3, c_trim, Vector3( 1.0, 0.0, 0.0))
+		# Front & rear tread faces
+		_add_outward_quad(st, Vector3(x0, wy_bot, z0), Vector3(x1, wy_bot, z0), Vector3(x1, wy_top, z0), Vector3(x0, wy_top, z0), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 0.0, -1.0))
+		_add_outward_quad(st, Vector3(x1, wy_bot, z1), Vector3(x0, wy_bot, z1), Vector3(x0, wy_top, z1), Vector3(x1, wy_top, z1), uv_t0, uv_t1, uv_t2, uv_t3, c_trim, Vector3(0.0, 0.0,  1.0))
+
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
 	_mesh_cache[cache_key] = mesh
 	return mesh
+
+
+static func _add_outward_quad(
+	st: SurfaceTool,
+	a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+	uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2,
+	col: Color,
+	outward_dir: Vector3
+) -> void:
+	# Godot 4 cull_back front-facing winding is CW when viewed from outside:
+	# Surface normal computed by generate_normals() is (c - a) x (b - a).
+	var n: Vector3 = (c - a).cross(b - a)
+	if n.dot(outward_dir) >= 0.0:
+		_add_col_uv_quad(st, a, b, c, d, uv0, uv1, uv2, uv3, col)
+	else:
+		_add_col_uv_quad(st, a, d, c, b, uv0, uv3, uv2, uv1, col)
+
+
+static func _add_col_uv_quad(
+	st: SurfaceTool,
+	a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+	uv0: Vector2, uv1: Vector2, uv2: Vector2, uv3: Vector2,
+	col: Color
+) -> void:
+	st.set_color(col)
+	st.set_uv(uv0)
+	st.add_vertex(a)
+	st.set_color(col)
+	st.set_uv(uv1)
+	st.add_vertex(b)
+	st.set_color(col)
+	st.set_uv(uv2)
+	st.add_vertex(c)
+
+	st.set_color(col)
+	st.set_uv(uv0)
+	st.add_vertex(a)
+	st.set_color(col)
+	st.set_uv(uv2)
+	st.add_vertex(c)
+	st.set_color(col)
+	st.set_uv(uv3)
+	st.add_vertex(d)
 
 
 static func build_aero_wing_mesh(_carbon_mat: Material = null, _paint_mat: Material = null) -> ArrayMesh:

@@ -40,6 +40,7 @@ var wiper_left: Node3D
 var wiper_right: Node3D
 var rear_wing: Node3D
 var far_lod_proxy: MeshInstance3D
+var _lod2_proxy_mat: ShaderMaterial
 var contact_shadow_quad: MeshInstance3D
 var lod_config: LodChainConfig = LodChainConfig.new()
 
@@ -271,11 +272,12 @@ func _build_rig() -> void:
 	glass_mi.set_surface_override_material(0, glass_material)
 	body_root.add_child(glass_mi)
 
-	# Far-distance low-poly silhouette proxy for distant AI vehicles beyond lod2_end_m
+	# Textured, ground-hugging 1-DC LOD2 rally car proxy preserving body color, headlights & brake glow (S2.1.4)
 	far_lod_proxy = MeshInstance3D.new()
 	far_lod_proxy.name = "FarLodProxy"
 	far_lod_proxy.mesh = RallyCarMeshBuilder.build_far_lod_proxy_mesh()
-	far_lod_proxy.set_surface_override_material(0, paint_material)
+	_lod2_proxy_mat = PbrMaterialFactory.create_lod2_car_proxy_material(_base_paint_color)
+	far_lod_proxy.set_surface_override_material(0, _lod2_proxy_mat)
 	far_lod_proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	far_lod_proxy.visible = false
 	body_root.add_child(far_lod_proxy)
@@ -818,6 +820,9 @@ func update_from_telemetry(
 		(5.0 if blink_on else 2.2) if emergency_brake
 		else (3.8 if input.brake > 0.08 else 0.35)
 	)
+	if _lod2_proxy_mat != null:
+		_lod2_proxy_mat.set_shader_parameter("brake_energy", brake_light_material.emission_energy_multiplier)
+		_lod2_proxy_mat.set_shader_parameter("headlight_energy", 2.4 if headlights_on else 0.45)
 	reverse_light_material.emission_energy_multiplier = 2.8 if telemetry.gear == -1 else 0.0
 
 	var ind_l_active: bool = emergency_brake or input.steer < -0.55
@@ -931,6 +936,8 @@ func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.5
 		wear_shader_material.set_shader_parameter("albedo_color", _base_paint_color)
 		wear_shader_material.set_shader_parameter("metallic_val", m_clamped)
 		wear_shader_material.set_shader_parameter("roughness_val", r_clamped)
+	if _lod2_proxy_mat != null:
+		_lod2_proxy_mat.set_shader_parameter("body_color", _base_paint_color)
 	secondary_paint_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(secondary)
 
 
@@ -1273,6 +1280,10 @@ static func _apply_vis_range(
 		gi.visibility_range_end_margin = margin
 		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		gi.cast_shadow = shadow_mode
+
+
+func get_lod2_proxy_material() -> ShaderMaterial:
+	return _lod2_proxy_mat
 
 
 func get_lod_stats() -> Dictionary:

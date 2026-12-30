@@ -244,13 +244,21 @@
       "phase": "2.1",
       "title": "Upgrade enable_compact_grid_proxy() to textured ground-hugging LOD2 proxy w/ lights (<=650 DC)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/rendering/shaders/lod2_car_proxy.gdshader",
+        "game/src/rendering/pbr_material_factory.gd",
+        "game/src/vehicles/rally_car_mesh_builder.gd",
+        "game/src/vehicles/rally_vehicle_rig.gd",
+        "game/tests/unit/test_vehicle_rig_animation.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=new_york_city_gp",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=250/250_PASS,TOTAL_LINES=254,errors=0,leaks=0,nyc_12car_dc=569/650,vram_mb=151.54,proxy_verts=294,proxy_surfaces=1,min_y=-0.56,shaders_prewarmed=12,visual=2/2_OK",
+      "evidence_path": "docs/visual_checks/s214_lod2_proxy_check/lod2_rear_brake.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:37:52Z"
     },
     {
       "id": "S2.1.5",

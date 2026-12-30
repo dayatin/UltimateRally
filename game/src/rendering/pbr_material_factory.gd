@@ -379,6 +379,7 @@ static func prewarm_shaders() -> int:
 		"res://src/rendering/shaders/headlight_cone.gdshader",
 		"res://src/rendering/shaders/retroreflector.gdshader",
 		"res://src/rendering/shaders/desert_heat_shimmer.gdshader",
+		"res://src/rendering/shaders/lod2_car_proxy.gdshader",
 	]
 	for p: String in paths:
 		if ResourceLoader.exists(p):
@@ -904,6 +905,85 @@ static func update_vehicle_wear_mask(
 	mat.set_shader_parameter("edge_wear", clampf(edge_wear, 0.0, 1.0))
 	mat.set_shader_parameter("dirt_tint", clamp_pbr_albedo(dirt_tint))
 	mat.set_shader_parameter("wetness_sheen", clampf(wetness_sheen, 0.0, 1.0))
+
+
+## S2.1.4 — Consolidated 128x128 mipmapped LOD2 outer-grid rally car proxy atlas:
+##   V [0.00..0.25]: Neutral paint panel shading + subtle door/hood seams
+##   V [0.25..0.50]: Tinted windshield/side glass gradient + dark pillar borders
+##   V [0.50..0.75]: Left half tyre rubber tread; right half alloy wheel-spoke rosette
+##   V [0.75..1.00]: Left half headlight projector optics; right half multi-segment LED taillight
+static func get_lod2_proxy_atlas_texture() -> ImageTexture:
+	var cache_key: String = "__lod2_car_proxy_atlas_128"
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
+	for y: int in range(sz):
+		var v: float = (float(y) + 0.5) / float(sz)
+		for x: int in range(sz):
+			var u: float = (float(x) + 0.5) / float(sz)
+			var col: Color = Color(0.85, 0.85, 0.85)
+			if v < 0.25:
+				var lv: float = v / 0.25
+				var shade: float = lerpf(0.84, 1.00, clampf(lv, 0.0, 1.0))
+				# Subtle horizontal beltline shadow crease (no harsh plaid grid)
+				if absf(lv - 0.56) < 0.022:
+					shade *= 0.92
+				col = Color(shade, shade, shade)
+			elif v < 0.50:
+				var lv: float = (v - 0.25) / 0.25
+				var border: bool = (u < 0.06 or u > 0.94 or lv < 0.08 or lv > 0.92)
+				if border:
+					col = Color(0.28, 0.32, 0.38)
+				else:
+					var g: float = lerpf(0.68, 1.08, 1.0 - lv)
+					col = Color(g * 0.88, g * 0.96, g)
+			elif v < 0.75:
+				var lv: float = (v - 0.50) / 0.25
+				if u < 0.5:
+					# Matte rubber tyre tread + dark carbon weave bars
+					var lug: float = 0.5 + 0.5 * sin(u * 120.0 + lv * 24.0)
+					var tr: float = lerpf(0.055, 0.115, lug)
+					col = Color(tr, tr, tr * 1.03)
+				else:
+					# Wheel side face: dark tyre sidewall wrapping silver 8-spoke alloy hub
+					var dx: float = (u - 0.75) * 4.0
+					var dy: float = (lv - 0.5) * 2.0
+					var r: float = sqrt(dx * dx + dy * dy)
+					if r > 0.62:
+						col = Color(0.075, 0.075, 0.082)
+					elif r > 0.54:
+						col = Color(0.56, 0.58, 0.62)
+					elif r < 0.14:
+						col = Color(0.20, 0.22, 0.25)
+					else:
+						var ang: float = atan2(dy, dx)
+						var spoke: float = 0.5 + 0.5 * cos(ang * 8.0)
+						var v_s: float = 0.72 if spoke > 0.38 else 0.12
+						col = Color(v_s, v_s * 1.02, v_s * 1.05)
+			else:
+				var lv: float = (v - 0.75) / 0.25
+				if u < 0.5:
+					var p: float = 0.72 + 0.28 * sin(u * 18.0)
+					col = Color(p, p * 0.98, p * 0.92)
+				else:
+					var seg: float = 0.55 if (absf(lv - 0.5) < 0.10 or int(u * 24.0) % 4 == 0) else 1.0
+					col = Color(seg, seg * 0.65, seg * 0.60)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+static func create_lod2_car_proxy_material(body_color: Color) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://src/rendering/shaders/lod2_car_proxy.gdshader") as Shader
+	mat.set_shader_parameter("body_color", clamp_pbr_albedo(body_color))
+	mat.set_shader_parameter("headlight_energy", 0.45)
+	mat.set_shader_parameter("brake_energy", 0.35)
+	mat.set_shader_parameter("proxy_atlas", get_lod2_proxy_atlas_texture())
+	return mat
 
 
 static func create_crowd_material(cheer_intensity: float = 0.75) -> ShaderMaterial:

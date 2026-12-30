@@ -160,6 +160,50 @@ func test_vehicle_lod_policy_and_mesh_cache() -> String:
 	return ""
 
 
+func test_compact_lod2_proxy_textured_grounded_and_live_lights() -> String:
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var custom_col: Color = Color(0.14, 0.44, 0.80)
+	rig.apply_livery_colors(custom_col, Color(0.95, 0.80, 0.12))
+	rig.apply_lod_policy(RallyEnums.QualityTier.LOW, false)
+	rig.enable_compact_grid_proxy()
+
+	var proxy: MeshInstance3D = rig.far_lod_proxy
+	var pmat: ShaderMaterial = rig.get_lod2_proxy_material()
+	if proxy == null or proxy.mesh == null or pmat == null or pmat.shader == null:
+		rig.free()
+		return "LOD2 compact proxy missing mesh or lod2_car_proxy ShaderMaterial"
+	if proxy.mesh.get_surface_count() != 1:
+		rig.free()
+		return "LOD2 compact proxy must stay strictly 1 surface / 1 draw call (got %d)" % proxy.mesh.get_surface_count()
+	if pmat.get_shader_parameter("proxy_atlas") == null:
+		rig.free()
+		return "LOD2 compact proxy missing procedural proxy_atlas texture"
+	var aabb: AABB = proxy.mesh.get_aabb()
+	if aabb.position.y > -0.50:
+		rig.free()
+		return "LOD2 compact proxy wheels do not reach road plane (min_y=%.3f)" % aabb.position.y
+
+	var body_c: Color = pmat.get_shader_parameter("body_color") as Color
+	if absf(body_c.b - custom_col.b) > 0.02:
+		rig.free()
+		return "LOD2 proxy did not sync livery body_color (%s vs %s)" % [str(body_c), str(custom_col)]
+
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	var inp: InputState = InputState.new()
+	inp.brake = 0.85
+	rig.update_from_telemetry(tel, inp, null, null, true, 0.016)
+	var brk_e: float = float(pmat.get_shader_parameter("brake_energy"))
+	var hl_e: float = float(pmat.get_shader_parameter("headlight_energy"))
+	var code: String = pmat.shader.code
+	rig.free()
+
+	if brk_e < 2.5 or hl_e < 1.8:
+		return "LOD2 proxy live lights failed to illuminate (brake=%.2f, hl=%.2f)" % [brk_e, hl_e]
+	if code.contains("hint_depth_texture") or code.contains("hint_screen_texture"):
+		return "lod2_car_proxy.gdshader violates gl_compatibility constraints"
+	return ""
+
+
 func test_steering_wheel_syncs_with_front_knuckles() -> String:
 	var rig: RallyVehicleRig = RallyVehicleRig.new()
 	var tel: VehicleTelemetry = VehicleTelemetry.new()
