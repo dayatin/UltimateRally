@@ -132,13 +132,18 @@
       "phase": "1.1",
       "title": "Audit & remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/scenes/rally_stage/rally_stage.gd",
+        "game/src/world/prop_scatter_generator.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd + scripts/audit_frame_metrics.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "OpenGL3 8/8 PASS (0 violations, max_dc=599<=650, tropical cp00 dc=578, alpine cp00 dc=599, volcanic cp00 dc=559, volcanic cp90 bc=5.83% 0 shrubs); 247/247 tests spotless (0 errors, 0 leaks)",
+      "evidence_path": "docs/visual_checks/s112_artifact_check/audit_manifest.json",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T15:57:43Z"
     },
     {
       "id": "S1.1.3",

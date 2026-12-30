@@ -402,9 +402,10 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		ai_build_specs.append(ai_spec)
 		var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
 		rig.apply_build_spec(ai_spec)
-		var ai_lod_tier: RallyEnums.QualityTier = quality_mgr.active_profile.tier if i < 2 else RallyEnums.QualityTier.LOW
+		var use_compact_proxy: bool = (spawn_count >= 5 and i >= 2)
+		var ai_lod_tier: RallyEnums.QualityTier = quality_mgr.active_profile.tier if not use_compact_proxy else RallyEnums.QualityTier.LOW
 		rig.apply_lod_policy(ai_lod_tier, false)
-		if i >= 2:
+		if use_compact_proxy:
 			rig.enable_compact_grid_proxy()
 		ai_car.add_child(rig)
 		var glb_ad: GlbVehicleAdapter = null

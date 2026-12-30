@@ -170,7 +170,8 @@ static func generate_for_chunk(
 		out.cliff_transforms.append(Transform3D(Basis.from_euler(rot).scaled(Vector3(sc_w, sc_h, sc_w)), pos - Vector3(0.0, 0.8 * sc_h, 0.0)))
 
 	# 3. Scatter lush roadside shrubs & undergrowth (clustered near tree groves + verge floor)
-	var shrub_count: int = maxi(int(float(profile.tree_density_per_100m) * 1.4), 12)
+	# Exclude green shrubs on barren volcanic ash calderas (matching tree_density_per_100m = 0).
+	var shrub_count: int = 0 if chunk_data.biome_id == RallyEnums.BiomeType.VOLCANIC_ASH else maxi(int(float(profile.tree_density_per_100m) * 1.4), 12)
 	for _sh: int in range(shrub_count):
 		var dist_m: float = 0.0
 		var lat: float = 0.0

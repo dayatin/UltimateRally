@@ -39,7 +39,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] **Stage 0 (`S0.1.1`–`S0.1.5`)** — Antigravity IDE Governance & Tracker Bootstrap (`5 / 25 VERIFIED`)
 - [ ] **Stage 1 (`S1.1.1`–`S1.1.3`)** — Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier
   - [x] `S1.1.1`: Spotless test/profiler logs (`0` `SCRIPT ERROR`, `0` `ObjectDB` leaks, `0` cache notices)
-  - [ ] `S1.1.2`: Remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks
+  - [x] `S1.1.2`: Remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks
   - [ ] `S1.1.3`: Add Desktop High/Ultra `GraphicsQualityProfile` (`<= 950` DC vs Baseline `<= 650` DC, zero Vulkan flags)
 - [ ] **Stage 2 (`S2.1.1`–`S2.1.5`)** — All 23 Vehicles Overhaul (Widebody GLBs, Wear Masks, LOD2 Proxies, Cockpit & Damage)
 - [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)
