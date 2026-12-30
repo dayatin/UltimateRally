@@ -378,6 +378,7 @@ static func prewarm_shaders() -> int:
 		"res://src/rendering/shaders/speed_motion_blur.gdshader",
 		"res://src/rendering/shaders/headlight_cone.gdshader",
 		"res://src/rendering/shaders/retroreflector.gdshader",
+		"res://src/rendering/shaders/desert_heat_shimmer.gdshader",
 	]
 	for p: String in paths:
 		if ResourceLoader.exists(p):

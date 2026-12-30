@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`48 / 56` (85.7%)**  
-**Status Breakdown:** `VERIFIED`: 48 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 8  
-**Active Subphase:** `NONE` | **Next Queued:** `S6.3.1`
+**Verified Progress:** **`49 / 56` (87.5%)**  
+**Status Breakdown:** `VERIFIED`: 49 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 7  
+**Active Subphase:** `NONE` | **Next Queued:** `S7.1.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -14,7 +14,7 @@
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 5 | 5 | 100.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 7 | 7 | 100.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 5 | 5 | 100.0% |
-| `S6` | Night Driving, Visibility, Lighting & Weather FX | 4 | 5 | 80.0% |
+| `S6` | Night Driving, Visibility, Lighting & Weather FX | 5 | 5 | 100.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 0 | 4 | 0.0% |
 | `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 0 | 3 | 0.0% |
 
@@ -69,7 +69,7 @@
 | `S6.1.2` | `S6` | `6.1` | `shader-compat-architect` | `VERIFIED` | Add smooth zone-aware exposure adaptation for tunnels, streetlamps & twilight transitions | Added smooth asymmetric zone-aware exposure adaptation (tunnel portal dilation +0.16..+0.34, streetlamp glare pull-down -0.14 at night, twilight bell-curve boost +0.12) in DayNightWeatherController, wrap-safe extract_exposure_zones/evaluate_exposure_zone_at in TrackLandmarkLibrary, and live wiring in rally_stage.gd (fixed closed_loop property name). Tests: 238 passed, 0 failed. Security audit & framework validator: exit 0. |
 | `S6.2.1` | `S6` | `6.2` | `shader-compat-architect` | `VERIFIED` | Implement dual-beam headlights (Low 55-65m, High/Rally Pod 115-145m), compat light cones & brake bounce | Dual-beam headlights (Low Beam 62m/48deg pair + High Beam/Rally Pod 132m/26deg spot, KEY_H toggle), gl_compatibility volumetric cones (headlight_cone.gdshader, 0 samplers, Fresnel edge roll-off + weather mist boost, ShadersPrewarmed: 9), and crimson BrakeBounceLight OmniLight3D asphalt bounce (player-only LOD). Tests: 239 passed, 0 failed. OpenGL3 night_mountain_rally audit: 2/2 PASS (wc=0.12%, bc=8.01%, dc=585, 0 shader errors). |
 | `S6.2.2` | `S6` | `6.2` | `shader-compat-architect` | `VERIFIED` | Add retroreflective spatial shader (>=120m legibility) on markings/chevrons/guardrails + lit service garages | Authored gl_compatibility retroreflector.gdshader (0 samplers, 165-175m legibility, ShadersPrewarmed: 10) wired onto rally chevrons, guardrail reflector tabs, and delineator bollards. Added retroreflective headlight-return glow to lane lines & cat's-eye studs in pbr_terrain.gdshader. Added warm lit windows & GarageApronFlood OmniLight3D to rural bldg_service_garage_01. Tests: 240 passed, 0 failed. OpenGL3 night_mountain_rally audit: 2/2 PASS (wc=0.12%, bc=8.10%, dc=589, 0 shader errors). |
-| `S6.3.1` | `S6` | `6.3` | `shader-compat-architect` | `TODO` | Add rain streaks + working cockpit wipers, blowing snow/sand drift, puddle ripples, mist & heat shimmer | — |
+| `S6.3.1` | `S6` | `6.3` | `shader-compat-architect` | `VERIFIED` | Add rain streaks + working cockpit wipers, blowing snow/sand drift, puddle ripples, mist & heat shimmer | Added animated concentric puddle rain ripples in pbr_terrain.gdshader (0 samplers), desert_heat_shimmer.gdshader (0 screen textures/samplers, ShadersPrewarmed: 11), blowing HeadlightDrift snow/sand/rain streak emitter, lower valley-mist threshold (fog_density_mult >= 1.35), and sunlit DesertHeatShimmer plane (with is_inside_tree look_at guard) in SurfaceVfxController wired in rally_stage.gd alongside working rain/snow cockpit wipers. Tests: 241 passed, 0 failed. OpenGL3 desert_city_mirage audit: 1/1 PASS (wc=0.12%, bc=1.76%, dc=642, 0 shader errors). |
 | `S7.1.1` | `S7` | `7.1` | `racing-ai-gameplay-engineer` | `TODO` | Upgrade tracks with hairpins, 10-16% grades, blind crests, flyovers (>=6.5m), lit tunnels, fords & GP chicanes | — |
 | `S7.2.1` | `S7` | `7.2` | `racing-ai-gameplay-engineer` | `TODO` | Scale GP/Circuit grids to 12 cars (8 Mobile) with distinct AI profiles, slipstreaming, nitrous + test_ai_full_grid_race.gd | — |
 | `S7.3.1` | `S7` | `7.3` | `racing-ai-gameplay-engineer` | `TODO` | Implement 5-light start countdown, sector deltas, position/gap HUD, penalties, drift combos, ghosts & podium | — |

@@ -376,6 +376,21 @@ void fragment() {
 	blended_nrm = normalize(mix(blended_nrm, blended_nrm + (detail_nrm - vec3(0.5, 0.5, 1.0)) * mix(0.55, 0.72, is_paved_road), near_detail_w));
 	float nrm_depth = mix(1.52, 0.62, smoothstep(18.0, 95.0, cam_dist));
 
+	// S6.3.1: Animated raindrop concentric puddle ripples (0 samplers, gl_compatibility safe)
+	if (puddle_mask > 0.16 && wetness > 0.12 && cam_dist < 48.0) {
+		vec2 rip_uv = v_world_pos.xz * 1.45;
+		vec2 rip_cell = floor(rip_uv);
+		vec2 rip_f = fract(rip_uv) - 0.5;
+		float rip_seed = fract(sin(dot(rip_cell, vec2(127.1, 311.7))) * 43758.5453);
+		float rip_t = fract(TIME * (1.25 + rip_seed * 0.55) + rip_seed * 7.3);
+		vec2 rip_c = (vec2(rip_seed, fract(rip_seed * 19.3)) - 0.5) * 0.48;
+		vec2 rip_dvec = rip_f - rip_c;
+		float rip_d = length(rip_dvec);
+		float ripple_ring = sin((rip_d - rip_t * 0.46) * 52.0) * exp(-abs(rip_d - rip_t * 0.46) * 16.0) * (1.0 - rip_t);
+		float rip_w = smoothstep(48.0, 8.0, cam_dist) * puddle_mask * wetness * 0.34;
+		blended_nrm = normalize(blended_nrm + vec3(rip_dvec * ripple_ring * rip_w, 0.0));
+	}
+
 	// Compat-safe Fresnel sky reflection sheen on wet tarmac & rain puddles (S1.2.2 + S3.2.1)
 	vec3 view_dir_w = normalize(cam_pos - v_world_pos);
 	float wet_fresnel = pow(1.0 - clamp(dot(normalize(v_world_normal), view_dir_w), 0.0, 1.0), 4.0);

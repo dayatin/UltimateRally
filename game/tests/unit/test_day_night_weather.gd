@@ -380,3 +380,49 @@ func test_zone_aware_exposure_adaptation_tunnels_lamps_twilight() -> String:
 	if not bool(hit_tunnel["in_tunnel"]) or float(hit_lamp_wrap["streetlamp_factor"]) <= 0.35:
 		return "Wrap-safe zone lookup failed (tunnel=%s lamp=%.2f)" % [str(hit_tunnel), float(hit_lamp_wrap["streetlamp_factor"])]
 	return ""
+
+
+func test_weather_fx_wipers_puddle_ripples_headlight_drift_and_heat_shimmer() -> String:
+	var terr_src: String = FileAccess.get_file_as_string("res://src/rendering/shaders/pbr_terrain.gdshader")
+	if not terr_src.contains("ripple_ring") or terr_src.contains("hint_depth_texture"):
+		return "pbr_terrain.gdshader missing S6.3.1 puddle ripple rings or contains hint_depth_texture"
+	var shim_src: String = FileAccess.get_file_as_string("res://src/rendering/shaders/desert_heat_shimmer.gdshader")
+	if shim_src.is_empty() or shim_src.contains("sampler2D") or shim_src.contains("hint_screen_texture"):
+		return "desert_heat_shimmer.gdshader must exist with 0 samplers and no screen texture"
+
+	var vfx: SurfaceVfxController = SurfaceVfxController.new()
+	# 1. Snow + headlights activates blowing headlight drift
+	var snow_w: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.SNOWFALL)
+	vfx.update_weather_precipitation(snow_w, Vector3.ZERO, Vector3(0.0, 0.0, -1.0), true, RallyEnums.BiomeType.NORDIC_SNOW, 5.0)
+	var drift_on_snow: bool = vfx.headlight_drift_emitter != null and vfx.headlight_drift_emitter.emitting
+	var shimmer_off_snow: bool = vfx.heat_shimmer_plane != null and not vfx.heat_shimmer_plane.visible
+
+	# 2. Sunny Desert activates compat heat shimmer
+	var clear_w: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.CLEAR)
+	vfx.update_weather_precipitation(clear_w, Vector3.ZERO, Vector3(0.0, 0.0, -1.0), false, RallyEnums.BiomeType.DESERT_CITY, 45.0)
+	var drift_off_clear: bool = vfx.headlight_drift_emitter != null and not vfx.headlight_drift_emitter.emitting
+	var shimmer_on_desert: bool = vfx.heat_shimmer_plane != null and vfx.heat_shimmer_plane.visible
+
+	# 3. Moderate valley mist threshold
+	var mist_w: WeatherState = WeatherState.create_preset(WeatherState.WeatherType.CLEAR)
+	mist_w.fog_density_mult = 1.6
+	vfx.update_weather_precipitation(mist_w, Vector3.ZERO, Vector3(0.0, 0.0, -1.0), false, RallyEnums.BiomeType.ALPINE_PASS, 18.0)
+	var valley_mist_on: bool = vfx.fog_mist_emitter != null and vfx.fog_mist_emitter.emitting
+	vfx.free()
+
+	# 4. Working wipers sweep during rain & snow
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	rig.update_from_telemetry(tel, InputState.new(), snow_w, null, true, 0.25)
+	var wiper_angle_snow: float = absf(rig.wiper_left.rotation.z)
+	rig.free()
+
+	if not drift_on_snow or not drift_off_clear:
+		return "Headlight drift emitter state invalid (snow=%s clear=%s)" % [str(drift_on_snow), str(drift_off_clear)]
+	if not shimmer_on_desert or not shimmer_off_snow:
+		return "Desert heat shimmer visibility invalid (desert=%s snow=%s)" % [str(shimmer_on_desert), str(shimmer_off_snow)]
+	if not valley_mist_on:
+		return "Valley mist should emit when fog_density_mult >= 1.35"
+	if wiper_angle_snow <= 0.05:
+		return "Cockpit wipers failed to sweep during snowfall (angle=%.3f)" % wiper_angle_snow
+	return ""

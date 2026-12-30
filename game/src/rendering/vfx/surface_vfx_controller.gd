@@ -13,6 +13,9 @@ var rain_emitter: GPUParticles3D
 var snow_emitter: GPUParticles3D
 var dust_storm_emitter: GPUParticles3D
 var fog_mist_emitter: GPUParticles3D
+var headlight_drift_emitter: GPUParticles3D
+var heat_shimmer_plane: MeshInstance3D
+var _heat_shimmer_mat: ShaderMaterial
 var engine_smoke_emitter: GPUParticles3D
 var exhaust_smoke_emitter: GPUParticles3D
 var dust_fog_volume: FogVolume
@@ -70,6 +73,9 @@ func apply_quality_profile(profile: GraphicsQualityProfile) -> void:
 	if fog_mist_emitter != null:
 		fog_mist_emitter.amount = maxi(int(round(64.0 * quality_budget_scale)), 12)
 		fog_mist_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if headlight_drift_emitter != null:
+		headlight_drift_emitter.amount = maxi(int(round(48.0 * quality_budget_scale)), 10)
+		headlight_drift_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if skid_pool != null and skid_pool._mmi != null:
 		skid_pool._mmi.visibility_range_end = 160.0 * clampf(0.55 + quality_budget_scale * 0.45, 0.55, 1.15)
 
@@ -251,10 +257,18 @@ func update_vehicle_smoke(
 		fm.density = clampf(max_em * 0.85 * quality_budget_scale, 0.0, 0.95)
 
 
-func update_weather_precipitation(weather: WeatherState, focus_pos: Vector3) -> void:
+func update_weather_precipitation(
+	weather: WeatherState,
+	focus_pos: Vector3,
+	vehicle_forward: Vector3 = Vector3(0.0, 0.0, -1.0),
+	headlights_on: bool = false,
+	active_biome: RallyEnums.BiomeType = RallyEnums.BiomeType.FOREST_GRAVEL,
+	sun_elevation_deg: float = 40.0
+) -> void:
 	if weather == null:
 		return
 	active_wind_vector = weather.wind_vector
+	var fwd: Vector3 = vehicle_forward.normalized() if vehicle_forward.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
 	if rain_emitter != null:
 		rain_emitter.position = focus_pos + Vector3(0.0, 9.0, 0.0)
 		rain_emitter.emitting = weather.rain_intensity > 0.08
@@ -278,13 +292,47 @@ func update_weather_precipitation(weather: WeatherState, focus_pos: Vector3) -> 
 			pm_d.color = Color(0.76, 0.60, 0.40, clampf(0.18 + weather.dust_intensity * 0.36, 0.0, 0.58))
 			pm_d.gravity = Vector3(weather.wind_vector.x * 0.85, -0.35, weather.wind_vector.z * 0.85)
 	if fog_mist_emitter != null:
-		fog_mist_emitter.position = focus_pos + Vector3(0.0, 1.4, -4.0)
-		fog_mist_emitter.emitting = weather.fog_density_mult >= 2.8 and weather.dust_intensity <= 0.1
+		fog_mist_emitter.position = focus_pos + fwd * 12.0 + Vector3(0.0, 1.4, 0.0)
+		var show_mist: bool = weather.fog_density_mult >= 1.35 and weather.dust_intensity <= 0.1
+		fog_mist_emitter.emitting = show_mist
 		if fog_mist_emitter.process_material is ParticleProcessMaterial:
 			var pm_f: ParticleProcessMaterial = fog_mist_emitter.process_material as ParticleProcessMaterial
-			var fog_a: float = clampf((weather.fog_density_mult - 2.5) * 0.06, 0.08, 0.28)
+			var fog_a: float = clampf(0.06 + (weather.fog_density_mult - 1.35) * 0.065, 0.06, 0.28)
 			pm_f.color = Color(0.80, 0.85, 0.90, fog_a)
 			pm_f.gravity = Vector3(weather.wind_vector.x * 0.22, 0.05, weather.wind_vector.z * 0.22)
+
+	# S6.3.1: Blowing snow / sand / rain drift streaking across active headlight beams
+	if headlight_drift_emitter != null:
+		var drift_strength: float = maxf(weather.snow_intensity, maxf(weather.dust_intensity, weather.rain_intensity * 0.85))
+		var drift_on: bool = headlights_on and drift_strength > 0.10
+		headlight_drift_emitter.position = focus_pos + fwd * 10.5 + Vector3(0.0, 1.45, 0.0)
+		headlight_drift_emitter.emitting = drift_on
+		if drift_on and headlight_drift_emitter.process_material is ParticleProcessMaterial:
+			var pm_h: ParticleProcessMaterial = headlight_drift_emitter.process_material as ParticleProcessMaterial
+			var drift_col: Color = Color(0.95, 0.97, 1.0, 0.58) if weather.snow_intensity >= weather.dust_intensity else Color(0.88, 0.72, 0.48, 0.48)
+			if weather.rain_intensity > weather.snow_intensity and weather.rain_intensity > weather.dust_intensity:
+				drift_col = Color(0.84, 0.90, 0.98, 0.52)
+			pm_h.color = drift_col
+			pm_h.gravity = Vector3(weather.wind_vector.x * 1.4, -1.6 if weather.snow_intensity > 0.1 else (-5.5 if weather.rain_intensity > 0.1 else -0.2), weather.wind_vector.z * 1.4)
+
+	# S6.3.1: Compat-safe desert heat shimmer hovering over hot sunny asphalt/sand
+	if heat_shimmer_plane != null:
+		var is_hot_biome: bool = (
+			active_biome == RallyEnums.BiomeType.DESERT_CITY
+			or active_biome == RallyEnums.BiomeType.DESERT_CANYON
+			or active_biome == RallyEnums.BiomeType.SAVANNAH_DIRT
+		)
+		var show_shimmer: bool = is_hot_biome and sun_elevation_deg > 18.0 and weather.rain_intensity < 0.05 and weather.snow_intensity < 0.05
+		heat_shimmer_plane.visible = show_shimmer
+		if show_shimmer:
+			heat_shimmer_plane.position = focus_pos + fwd * 28.0 + Vector3(0.0, 0.72, 0.0)
+			if heat_shimmer_plane.is_inside_tree():
+				heat_shimmer_plane.look_at(focus_pos + Vector3(0.0, 0.72, 0.0), Vector3.UP)
+			else:
+				heat_shimmer_plane.rotation.y = atan2(fwd.x, fwd.z)
+			if _heat_shimmer_mat != null:
+				var sun_t: float = clampf((sun_elevation_deg - 18.0) / 40.0, 0.0, 1.0)
+				_heat_shimmer_mat.set_shader_parameter("shimmer_strength", 0.18 + 0.22 * sun_t)
 
 
 func get_last_wheel_emission(wheel_index: int) -> float:
@@ -649,3 +697,41 @@ func _build_weather_emitters() -> void:
 	fog_mist_emitter.process_material = pm_f
 	fog_mist_emitter.draw_pass_1 = fog_quad
 	add_child(fog_mist_emitter)
+
+	# 5. Blowing snow / sand / rain drift streaking diagonally across active headlights (S6.3.1)
+	var drift_quad: QuadMesh = QuadMesh.new()
+	drift_quad.size = Vector2(0.16, 0.52)
+	drift_quad.material = snow_mat
+	headlight_drift_emitter = GPUParticles3D.new()
+	headlight_drift_emitter.name = "HeadlightDrift"
+	headlight_drift_emitter.amount = 48
+	headlight_drift_emitter.lifetime = 0.65
+	headlight_drift_emitter.emitting = false
+	headlight_drift_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm_h: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	pm_h.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm_h.emission_box_extents = Vector3(4.2, 1.8, 5.5)
+	pm_h.direction = Vector3(0.85, -0.25, 0.45)
+	pm_h.spread = 20.0
+	pm_h.initial_velocity_min = 6.5
+	pm_h.initial_velocity_max = 12.0
+	pm_h.gravity = Vector3(3.0, -1.6, 1.2)
+	pm_h.color_ramp = weather_grad_tex
+	headlight_drift_emitter.process_material = pm_h
+	headlight_drift_emitter.draw_pass_1 = drift_quad
+	add_child(headlight_drift_emitter)
+
+	# 6. Compat-safe desert heat shimmer plane hovering over sunlit tarmac/sand (S6.3.1)
+	heat_shimmer_plane = MeshInstance3D.new()
+	heat_shimmer_plane.name = "DesertHeatShimmer"
+	var shim_mesh: QuadMesh = QuadMesh.new()
+	shim_mesh.size = Vector2(18.0, 2.2)
+	var shim_sh: Shader = load("res://src/rendering/shaders/desert_heat_shimmer.gdshader") as Shader
+	if shim_sh != null:
+		_heat_shimmer_mat = ShaderMaterial.new()
+		_heat_shimmer_mat.shader = shim_sh
+		shim_mesh.material = _heat_shimmer_mat
+	heat_shimmer_plane.mesh = shim_mesh
+	heat_shimmer_plane.visible = false
+	heat_shimmer_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(heat_shimmer_plane)

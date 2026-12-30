@@ -623,7 +623,14 @@ func _physics_process(delta: float) -> void:
 		player_rig.update_from_telemetry(tel, inp, weather_ctrl.current_weather, damage_ctrl.state, weather_ctrl.headlights_recommended, delta)
 	vfx_ctrl.update_from_telemetry(tel, -player_vehicle.global_transform.basis.z, weather_ctrl.current_weather.surface_wetness)
 	vfx_ctrl.update_vehicle_smoke(player_vehicle.global_position, -player_vehicle.global_transform.basis.z, tel, damage_ctrl.state)
-	vfx_ctrl.update_weather_precipitation(weather_ctrl.current_weather, player_vehicle.global_position)
+	vfx_ctrl.update_weather_precipitation(
+		weather_ctrl.current_weather,
+		player_vehicle.global_position,
+		-player_vehicle.global_transform.basis.z,
+		weather_ctrl.headlights_recommended,
+		StageLaunchConfig.biome,
+		weather_ctrl.sun_elevation_deg
+	)
 	audio_synth.update_from_telemetry(tel, weather_ctrl.current_weather, inp.handbrake, delta)
 	camera_rig.update_camera(player_vehicle.global_transform, tel, delta)
 

@@ -23,6 +23,8 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S6.1.2`: Smooth zone-aware exposure adaptation for tunnels, streetlamps & twilight transitions
 - [x] `S6.2.1`: Wide Low Beam (`62 m`), High Beam / Rally Pod (`132 m`), Compat volumetric cones & crimson brake-light bounce
 - [x] `S6.2.2`: Retroreflective shader (`>= 120 m`) on lane lines/cat's eyes/chevrons/guardrails & warm lit rural service garages
-- [ ] `S6.3.1`: Dynamic weather FX (rain streaks + wipers, blowing snow/sand, puddle ripples, valley mist, desert heat shimmer)
+- [x] `S6.3.1`: Dynamic weather FX (rain streaks + wipers, blowing snow/sand drift across headlights, puddle ripples, valley mist, desert heat shimmer)
+
+- [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
 - [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation

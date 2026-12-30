@@ -585,10 +585,10 @@
       "phase": "6.3",
       "agent": "shader-compat-architect",
       "title": "Add rain streaks + working cockpit wipers, blowing snow/sand drift, puddle ripples, mist & heat shimmer",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Added animated concentric puddle rain ripples in pbr_terrain.gdshader (0 samplers), desert_heat_shimmer.gdshader (0 screen textures/samplers, ShadersPrewarmed: 11), blowing HeadlightDrift snow/sand/rain streak emitter, lower valley-mist threshold (fog_density_mult >= 1.35), and sunlit DesertHeatShimmer plane (with is_inside_tree look_at guard) in SurfaceVfxController wired in rally_stage.gd alongside working rain/snow cockpit wipers. Tests: 241 passed, 0 failed. OpenGL3 desert_city_mirage audit: 1/1 PASS (wc=0.12%, bc=1.76%, dc=642, 0 shader errors).",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:41:13Z"
     },
     {
       "id": "S7.1.1",
