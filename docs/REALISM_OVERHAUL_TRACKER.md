@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`41 / 56` (73.2%)**  
-**Status Breakdown:** `VERIFIED`: 41 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 15  
-**Active Subphase:** `NONE` | **Next Queued:** `S5.2.1`
+**Verified Progress:** **`42 / 56` (75.0%)**  
+**Status Breakdown:** `VERIFIED`: 42 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 14  
+**Active Subphase:** `NONE` | **Next Queued:** `S5.3.1`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -13,7 +13,7 @@
 | `S2` | Spline Road Kit, Colliders, Surface Truth & Vehicle Physics | 7 | 7 | 100.0% |
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 5 | 5 | 100.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 7 | 7 | 100.0% |
-| `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 2 | 5 | 40.0% |
+| `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 3 | 5 | 60.0% |
 | `S6` | Night Driving, Visibility, Lighting & Weather FX | 0 | 5 | 0.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 0 | 4 | 0.0% |
 | `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 0 | 3 | 0.0% |
@@ -62,7 +62,7 @@
 | `S4.4.2` | `S4` | `4.4` | `blender-microdetail-artist` | `VERIFIED` | Upgrade sidewalks and rally hairpins with vertex-animated pedestrians/spectators behind curbs/barriers | gl_compatibility crowd_pedestrian_anim.gdshader (0 texture samplers, distance-faded cheering/arm-wave/bounce + MultiMesh.use_colors seasonal outfits), articulated humanoid mesh replacing static CapsuleMesh UrbanPedestrians safely behind curbs, cheering RallySpectatorsMMI behind rural marshal tape zones, ShadersPrewarmed: 8; 231/231 PASS, live OpenGL3 82/82 captures 0 shader errors (club_forest dc=544, NYC dc=620, Desert dc=630, Russian dc=645 <=650), security_audit & framework PASS |
 | `S5.1.1` | `S5` | `5.1` | `blender-microdetail-artist` | `VERIFIED` | Upgrade all 23 vehicles with smooth normals, panel gaps, splitters, mirrors, wipers, exhausts & tucked suspension | 256x256 mipmapped panel-gap normal map in PbrMaterialFactory, area-weighted crease-aware smooth normals (52 deg) in GlbVehicleAdapter, AABB-scaled ExteriorMicrodetails (splitter, grille, mirrors, door handles, wipers, front/rear tow hooks, 4 mudflaps, twin exhaust tips) on all 9 CC0 GLBs, universal FrontSplitter/FrontGrille/FrontTowHook across all 14 procedural cars in RallyVehicleRig, tucked suspension clamping (fixing Q-Dakar clipping), test_all_23_vehicles_exterior_microdetails_and_tucked_suspension(); 232/232 PASS, 82/82 OpenGL3 captures 0 errors, security_audit & framework PASS |
 | `S5.1.2` | `S5` | `5.1` | `blender-microdetail-artist` | `VERIFIED` | Add multi-spoke rims, brake rotors/calipers, transparent tinted glass, 3D headlights/taillights & dirt/snow masks | Transparent tinted safety glass (alpha=0.42 procedural / 0.46 GLB, DEPTH_DRAW_OPAQUE_ONLY) fixing opaque pitch-black windshields on all 23 vehicles; 3D headlight housings + LED projectors, multi-segment emissive taillights driven by VehicleTelemetry.braking_active, visible brake rotors + glowing painted calipers, and progressive dirt/mud/snow wear masks (apply_wear_state()) on all 9 CC0 GLB cars; 233/233 PASS, 82/82 OpenGL3 captures 0 errors, garage_turntable visually confirmed, security_audit & framework PASS |
-| `S5.2.1` | `S5` | `5.2` | `blender-microdetail-artist` | `TODO` | Add shared class-matched cockpit interiors (dash, roll-cage, seats, animated wheel, live digital gauge, mirror) | — |
+| `S5.2.1` | `S5` | `5.2` | `blender-microdetail-artist` | `VERIFIED` | Add shared class-matched cockpit interiors (dash, roll-cage, seats, animated wheel, live digital gauge, mirror) | Shared CockpitInteriorBuilder wired into all 14 procedural (RallyVehicleRig) and 9 CC0 GLB (GlbVehicleAdapter) vehicles: dashboard, FIA roll-cage, bucket seats, A-pillars, rearview mirror, animated steering wheel, live digital KM/H/gear/RPM Label3D cluster, 5-LED shift bar, animated sequential shifter kick & handbrake; AI/midrise culling keeps OpenGL3 NYC dc=637 / Desert dc=644 / Russian dc=642 (all <=650); 234/234 PASS, security_audit & framework PASS |
 | `S5.3.1` | `S5` | `5.3` | `vehicle-dynamics-engineer` | `TODO` | Wire VehicleDamageController to mesh crumple/debris, cracked glass, broken lights, engine smoke & garage repair | — |
 | `S5.3.2` | `S5` | `5.3` | `racing-ai-gameplay-engineer` | `TODO` | Expand Garage UI customization and replace dark turntable void with a lit motorsport service bay showroom | — |
 | `S6.1.1` | `S6` | `6.1` | `shader-compat-architect` | `TODO` | Replace pitch-black night void with deep indigo sky, starfield, moon rim light & ambient floor 0.22-0.32 | — |

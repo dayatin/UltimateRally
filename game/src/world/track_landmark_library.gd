@@ -635,7 +635,17 @@ static func spawn_landmarks_for_stage(
 				part_xfs[ii] = (inst_xfs[ii] as Transform3D) * rel_xf
 			# Only main structural body (pi == 0) casts directional shadows on tall hero buildings;
 			# flush window panes, trim strips & mid-rise infill skip shadow cascades to stay <= 650 DC.
-			var is_midrise_infill: bool = (aid == "bldg_nyc_tenement_01" or aid == "bldg_nyc_soho_loft_01" or aid == "bldg_nyc_corner_plaza_01")
+			var is_midrise_infill: bool = (
+				aid == "bldg_nyc_tenement_01"
+				or aid == "bldg_nyc_soho_loft_01"
+				or aid == "bldg_nyc_corner_plaza_01"
+				or aid == "bldg_nyc_brownstone_block_01"
+				or aid == "bldg_desert_courtyard_villa_01"
+				or aid == "bldg_desert_souk_arcade_01"
+				or aid == "bldg_russian_neoclassical_01"
+				or aid == "bldg_russian_constructivist_01"
+				or aid == "bldg_russian_imperial_arcade_01"
+			)
 			var part_shadow: bool = do_shadow and (not aid.begins_with("bldg_") or (pi == 0 and not is_midrise_infill))
 			var mm_node_name: String = "Batch_%s_%d_%s" % [aid, pi, "sh" if part_shadow else "nosh"]
 			_add_multimesh(root, mm_node_name, part_mesh, null, part_xfs, 0.0, part_shadow)

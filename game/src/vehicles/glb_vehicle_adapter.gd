@@ -30,6 +30,9 @@ var _caliper_mat: StandardMaterial3D = null
 var _dirt_wear: float = 0.0
 var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
 var _brake_heat: float = 0.0
+var _cockpit_handles: Dictionary = {}
+var _prev_gear: int = 1
+var _shifter_kick_s: float = 0.0
 
 
 func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_deg: float = 0.0) -> bool:
@@ -62,6 +65,9 @@ func load_glb_vehicle(res_path: String, scale_factor: float = 1.0, yaw_offset_de
 	_apply_weighted_smooth_normals(_model_root)
 	_polish_glb_materials(_model_root)
 	_attach_exterior_microdetails(_model_root)
+	var b_cp: AABB = compute_model_bounds()
+	var sc_cp: float = clampf(b_cp.size.x * _model_root.scale.x / 1.82, 0.78, 1.18)
+	_cockpit_handles = CockpitInteriorBuilder.build_cockpit_extras(_body_pivot, 0.0, true, sc_cp, 0.0, 0.12)
 	_build_contact_shadow(_model_root)
 	_is_loaded = true
 	return true
@@ -98,6 +104,9 @@ func clear_model() -> void:
 	_caliper_mat = null
 	_dirt_wear = 0.0
 	_brake_heat = 0.0
+	_cockpit_handles.clear()
+	_prev_gear = 1
+	_shifter_kick_s = 0.0
 	_is_loaded = false
 
 
@@ -176,6 +185,17 @@ func update_from_telemetry(telemetry: VehicleTelemetry, config: VehicleConfig, d
 		_caliper_mat.emission_enabled = _brake_heat > 0.12
 		_caliper_mat.emission = Color(1.0, 0.24, 0.04)
 		_caliper_mat.emission_energy_multiplier = _brake_heat * 1.4
+	# S5.2.1: Drive shared CC0 GLB cockpit digital display, shift LEDs, steering wheel & handbrake
+	var cp_st: Dictionary = CockpitInteriorBuilder.update_cockpit_telemetry(_cockpit_handles, telemetry, config, _prev_gear, _shifter_kick_s, delta)
+	_prev_gear = int(cp_st["gear"])
+	_shifter_kick_s = float(cp_st["kick_s"])
+	var g_sw: Node3D = _cockpit_handles.get("steering_wheel") as Node3D
+	if g_sw != null and telemetry.wheel_states.size() >= 2:
+		var avg_knuckle: float = 0.5 * (telemetry.wheel_states[0].steer_angle_rad + telemetry.wheel_states[1].steer_angle_rad)
+		g_sw.rotation.z = lerpf(g_sw.rotation.z, clampf(avg_knuckle * 10.0, -3.5, 3.5), clampf(delta * 16.0, 0.0, 1.0))
+	var g_hb: Node3D = _cockpit_handles.get("handbrake_lever") as Node3D
+	if g_hb != null:
+		g_hb.rotation.x = lerpf(g_hb.rotation.x, 0.55 if braking_on else 0.0, clampf(delta * 18.0, 0.0, 1.0))
 
 
 func _discover_wheels(node: Node) -> void:
@@ -528,6 +548,12 @@ func _apply_spec_to_glb_nodes(node: Node, spec: VehicleBuildSpec) -> void:
 func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = true) -> void:
 	if _model_root == null:
 		return
+	var cp_root: Node3D = _cockpit_handles.get("root") as Node3D
+	if cp_root != null:
+		cp_root.visible = is_player
+	var det_root: Node3D = _body_pivot.get_node_or_null("ExteriorMicrodetails") as Node3D if _body_pivot != null else null
+	if det_root != null:
+		det_root.visible = is_player or tier != RallyEnums.QualityTier.LOW
 	var vis_end: float = 0.0 if is_player else 260.0
 	if not is_player:
 		match tier:

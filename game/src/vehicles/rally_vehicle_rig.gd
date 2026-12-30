@@ -55,6 +55,9 @@ var _brake_heat: float = 0.0
 var _mudflap_nodes: Array[Node3D] = []
 var _brake_disc_materials: Array[StandardMaterial3D] = []
 var _roof_antenna: Node3D
+var _cockpit_handles: Dictionary = {}
+var _prev_gear: int = 1
+var _shifter_kick_s: float = 0.0
 var _base_paint_color: Color = Color(0.84, 0.08, 0.06)
 var _dirt_tint: Color = Color(0.42, 0.34, 0.24)
 var _headlights_enabled: bool = false
@@ -378,6 +381,8 @@ func _build_rig() -> void:
 	handbrake_lever.position = Vector3(0.06, 0.34, -0.16)
 	_add_box(handbrake_lever, "HandbrakeShaft", Vector3(0.028, 0.32, 0.028), Vector3(0.0, 0.16, 0.0), chrome_mat)
 	body_root.add_child(handbrake_lever)
+	# S5.2.1: Shared cockpit extras (A-pillars, rearview mirror, live digital speed/gear/RPM, 5 shift LEDs, animated shifter)
+	_cockpit_handles = CockpitInteriorBuilder.build_cockpit_extras(body_root, cage_drop, false)
 
 	steering_wheel = Node3D.new()
 	steering_wheel.name = "SteeringWheel"
@@ -634,6 +639,9 @@ func update_from_telemetry(
 		dash_shift_material.albedo_color = shift_col
 		dash_shift_material.emission = shift_col
 		dash_shift_material.emission_energy_multiplier = lerpf(0.6, 2.8, rpm_ratio)
+	var cp_state: Dictionary = CockpitInteriorBuilder.update_cockpit_telemetry(_cockpit_handles, telemetry, config, _prev_gear, _shifter_kick_s, dt)
+	_prev_gear = int(cp_state["gear"])
+	_shifter_kick_s = float(cp_state["kick_s"])
 
 	var precip: float = maxf(weather.rain_intensity, weather.snow_intensity) if weather != null else 0.0
 	if precip > 0.12:
@@ -937,6 +945,14 @@ static func _should_cast_car_shadow(gi: GeometryInstance3D, is_player: bool) -> 
 func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = false) -> void:
 	_lod_tier = tier
 	_is_player_rig = is_player
+	var cp_root: Node3D = _cockpit_handles.get("root") as Node3D
+	if cp_root != null:
+		cp_root.visible = is_player
+	# Skip interior cockpit draw calls on distant/AI opponent rigs
+	for int_name: String in ["DashboardCowl", "DashShiftBar", "DriverTorso", "CoDriverTorso", "DriverSeatBase", "CoDriverSeatBase", "PaceNoteBinder", "SequentialShifter", "HandbrakeLever"]:
+		var int_n: Node3D = body_root.get_node_or_null(int_name) as Node3D if body_root != null else null
+		if int_n != null:
+			int_n.visible = is_player
 	lod_config = LodChainConfig.new().scaled_for_tier(tier)
 
 	if is_player:

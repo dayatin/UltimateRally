@@ -630,3 +630,36 @@ func test_transparent_safety_glass_3d_lights_calipers_and_dirt_masks() -> String
 	if not worn_ok:
 		return "GLB progressive dirt/mud wear mask failed to roughen clearcoat paint"
 	return ""
+
+
+func test_shared_class_matched_cockpit_interiors_all_vehicles() -> String:
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 35.0
+	tel.rpm = 6800.0
+	tel.gear = 4
+	# 1. Procedural RallyVehicleRig cockpit extras + live digital readout + 5 shift LEDs
+	var proc_cfg: VehicleConfig = VehicleConfig.new()
+	var rig: RallyVehicleRig = RallyVehicleRig.new(proc_cfg)
+	rig.update_from_telemetry(tel, InputState.new(), null, null, false, 0.05)
+	var disp_p: Label3D = rig.body_root.find_child("CockpitDigitalDisplay", true, false) as Label3D
+	var rvm_p: Node = rig.body_root.find_child("RearviewMirror", true, false)
+	var apl_p: Node = rig.body_root.find_child("APillar_L", true, false)
+	var led_p: Node = rig.body_root.find_child("ShiftLED_4", true, false)
+	var p_ok: bool = disp_p != null and disp_p.text.find("126") >= 0 and disp_p.text.find("G4") >= 0 and rvm_p != null and apl_p != null and led_p != null
+	rig.free()
+	if not p_ok:
+		return "Procedural RallyVehicleRig missing S5.2.1 live digital cockpit display/mirror/A-pillars/LEDs"
+
+	# 2. CC0 GLB shared cockpit shell (dash, roll-cage, seats, steering wheel, digital display, mirror, A-pillars)
+	var entry: Dictionary = VehicleRoster.get_vehicle_by_id(&"car_ext_quaternius_suv")
+	var adapter: GlbVehicleAdapter = GlbVehicleAdapter.new()
+	adapter.load_glb_vehicle(str(entry["external_glb_path"]), float(entry.get("glb_scale", 1.0)), float(entry.get("glb_yaw_offset_deg", 180.0)))
+	adapter.update_from_telemetry(tel, entry["config"] as VehicleConfig, 0.05)
+	var disp_g: Label3D = adapter.find_child("CockpitDigitalDisplay", true, false) as Label3D
+	var sw_g: Node = adapter.find_child("GlbSteeringWheel", true, false)
+	var cage_g: Node = adapter.find_child("GlbRollCageTop", true, false)
+	var g_ok: bool = disp_g != null and disp_g.text.find("126") >= 0 and sw_g != null and cage_g != null
+	adapter.free()
+	if not g_ok:
+		return "CC0 GLB vehicle missing shared S5.2.1 class-matched cockpit shell"
+	return ""
