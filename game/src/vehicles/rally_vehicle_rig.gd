@@ -64,6 +64,8 @@ var _headlights_enabled: bool = false
 var applied_build_spec: VehicleBuildSpec = null
 var applied_plate_text: String = ""
 var applied_race_number: String = ""
+var caliper_material: StandardMaterial3D
+var glass_material: StandardMaterial3D
 
 
 func apply_build_spec(spec: VehicleBuildSpec) -> void:
@@ -71,11 +73,39 @@ func apply_build_spec(spec: VehicleBuildSpec) -> void:
 		return
 	applied_build_spec = spec
 	apply_livery_colors(spec.get_paint_color(), spec.get_secondary_color(), spec.get_paint_metallic(), spec.get_paint_roughness())
-	if rear_wing != null:
-		rear_wing.visible = (spec.aero_kit != &"clean_street")
+	apply_aero_kit(spec.aero_kit)
 	apply_wheel_rim_color(spec.get_rim_color())
+	apply_caliper_color(spec.get_caliper_color())
+	apply_window_tint(spec.window_tint)
 	set_mudflaps_visible(spec.mudflaps_installed)
 	apply_plate_and_number(spec.plate_text, spec.get_race_number(), spec.get_paint_color())
+
+
+func apply_aero_kit(aero_kit: StringName) -> void:
+	if rear_wing != null:
+		rear_wing.visible = (aero_kit != &"clean_street")
+		match aero_kit:
+			&"widebody_gp":
+				rear_wing.scale = Vector3(1.14, 1.08, 1.12)
+			&"stock":
+				rear_wing.scale = Vector3(0.92, 0.88, 0.92)
+			_:
+				rear_wing.scale = Vector3.ONE
+	if body_root != null:
+		var splitter: Node3D = body_root.find_child("FrontSplitter", true, false) as Node3D
+		if splitter != null:
+			splitter.scale = Vector3(1.08, 1.15, 1.22) if aero_kit == &"widebody_gp" else Vector3.ONE
+
+
+func apply_caliper_color(caliper_col: Color) -> void:
+	if caliper_material != null:
+		caliper_material.albedo_color = PbrMaterialFactory.clamp_pbr_albedo(caliper_col)
+
+
+func apply_window_tint(tint: float) -> void:
+	if glass_material != null:
+		var t: float = clampf(tint, 0.08, 0.65)
+		glass_material.albedo_color = Color(0.11, 0.16, 0.22, clampf(0.26 + t * 0.62, 0.28, 0.72))
 
 
 func apply_plate_and_number(plate_text: String, race_number: String = "", accent_color: Color = Color(0.84, 0.12, 0.08)) -> void:
@@ -159,7 +189,9 @@ func _build_rig() -> void:
 	rain_fog_light_material.emission_energy_multiplier = 0.0
 
 	var chrome_mat: StandardMaterial3D = PbrMaterialFactory.create_brushed_metal_material(Color(0.84, 0.86, 0.88), 0.18)
-	var caliper_mat: StandardMaterial3D = PbrMaterialFactory.create_anodized_metal_material(Color(0.86, 0.12, 0.08))
+	caliper_material = PbrMaterialFactory.create_anodized_metal_material(Color(0.86, 0.12, 0.08))
+	var caliper_mat: StandardMaterial3D = caliper_material
+	glass_material = PbrMaterialFactory.create_automotive_glass_material().duplicate() as StandardMaterial3D
 	var mudflap_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.76, 0.10, 0.08))
 
 	body_root = Node3D.new()
@@ -177,6 +209,7 @@ func _build_rig() -> void:
 	var glass_mi: MeshInstance3D = MeshInstance3D.new()
 	glass_mi.name = "GreenhouseGlass"
 	glass_mi.mesh = RallyCarMeshBuilder.build_glass_greenhouse_mesh(b_style)
+	glass_mi.set_surface_override_material(0, glass_material)
 	body_root.add_child(glass_mi)
 
 	# Far-distance low-poly silhouette proxy for distant AI vehicles beyond lod2_end_m

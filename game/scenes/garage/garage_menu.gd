@@ -4,6 +4,7 @@ var profile: SaveProfileData
 var save_path: String = SaveManager.DEFAULT_SAVE_PATH
 var selected_vehicle_id: StringName = &"rally_fwd_junior"
 var current_tuning: VehicleTuningSetup = VehicleTuningSetup.new()
+var current_build_spec: VehicleBuildSpec = VehicleBuildSpec.new()
 
 var turntable: Node3D
 var preview_rig: RallyVehicleRig
@@ -19,6 +20,9 @@ var race_button: Button
 var status_label: Label
 var wing_toggle: CheckButton
 var mudflaps_toggle: CheckButton
+var plate_input: LineEdit
+var tint_slider: HSlider
+var tint_value_label: Label
 
 var _sliders: Dictionary = {}
 var _slider_values: Dictionary = {}
@@ -26,6 +30,9 @@ var _upgrade_buttons: Dictionary = {}
 var _roster_buttons: Dictionary = {}
 var _stat_bars: Dictionary = {}
 var _stat_values: Dictionary = {}
+var _finish_buttons: Dictionary = {}
+var _rim_style_buttons: Dictionary = {}
+var _aero_buttons: Dictionary = {}
 var _ui_root: Control
 var _left_panel: PanelContainer
 var _center_dock: PanelContainer
@@ -52,107 +59,13 @@ func _process(delta: float) -> void:
 
 
 func _build_studio_3d() -> void:
-	# Dramatic moody automotive studio environment
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.055, 0.068, 0.092)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.38, 0.48)
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
-	env.tonemap_white = 6.5
-	env.glow_enabled = true
-	env.glow_intensity = 0.16
-	env.glow_bloom = 0.0
-	var w_env: WorldEnvironment = WorldEnvironment.new()
-	w_env.environment = env
-	add_child(w_env)
-
-	# 3-point studio lighting: warm key, cool fill, crisp rim (calibrated <= 5% white-clip)
-	var key_light: DirectionalLight3D = DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-36.0, 38.0, 0.0)
-	key_light.light_color = Color(1.0, 0.96, 0.90)
-	key_light.light_energy = 1.60
-	key_light.shadow_enabled = true
-	add_child(key_light)
-
-	var fill_light: DirectionalLight3D = DirectionalLight3D.new()
-	fill_light.rotation_degrees = Vector3(-22.0, -135.0, 0.0)
-	fill_light.light_color = Color(0.62, 0.78, 1.0)
-	fill_light.light_energy = 0.70
-	add_child(fill_light)
-
-	var rim_spot: SpotLight3D = SpotLight3D.new()
-	rim_spot.position = Vector3(-4.2, 3.6, -4.6)
-	rim_spot.look_at_from_position(rim_spot.position, Vector3(0.0, 0.65, 0.0), Vector3.UP)
-	rim_spot.light_color = Color(0.98, 0.62, 0.34)
-	rim_spot.light_energy = 3.6
-	rim_spot.spot_range = 16.0
-	rim_spot.spot_angle = 45.0
-	add_child(rim_spot)
-
-	# Wide dark studio floor
-	var floor_mi: MeshInstance3D = MeshInstance3D.new()
-	var floor_mesh: PlaneMesh = PlaneMesh.new()
-	floor_mesh.size = Vector2(40.0, 40.0)
-	var floor_mat: StandardMaterial3D = StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.045, 0.055, 0.072)
-	floor_mat.metallic = 0.14
-	floor_mat.roughness = 0.80
-	floor_mesh.material = floor_mat
-	floor_mi.mesh = floor_mesh
-	floor_mi.position = Vector3(0.0, -0.17, 0.0)
-	add_child(floor_mi)
-
-	turntable = Node3D.new()
-	turntable.name = "Turntable"
-	turntable.rotation_degrees = Vector3(0.0, 152.0, 0.0)
-	add_child(turntable)
-
-	# Dark matte graphite turntable pad (prevents blinding specular blowout under tyres)
-	var pad_mi: MeshInstance3D = MeshInstance3D.new()
-	var pad_mesh: CylinderMesh = CylinderMesh.new()
-	pad_mesh.top_radius = 3.25
-	pad_mesh.bottom_radius = 3.45
-	pad_mesh.height = 0.16
-	pad_mesh.radial_segments = 64
-	var pad_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pad_mat.albedo_color = Color(0.09, 0.10, 0.13)
-	pad_mat.metallic = 0.18
-	pad_mat.roughness = 0.74
-	pad_mesh.material = pad_mat
-	pad_mi.mesh = pad_mesh
-	pad_mi.position = Vector3(0.0, -0.08, 0.0)
-	turntable.add_child(pad_mi)
-
-	# Subtle glowing motorsport ring around turntable edge
-	var ring_mi: MeshInstance3D = MeshInstance3D.new()
-	var ring_mesh: TorusMesh = TorusMesh.new()
-	ring_mesh.inner_radius = 3.22
-	ring_mesh.outer_radius = 3.27
-	ring_mesh.rings = 64
-	ring_mesh.ring_segments = 12
-	var ring_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ring_mat.albedo_color = ACCENT_ORANGE
-	ring_mat.emission_enabled = true
-	ring_mat.emission = ACCENT_ORANGE
-	ring_mat.emission_energy_multiplier = 2.0
-	ring_mesh.material = ring_mat
-	ring_mi.mesh = ring_mesh
-	ring_mi.position = Vector3(0.0, 0.0, 0.0)
-	turntable.add_child(ring_mi)
-
-	var probe: ReflectionProbe = LightingAndQualityManager.create_vehicle_reflection_probe(Vector3(14.0, 7.0, 14.0), ReflectionProbe.UPDATE_ONCE)
-	probe.name = "GarageReflectionProbe"
-	probe.position = Vector3(0.0, 2.2, 0.0)
-	add_child(probe)
+	turntable = ServiceBayShowroomBuilder.build_showroom(self, ACCENT_ORANGE, 152.0)
 
 	camera = Camera3D.new()
 	camera.fov = 44.0
-	camera.position = Vector3(4.35, 1.72, 4.95)
+	camera.position = Vector3(4.15, 1.58, 5.15)
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.50, 0.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.56, -0.35), Vector3.UP)
 
 
 func _make_glass_panel(bg_col: Color = Color(0.06, 0.08, 0.11, 0.86), border_col: Color = Color(0.24, 0.30, 0.38, 0.65), radius: int = 10) -> StyleBoxFlat:
@@ -371,7 +284,7 @@ func _build_garage_ui() -> void:
 	_right_panel.add_child(right_scroll)
 
 	var liv_hdr: Label = Label.new()
-	liv_hdr.text = "LIVERY & AERO"
+	liv_hdr.text = "LIVERY, PAINT & PLATE"
 	liv_hdr.add_theme_font_size_override("font_size", 14)
 	liv_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
 	right_box.add_child(liv_hdr)
@@ -394,12 +307,119 @@ func _build_garage_ui() -> void:
 		liv_grid.add_child(lb)
 	right_box.add_child(liv_grid)
 
+	var paint_hdr: Label = Label.new()
+	paint_hdr.text = "PRIMARY PAINT"
+	paint_hdr.add_theme_font_size_override("font_size", 12)
+	paint_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(paint_hdr)
+
+	var paint_grid: GridContainer = GridContainer.new()
+	paint_grid.columns = 4
+	paint_grid.add_theme_constant_override("h_separation", 4)
+	paint_grid.add_theme_constant_override("v_separation", 4)
+	for sw: Array in [
+		["Crimson", "c21714"],
+		["Cobalt", "1a52c7"],
+		["Emerald", "1a8f47"],
+		["Solar", "e0ad14"],
+		["Alpine", "d8dde6"],
+		["Carbon", "242933"],
+		["Titanium", "68707a"],
+		["Papaya", "e86a17"],
+	]:
+		var sw_name: String = str(sw[0])
+		var sw_hex: String = str(sw[1])
+		var sw_col: Color = Color.html(sw_hex)
+		var pb: Button = Button.new()
+		pb.text = sw_name
+		pb.custom_minimum_size = Vector2(74.0, 24.0)
+		pb.add_theme_font_size_override("font_size", 10)
+		pb.add_theme_stylebox_override("normal", _make_button_style(sw_col.darkened(0.20), sw_col.lightened(0.22), 5))
+		if sw_col.get_luminance() > 0.58:
+			pb.add_theme_color_override("font_color", Color(0.10, 0.12, 0.15))
+		pb.pressed.connect(func() -> void: apply_paint_color(sw_name, sw_hex))
+		paint_grid.add_child(pb)
+	right_box.add_child(paint_grid)
+
+	var fin_hdr: Label = Label.new()
+	fin_hdr.text = "PAINT FINISH"
+	fin_hdr.add_theme_font_size_override("font_size", 12)
+	fin_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(fin_hdr)
+
+	var fin_row: HBoxContainer = HBoxContainer.new()
+	fin_row.add_theme_constant_override("separation", 4)
+	for fin_id: StringName in VehicleBuildSpec.VALID_FINISHES:
+		var fb: Button = Button.new()
+		fb.name = "Finish_" + String(fin_id)
+		fb.text = String(fin_id).capitalize()
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.custom_minimum_size = Vector2(56.0, 24.0)
+		fb.add_theme_font_size_override("font_size", 10)
+		fb.pressed.connect(func() -> void: apply_paint_finish(fin_id))
+		fin_row.add_child(fb)
+		_finish_buttons[String(fin_id)] = fb
+	right_box.add_child(fin_row)
+
+	var plate_row: HBoxContainer = HBoxContainer.new()
+	plate_row.add_theme_constant_override("separation", 6)
+	var plate_lbl: Label = Label.new()
+	plate_lbl.text = "PLATE"
+	plate_lbl.custom_minimum_size = Vector2(46.0, 26.0)
+	plate_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plate_lbl.add_theme_font_size_override("font_size", 11)
+	plate_lbl.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	plate_input = LineEdit.new()
+	plate_input.name = "PlateLineEdit"
+	plate_input.max_length = 8
+	plate_input.placeholder_text = "HRZ-101"
+	plate_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	plate_input.text_submitted.connect(func(txt: String) -> void: apply_custom_plate(txt))
+	var plate_btn: Button = Button.new()
+	plate_btn.text = "Apply"
+	plate_btn.custom_minimum_size = Vector2(64.0, 26.0)
+	plate_btn.add_theme_font_size_override("font_size", 11)
+	plate_btn.pressed.connect(func() -> void: apply_custom_plate(plate_input.text))
+	plate_row.add_child(plate_lbl)
+	plate_row.add_child(plate_input)
+	plate_row.add_child(plate_btn)
+	right_box.add_child(plate_row)
+
+	var aero_hdr: Label = Label.new()
+	aero_hdr.text = "AERO KIT & GLASS TINT"
+	aero_hdr.add_theme_font_size_override("font_size", 12)
+	aero_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(aero_hdr)
+
+	var aero_grid: GridContainer = GridContainer.new()
+	aero_grid.columns = 2
+	aero_grid.add_theme_constant_override("h_separation", 4)
+	aero_grid.add_theme_constant_override("v_separation", 4)
+	for ak: Array in [
+		[&"stock", "Stock"],
+		[&"rally_wing", "Rally Wing"],
+		[&"widebody_gp", "Widebody GP"],
+		[&"clean_street", "Clean Street"],
+	]:
+		var ak_id: StringName = ak[0] as StringName
+		var ab: Button = Button.new()
+		ab.name = "Aero_" + String(ak_id)
+		ab.text = str(ak[1])
+		ab.custom_minimum_size = Vector2(148.0, 24.0)
+		ab.add_theme_font_size_override("font_size", 10)
+		ab.pressed.connect(func() -> void: apply_aero_kit(ak_id))
+		aero_grid.add_child(ab)
+		_aero_buttons[String(ak_id)] = ab
+	right_box.add_child(aero_grid)
+
 	wing_toggle = CheckButton.new()
 	wing_toggle.text = "WRC Rear Aero Wing"
 	wing_toggle.button_pressed = true
 	wing_toggle.toggled.connect(func(on: bool) -> void:
 		current_tuning.rear_wing_installed = on
+		current_build_spec.aero_kit = (&"rally_wing" if on else &"clean_street")
 		_refresh_rig_visuals()
+		_refresh_selector_highlights()
 	)
 	right_box.add_child(wing_toggle)
 
@@ -408,9 +428,60 @@ func _build_garage_ui() -> void:
 	mudflaps_toggle.button_pressed = true
 	mudflaps_toggle.toggled.connect(func(on: bool) -> void:
 		current_tuning.mudflaps_installed = on
+		current_build_spec.mudflaps_installed = on
 		_refresh_rig_visuals()
 	)
 	right_box.add_child(mudflaps_toggle)
+
+	var tint_row: HBoxContainer = HBoxContainer.new()
+	var tint_lbl: Label = Label.new()
+	tint_lbl.text = "Window Tint"
+	tint_lbl.custom_minimum_size = Vector2(114.0, 22.0)
+	tint_lbl.add_theme_font_size_override("font_size", 12)
+	tint_slider = HSlider.new()
+	tint_slider.name = "WindowTintSlider"
+	tint_slider.min_value = 0.08
+	tint_slider.max_value = 0.65
+	tint_slider.step = 0.02
+	tint_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tint_value_label = Label.new()
+	tint_value_label.custom_minimum_size = Vector2(44.0, 22.0)
+	tint_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tint_value_label.add_theme_font_size_override("font_size", 12)
+	tint_slider.value_changed.connect(func(val: float) -> void:
+		apply_window_tint(val)
+	)
+	tint_row.add_child(tint_lbl)
+	tint_row.add_child(tint_slider)
+	tint_row.add_child(tint_value_label)
+	right_box.add_child(tint_row)
+
+	var rim_hdr: Label = Label.new()
+	rim_hdr.text = "WHEEL RIM STYLE"
+	rim_hdr.add_theme_font_size_override("font_size", 12)
+	rim_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(rim_hdr)
+
+	var rim_grid: GridContainer = GridContainer.new()
+	rim_grid.columns = 2
+	rim_grid.add_theme_constant_override("h_separation", 4)
+	rim_grid.add_theme_constant_override("v_separation", 4)
+	for rs: Array in [
+		[&"rally_multi", "Rally Multi"],
+		[&"turbines", "Turbines"],
+		[&"mesh_gold", "Mesh Gold"],
+		[&"steel_raid", "Steel Raid"],
+	]:
+		var rs_id: StringName = rs[0] as StringName
+		var rb2: Button = Button.new()
+		rb2.name = "RimStyle_" + String(rs_id)
+		rb2.text = str(rs[1])
+		rb2.custom_minimum_size = Vector2(148.0, 24.0)
+		rb2.add_theme_font_size_override("font_size", 10)
+		rb2.pressed.connect(func() -> void: apply_rim_style(rs_id))
+		rim_grid.add_child(rb2)
+		_rim_style_buttons[String(rs_id)] = rb2
+	right_box.add_child(rim_grid)
 
 	var whl_hdr: Label = Label.new()
 	whl_hdr.text = "WHEEL FINISH"
@@ -442,6 +513,38 @@ func _build_garage_ui() -> void:
 		wb.pressed.connect(func() -> void: apply_wheel_finish(w_name, w_col))
 		whl_row.add_child(wb)
 	right_box.add_child(whl_row)
+
+	var cal_hdr: Label = Label.new()
+	cal_hdr.text = "BRAKE CALIPERS"
+	cal_hdr.add_theme_font_size_override("font_size", 12)
+	cal_hdr.add_theme_color_override("font_color", Color(0.66, 0.74, 0.84))
+	right_box.add_child(cal_hdr)
+
+	var cal_row: GridContainer = GridContainer.new()
+	cal_row.columns = 3
+	cal_row.add_theme_constant_override("h_separation", 4)
+	cal_row.add_theme_constant_override("v_separation", 4)
+	for cf: Array in [
+		["Red", "d9211a"],
+		["Yellow", "f2b705"],
+		["Cyan", "00a8e8"],
+		["Green", "26b85a"],
+		["Orange", "f54e1e"],
+		["Silver", "c2c7d1"],
+	]:
+		var c_name: String = str(cf[0])
+		var c_hex: String = str(cf[1])
+		var c_col: Color = Color.html(c_hex)
+		var cb: Button = Button.new()
+		cb.text = c_name
+		cb.custom_minimum_size = Vector2(96.0, 24.0)
+		cb.add_theme_font_size_override("font_size", 10)
+		cb.add_theme_stylebox_override("normal", _make_button_style(c_col.darkened(0.24), c_col.lightened(0.20), 5))
+		if c_col.get_luminance() > 0.58:
+			cb.add_theme_color_override("font_color", Color(0.10, 0.12, 0.15))
+		cb.pressed.connect(func() -> void: apply_caliper_color(c_name, c_hex))
+		cal_row.add_child(cb)
+	right_box.add_child(cal_row)
 
 	var tyre_hdr: Label = Label.new()
 	tyre_hdr.text = "TYRE COMPOUND"
@@ -482,8 +585,10 @@ func _build_garage_ui() -> void:
 	for pair: Array in [
 		["engine_upgrade_level", "ENG"],
 		["turbo_upgrade_level", "TURBO"],
+		["nitrous_level", "NITROUS"],
 		["suspension_upgrade_level", "SUSP"],
 		["brake_upgrade_level", "BRAKE"],
+		["diff_level", "DIFF"],
 	]:
 		var u_key: String = str(pair[0])
 		var u_lbl: String = str(pair[1])
@@ -642,14 +747,17 @@ func select_vehicle_preview(vehicle_id: StringName) -> void:
 	var cfg: VehicleConfig = entry["config"] as VehicleConfig
 
 	var key: String = String(vehicle_id)
+	current_build_spec = profile.get_build_spec(vehicle_id)
 	if profile.vehicle_tunings.has(key) and profile.vehicle_tunings[key] is Dictionary:
 		current_tuning = VehicleTuningSetup.from_dict(profile.vehicle_tunings[key] as Dictionary)
 	else:
-		current_tuning = VehicleTuningSetup.new()
-		if entry.has("primary_color"):
+		current_tuning = current_build_spec.to_tuning_setup()
+		if entry.has("primary_color") and not profile.vehicle_build_specs.has(key):
 			current_tuning.primary_color = entry["primary_color"] as Color
-		if entry.has("secondary_color"):
+		if entry.has("secondary_color") and not profile.vehicle_build_specs.has(key):
 			current_tuning.secondary_color = entry["secondary_color"] as Color
+			current_build_spec.paint_hex = current_tuning.primary_color.to_html(false)
+			current_build_spec.secondary_hex = current_tuning.secondary_color.to_html(false)
 
 	if preview_rig != null:
 		turntable.remove_child(preview_rig)
@@ -701,18 +809,96 @@ func apply_livery_preset(index: int) -> void:
 	current_tuning.secondary_color = p["secondary"] as Color
 	current_tuning.paint_metallic = float(p["metallic"])
 	current_tuning.paint_roughness = float(p["roughness"])
+	current_build_spec.livery_id = StringName(current_tuning.livery_name.to_lower().replace(" ", "_"))
+	current_build_spec.paint_hex = current_tuning.primary_color.to_html(false)
+	current_build_spec.secondary_hex = current_tuning.secondary_color.to_html(false)
+	current_build_spec.paint_finish = &"matte" if current_tuning.paint_roughness >= 0.45 else (&"metallic" if current_tuning.paint_metallic >= 0.45 else &"gloss")
 	_refresh_rig_visuals()
+	_refresh_selector_highlights()
 	status_label.text = "Applied livery: %s" % current_tuning.livery_name
+
+
+func apply_paint_color(label_txt: String, hex_str: String) -> void:
+	var clean_hex: String = VehicleBuildSpec.sanitize_hex(hex_str, "c21714")
+	current_build_spec.paint_hex = clean_hex
+	current_tuning.primary_color = current_build_spec.get_paint_color()
+	_refresh_rig_visuals()
+	status_label.text = "Paint color: %s" % label_txt
+
+
+func apply_paint_finish(finish_id: StringName) -> void:
+	if not (finish_id in VehicleBuildSpec.VALID_FINISHES):
+		return
+	current_build_spec.paint_finish = finish_id
+	current_tuning.paint_metallic = current_build_spec.get_paint_metallic()
+	current_tuning.paint_roughness = current_build_spec.get_paint_roughness()
+	_refresh_rig_visuals()
+	_refresh_selector_highlights()
+	status_label.text = "Paint finish: %s" % String(finish_id).capitalize()
+
+
+func apply_custom_plate(raw_plate: String) -> void:
+	var clean: String = VehicleBuildSpec.sanitize_plate(raw_plate, selected_vehicle_id)
+	current_build_spec.plate_text = clean
+	var latest: VehicleBuildSpec = profile.get_build_spec(selected_vehicle_id)
+	latest.plate_text = clean
+	profile.set_build_spec(latest)
+	if plate_input != null:
+		plate_input.text = clean
+	_refresh_rig_visuals()
+	status_label.text = "License plate: %s" % clean
+
+
+func apply_rim_style(style_id: StringName) -> void:
+	if not (style_id in VehicleBuildSpec.VALID_RIMS):
+		return
+	current_build_spec.rim_style = style_id
+	if style_id == &"mesh_gold":
+		current_build_spec.rim_color_hex = "e0b333"
+		current_tuning.wheel_rim_color = current_build_spec.get_rim_color()
+	_refresh_rig_visuals()
+	_refresh_selector_highlights()
+	status_label.text = "Rim style: %s" % String(style_id).replace("_", " ").capitalize()
+
+
+func apply_caliper_color(label_txt: String, hex_str: String) -> void:
+	current_build_spec.caliper_color_hex = VehicleBuildSpec.sanitize_hex(hex_str, "d9211a")
+	_refresh_rig_visuals()
+	status_label.text = "Caliper finish: %s" % label_txt
+
+
+func apply_aero_kit(aero_id: StringName) -> void:
+	if not (aero_id in VehicleBuildSpec.VALID_AERO):
+		return
+	current_build_spec.aero_kit = aero_id
+	current_tuning.rear_wing_installed = (aero_id != &"clean_street")
+	if wing_toggle != null:
+		wing_toggle.set_pressed_no_signal(current_tuning.rear_wing_installed)
+	_refresh_rig_visuals()
+	_refresh_selector_highlights()
+	status_label.text = "Aero kit: %s" % String(aero_id).replace("_", " ").capitalize()
+
+
+func apply_window_tint(val: float) -> void:
+	current_build_spec.window_tint = clampf(val, 0.08, 0.65)
+	if tint_slider != null:
+		tint_slider.set_value_no_signal(current_build_spec.window_tint)
+	if tint_value_label != null:
+		tint_value_label.text = "%.0f%%" % (current_build_spec.window_tint * 100.0)
+	_refresh_rig_visuals()
 
 
 func apply_wheel_finish(finish_name: String, col: Color) -> void:
 	current_tuning.wheel_rim_color = col
+	current_build_spec.rim_color_hex = col.to_html(false)
 	_refresh_rig_visuals()
 	status_label.text = "Wheel finish: %s" % finish_name
 
 
 func apply_tyre_compound(compound_id: StringName, label_txt: String) -> void:
 	current_tuning.tyre_compound = compound_id
+	if compound_id in VehicleBuildSpec.VALID_TYRES:
+		current_build_spec.tyre_compound = compound_id
 	status_label.text = "Tyre compound: %s" % label_txt
 
 
@@ -720,12 +906,21 @@ func save_current_setup() -> bool:
 	SaveManager.ensure_free_vehicles_unlocked(profile)
 	var existing_spec: VehicleBuildSpec = profile.get_build_spec(selected_vehicle_id)
 	var spec: VehicleBuildSpec = VehicleBuildSpec.from_tuning_setup(selected_vehicle_id, current_tuning)
-	spec.plate_text = existing_spec.plate_text
-	spec.caliper_color_hex = existing_spec.caliper_color_hex
-	spec.rim_style = existing_spec.rim_style
-	spec.window_tint = existing_spec.window_tint
-	spec.nitrous_level = existing_spec.nitrous_level
-	spec.diff_level = existing_spec.diff_level
+	spec.paint_finish = current_build_spec.paint_finish
+	spec.paint_hex = current_tuning.primary_color.to_html(false)
+	spec.secondary_hex = current_tuning.secondary_color.to_html(false)
+	spec.rim_color_hex = current_tuning.wheel_rim_color.to_html(false)
+	spec.plate_text = existing_spec.plate_text if (existing_spec.plate_text != current_build_spec.plate_text and existing_spec.plate_text != VehicleBuildSpec.generate_plate_for_id(selected_vehicle_id)) else current_build_spec.plate_text
+	spec.caliper_color_hex = current_build_spec.caliper_color_hex
+	spec.rim_style = current_build_spec.rim_style
+	spec.window_tint = current_build_spec.window_tint
+	if current_tuning.rear_wing_installed and current_build_spec.aero_kit != &"clean_street":
+		spec.aero_kit = current_build_spec.aero_kit
+	elif not current_tuning.rear_wing_installed:
+		spec.aero_kit = &"clean_street"
+	spec.nitrous_level = clampi(current_build_spec.nitrous_level, 0, 3)
+	spec.diff_level = clampi(current_build_spec.diff_level, 0, 3)
+	current_build_spec = spec
 	profile.vehicle_tunings[String(selected_vehicle_id)] = current_tuning.to_dict()
 	profile.set_build_spec(spec)
 	if selected_vehicle_id in profile.unlocked_vehicles:
@@ -736,9 +931,11 @@ func save_current_setup() -> bool:
 
 func buy_upgrade_for_selected(upgrade_key: String) -> Dictionary:
 	profile.vehicle_tunings[String(selected_vehicle_id)] = current_tuning.to_dict()
+	profile.set_build_spec(current_build_spec)
 	var res: Dictionary = CareerManager.purchase_upgrade(profile, selected_vehicle_id, upgrade_key)
 	if bool(res["ok"]):
-		current_tuning = VehicleTuningSetup.from_dict(profile.vehicle_tunings[String(selected_vehicle_id)] as Dictionary)
+		current_tuning = VehicleTuningSetup.from_dict(profile.vehicle_tunings.get(String(selected_vehicle_id), current_tuning.to_dict()) as Dictionary)
+		current_build_spec = profile.get_build_spec(selected_vehicle_id)
 		save_current_setup()
 		var entry: Dictionary = VehicleRoster.get_vehicle_by_id(selected_vehicle_id)
 		_sync_ui_from_state(entry, entry["config"] as VehicleConfig)
@@ -771,10 +968,11 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 	var dt_name: String = "AWD" if eff.drivetrain == VehicleConfig.DrivetrainType.AWD else ("RWD" if eff.drivetrain == VehicleConfig.DrivetrainType.RWD else "FWD")
 	car_title_label.text = VehicleRoster.format_vehicle_title(entry)
 	car_desc_label.text = str(entry.get("description", ""))
-	car_specs_label.text = "%s | %.0f kg | %.0f Nm | %.2f bar | ENG:%d TRB:%d SUS:%d BRK:%d" % [
+	car_specs_label.text = "%s | %.0f kg | %.0f Nm | %.2f b | ENG:%d TRB:%d N2O:%d SUS:%d BRK:%d DIF:%d" % [
 		dt_name, eff.mass_kg, eff.peak_torque_nm, eff.max_boost_bar,
 		current_tuning.engine_upgrade_level, current_tuning.turbo_upgrade_level,
-		current_tuning.suspension_upgrade_level, current_tuning.brake_upgrade_level
+		current_build_spec.nitrous_level, current_tuning.suspension_upgrade_level,
+		current_tuning.brake_upgrade_level, current_build_spec.diff_level
 	]
 
 	if _stat_bars.has("torque"):
@@ -825,7 +1023,8 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 		var meta: Dictionary = _upgrade_buttons[u_key] as Dictionary
 		var ub: Button = meta["btn"] as Button
 		var u_lbl: String = str(meta["label"])
-		var cur_lv: int = int(current_tuning.get(u_key))
+		var is_spec_only: bool = (u_key == "nitrous_level" or u_key == "diff_level")
+		var cur_lv: int = int(current_build_spec.get(u_key)) if is_spec_only else int(current_tuning.get(u_key))
 		var cost: int = CareerManager.get_upgrade_cost(cur_lv)
 		if not owned:
 			ub.text = "%s: LOCKED" % u_lbl
@@ -836,6 +1035,14 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 		else:
 			ub.text = "%s Lv%d (%d)" % [u_lbl, cur_lv, cost]
 			ub.disabled = profile.credits < cost
+
+	if plate_input != null:
+		plate_input.text = current_build_spec.plate_text
+	if tint_slider != null:
+		tint_slider.set_value_no_signal(current_build_spec.window_tint)
+	if tint_value_label != null:
+		tint_value_label.text = "%.0f%%" % (current_build_spec.window_tint * 100.0)
+	_refresh_selector_highlights()
 
 	wing_toggle.set_pressed_no_signal(current_tuning.rear_wing_installed)
 	if mudflaps_toggle != null:
@@ -849,8 +1056,43 @@ func _sync_ui_from_state(entry: Dictionary, cfg: VehicleConfig) -> void:
 			(_slider_values[prop_key] as Label).text = "%.2f" % val
 
 
+func _refresh_selector_highlights() -> void:
+	for k_var: Variant in _finish_buttons.keys():
+		var k: String = str(k_var)
+		var b: Button = _finish_buttons[k] as Button
+		var active: bool = (k == String(current_build_spec.paint_finish))
+		b.add_theme_stylebox_override("normal", _make_button_style(
+			Color(0.16, 0.34, 0.48) if active else Color(0.10, 0.13, 0.18),
+			ACCENT_CYAN if active else Color(0.24, 0.30, 0.38), 5
+		))
+	for k_var: Variant in _rim_style_buttons.keys():
+		var k: String = str(k_var)
+		var b: Button = _rim_style_buttons[k] as Button
+		var active: bool = (k == String(current_build_spec.rim_style))
+		b.add_theme_stylebox_override("normal", _make_button_style(
+			Color(0.16, 0.34, 0.48) if active else Color(0.10, 0.13, 0.18),
+			ACCENT_CYAN if active else Color(0.24, 0.30, 0.38), 5
+		))
+	for k_var: Variant in _aero_buttons.keys():
+		var k: String = str(k_var)
+		var b: Button = _aero_buttons[k] as Button
+		var active: bool = (k == String(current_build_spec.aero_kit))
+		b.add_theme_stylebox_override("normal", _make_button_style(
+			Color(0.32, 0.20, 0.08) if active else Color(0.10, 0.13, 0.18),
+			ACCENT_ORANGE if active else Color(0.24, 0.30, 0.38), 5
+		))
+
+
 func _refresh_rig_visuals() -> void:
 	var live_spec: VehicleBuildSpec = VehicleBuildSpec.from_tuning_setup(selected_vehicle_id, current_tuning)
+	live_spec.paint_finish = current_build_spec.paint_finish
+	live_spec.plate_text = current_build_spec.plate_text
+	live_spec.rim_style = current_build_spec.rim_style
+	live_spec.caliper_color_hex = current_build_spec.caliper_color_hex
+	live_spec.window_tint = current_build_spec.window_tint
+	live_spec.aero_kit = current_build_spec.aero_kit if current_tuning.rear_wing_installed else &"clean_street"
+	live_spec.nitrous_level = current_build_spec.nitrous_level
+	live_spec.diff_level = current_build_spec.diff_level
 	if preview_rig != null:
 		current_tuning.apply_to_rig(preview_rig)
 		preview_rig.apply_build_spec(live_spec)

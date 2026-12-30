@@ -525,10 +525,10 @@
       "phase": "5.3",
       "agent": "racing-ai-gameplay-engineer",
       "title": "Expand Garage UI customization and replace dark turntable void with a lit motorsport service bay showroom",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "ServiceBayShowroomBuilder replaces dark turntable void on Garage & Main Menu; expanded Garage UI with primary paint, paint finish, sanitized plate editor, rim style, caliper color, aero kit, window tint slider, and NITROUS/DIFF upgrades. RallyVehicleRig.apply_build_spec parity + CareerManager upgrade parity. Tests: 236 passed, 0 failed. OpenGL3 garage audit: wc=0.20%, bc=1.56%, dc=416, 0 violations, 0 SCRIPT ERRORs.",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:18:44Z"
     },
     {
       "id": "S6.1.1",

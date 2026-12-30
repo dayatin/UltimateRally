@@ -15,7 +15,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S5.1.2`: Add multi-spoke rims, lug nuts, treaded tyres, visible brake rotors + painted calipers, transparent tinted safety glass, 3D headlight housings, multi-segment taillights & dirt/mud/snow masks
 - [x] `S5.2.1`: Add shared class-matched cockpit interiors (dash, roll-cage, A-pillars, seats, animated wheel, live digital speed/gear/RPM + shift LEDs, handbrake/shifter, rearview mirror)
 - [x] `S5.3.1`: Wire `VehicleDamageController` to mesh crumple/debris detachment, cracked glass overlay, broken lights, radiator/engine smoke & garage repair
-- [ ] `S5.3.2`: Expand Garage UI with full paint/finish/livery/plate/rim/tyre/aero/caliper/nitrous/performance customization & lit motorsport service bay showroom
+- [x] `S5.3.2`: Expand Garage UI with full paint/finish/livery/plate/rim/tyre/aero/caliper/nitrous/performance customization & lit motorsport service bay showroom
 
 ## Upcoming Stages
 - [ ] **Stage 6 (`S6.1.1`–`S6.3.1`):** Night Driving, Visibility, Lighting & Weather FX

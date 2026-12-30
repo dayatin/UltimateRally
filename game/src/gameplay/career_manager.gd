@@ -157,22 +157,42 @@ static func get_upgrade_cost(current_level: int) -> int:
 static func purchase_upgrade(profile: SaveProfileData, vehicle_id: StringName, upgrade_key: String) -> Dictionary:
 	if not (vehicle_id in profile.unlocked_vehicles):
 		return {"ok": false, "reason": "VEHICLE_LOCKED"}
-	var valid_keys: Array[String] = ["engine_upgrade_level", "turbo_upgrade_level", "suspension_upgrade_level", "brake_upgrade_level"]
+	var valid_keys: Array[String] = [
+		"engine_upgrade_level",
+		"turbo_upgrade_level",
+		"suspension_upgrade_level",
+		"brake_upgrade_level",
+		"nitrous_level",
+		"diff_level",
+	]
 	if not (upgrade_key in valid_keys):
 		return {"ok": false, "reason": "UNKNOWN_UPGRADE"}
 	var key_str: String = String(vehicle_id)
+	var is_spec_only: bool = (upgrade_key == "nitrous_level" or upgrade_key == "diff_level")
+	var spec: VehicleBuildSpec = profile.get_build_spec(vehicle_id)
 	var raw: Dictionary = profile.vehicle_tunings.get(key_str, {}) as Dictionary
-	var cur_lv: int = clampi(int(raw.get(upgrade_key, 0)), 0, 3)
+	var cur_lv: int = clampi(int(spec.get(upgrade_key)) if is_spec_only else int(raw.get(upgrade_key, 0)), 0, 3)
 	if cur_lv >= 3:
 		return {"ok": false, "reason": "MAX_LEVEL", "level": cur_lv}
 	var cost: int = get_upgrade_cost(cur_lv)
 	if profile.credits < cost:
 		return {"ok": false, "reason": "INSUFFICIENT_CREDITS", "cost": cost}
 	profile.credits -= cost
-	var updated: Dictionary = raw.duplicate(true)
-	updated[upgrade_key] = cur_lv + 1
-	profile.vehicle_tunings[key_str] = VehicleTuningSetup.from_dict(updated).to_dict()
-	return {"ok": true, "level": cur_lv + 1, "cost": cost, "remaining_credits": profile.credits}
+	var new_lv: int = cur_lv + 1
+	if is_spec_only:
+		spec.set(upgrade_key, new_lv)
+		profile.set_build_spec(spec)
+	else:
+		var updated: Dictionary = raw.duplicate(true)
+		updated[upgrade_key] = new_lv
+		profile.vehicle_tunings[key_str] = VehicleTuningSetup.from_dict(updated).to_dict()
+		match upgrade_key:
+			"engine_upgrade_level": spec.engine_level = new_lv
+			"turbo_upgrade_level": spec.turbo_level = new_lv
+			"suspension_upgrade_level": spec.suspension_level = new_lv
+			"brake_upgrade_level": spec.brake_level = new_lv
+		profile.set_build_spec(spec)
+	return {"ok": true, "level": new_lv, "cost": cost, "remaining_credits": profile.credits}
 
 
 static func pay_for_service_repair(
