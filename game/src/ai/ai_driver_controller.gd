@@ -9,6 +9,9 @@ var lateral_lane_offset_m: float = 0.0
 var last_target_speed_mps: float = 0.0
 var last_heading_error_rad: float = 0.0
 var last_braking_decel_mps2: float = 7.5
+var is_slipstreaming: bool = false
+var strategic_nitrous_requested: bool = false
+var _nitrous_reserve_est: float = 1.0
 
 
 func _init(profile: AiDifficultyProfile = null) -> void:
@@ -43,7 +46,9 @@ func compute_input(
 	speed_mps: float,
 	spline: RoadSplineGenerator,
 	wetness: float = 0.0,
-	extra_lateral_offset_m: float = 0.0
+	extra_lateral_offset_m: float = 0.0,
+	opponents: Array[Dictionary] = [],
+	nitrous_charge_norm: float = -1.0
 ) -> InputState:
 	var out: InputState = InputState.new()
 	if spline == null:
@@ -59,9 +64,11 @@ func compute_input(
 	if absf(ahead_preview.curvature) > 0.018 or absf(cur_sample.curvature) > 0.018:
 		lookahead_m = minf(lookahead_m, 26.0)
 	var target_sample: SplineSample = spline.sample_at_distance(current_spline_distance_m + lookahead_m)
-	var apex_bias: float = clampf(-target_sample.curvature * 65.0, -0.45, 0.45) * target_sample.road_half_width
+	var late_apex_shift: float = lerpf(60.0, 74.0, clampf(difficulty.aggression, 0.0, 1.0))
+	var apex_bias: float = clampf(-target_sample.curvature * late_apex_shift, -0.45, 0.45) * target_sample.road_half_width
+	var persona_lat: float = difficulty.preferred_line_bias * target_sample.road_half_width * 0.42
 	var desired_total_lat: float = clampf(
-		lateral_lane_offset_m + extra_lateral_offset_m + apex_bias,
+		lateral_lane_offset_m + extra_lateral_offset_m + apex_bias + persona_lat,
 		-(target_sample.road_half_width - 1.1),
 		target_sample.road_half_width - 1.1
 	)
@@ -91,7 +98,7 @@ func compute_input(
 		1.0
 	)
 	var road_grade_sin: float = clampf(cur_sample.forward.y, -0.35, 0.35)
-	var brake_decel_mps2: float = clampf(cur_mu * 9.81 * 0.85 + road_grade_sin * 9.81 * 0.65, 2.0, 9.5)
+	var brake_decel_mps2: float = clampf((cur_mu * 9.81 * 0.85 + road_grade_sin * 9.81 * 0.65) * difficulty.late_braking_factor, 2.0, 10.8)
 	last_braking_decel_mps2 = brake_decel_mps2
 
 	var min_target_speed: float = MAX_CRUISE_SPEED_MPS * pace
@@ -122,5 +129,28 @@ func compute_input(
 		# Use handbrake briefly only on very tight hairpins when speed is high
 		if absf(target_sample.curvature) > 0.024 and absf(heading_err_rad) > 0.45 and speed_mps > 12.0:
 			out.handbrake = 0.75
+
+	# 3. Slipstreaming draft detection & strategic straight-line Nitrous (S7.2.1)
+	is_slipstreaming = false
+	for opp: Dictionary in opponents:
+		var opp_d: float = float(opp.get("spline_dist", -9999.0))
+		var gap_ahead: float = opp_d - current_spline_distance_m
+		if gap_ahead >= 4.0 and gap_ahead <= 26.0 and speed_mps > 16.0:
+			var opp_pos: Vector3 = opp.get("pos", Vector3.ZERO) as Vector3
+			var lat_sep: float = absf((opp_pos - vehicle_pos).dot(horiz_right))
+			if lat_sep <= 2.1:
+				is_slipstreaming = true
+				break
+
+	var charge_n: float = nitrous_charge_norm if nitrous_charge_norm >= 0.0 else _nitrous_reserve_est
+	var straight_corridor: bool = absf(cur_sample.curvature) < 0.0045 and absf(ahead_preview.curvature) < 0.0055
+	strategic_nitrous_requested = (
+		straight_corridor
+		and out.throttle > 0.75
+		and out.brake < 0.05
+		and speed_mps > 15.0
+		and (is_slipstreaming or (speed_err > 5.0 and charge_n >= difficulty.nitrous_reserve_threshold))
+	)
+	out.nitrous = strategic_nitrous_requested
 
 	return out

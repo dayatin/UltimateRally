@@ -525,9 +525,9 @@ func test_city_tracks_spawn_ai_landmarks_and_complete_race() -> String:
 		var landmarks: Node3D = stage.get_node_or_null("TrackLandmarks") as Node3D
 		var lm_count: int = landmarks.get_child_count() if landmarks != null else 0
 		var ai_count: int = stage.ai_vehicles.size()
-		var ai_ok: bool = ai_count == 3
+		var ai_ok: bool = ai_count == (AiRaceCoordinator.MAX_GRID_CARS_DESKTOP - 1)
 		for av: RallyVehicleBody in stage.ai_vehicles:
-			var d_ai: float = stage.streamer.spline.project_position_to_distance(av.global_position, 20.0, 80.0)
+			var d_ai: float = stage.streamer.spline.project_position_to_distance(av.global_position, 45.0, 140.0)
 			var sp_ai: SplineSample = stage.streamer.spline.sample_at_distance(d_ai)
 			var lat_err: float = absf((av.global_position - sp_ai.position).dot(sp_ai.right))
 			if lat_err > sp_ai.road_half_width:

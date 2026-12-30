@@ -55,7 +55,12 @@ static func configure_track(tc: TrackConfig) -> void:
 	time_of_day_hour = tc.time_of_day_hour
 	weather_type = tc.weather
 	ai_skill = tc.ai_skill
-	ai_opponent_count = 3
+	var is_gp_circuit: bool = (
+		tc.biome == RallyEnums.BiomeType.NEW_YORK_CITY
+		or tc.biome == RallyEnums.BiomeType.DESERT_CITY
+		or tc.biome == RallyEnums.BiomeType.RUSSIAN_CITY
+	)
+	ai_opponent_count = (AiRaceCoordinator.MAX_GRID_CARS_DESKTOP - 1) if is_gp_circuit else 3
 
 
 static func configure_career_event(ev: Dictionary) -> void:

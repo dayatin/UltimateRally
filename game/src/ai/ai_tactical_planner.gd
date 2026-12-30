@@ -4,8 +4,10 @@ extends RefCounted
 const OVERTAKE_LOOKAHEAD_M: float = 38.0
 const DEFEND_LOOKAHEAD_M: float = 24.0
 const HAZARD_LOOKAHEAD_M: float = 45.0
+const PACK_SEPARATION_LAT_M: float = 3.2
+const PACK_SEPARATION_LON_M: float = 6.8
 const STUCK_SPEED_THRESHOLD_MPS: float = 1.2
-const STUCK_TRIGGER_TIME_S: float = 2.5
+const STUCK_TRIGGER_TIME_S: float = 1.8
 const RECOVERY_DURATION_S: float = 1.4
 const MAX_RECOVERY_ATTEMPTS_BEFORE_RESPAWN: int = 3
 const FAR_OFFROAD_M: float = 14.0
@@ -95,6 +97,18 @@ func evaluate_lateral_offset(
 					desired_lat = clampf(opp_lat * 0.55, -max_def_lat, max_def_lat)
 					closest_rear = rear_gap
 					is_defending = true
+
+	# 1c. Pack separation force prevents 8-12 car packs from pinching into one lane (S7.2.1)
+	var sep_push: float = 0.0
+	for opp: Dictionary in opponents:
+		var opp_d_sep: float = float(opp.get("spline_dist", -9999.0))
+		if absf(opp_d_sep - self_dist_m) <= PACK_SEPARATION_LON_M:
+			var opp_p_sep: Vector3 = opp.get("pos", Vector3.ZERO) as Vector3
+			var d_lat: float = (self_pos - opp_p_sep).dot(sample.right)
+			if absf(d_lat) < PACK_SEPARATION_LAT_M:
+				var push_dir: float = 1.0 if d_lat >= 0.0 else -1.0
+				sep_push += push_dir * (PACK_SEPARATION_LAT_M - absf(d_lat)) * 0.55
+	desired_lat = clampf(desired_lat + sep_push, -max_safe_lat, max_safe_lat)
 
 	# 2. Check road hazards ahead and steer away from closest blocking hazard
 	for hz_pos: Vector3 in hazards:

@@ -1154,6 +1154,27 @@ func apply_lod_policy(tier: RallyEnums.QualityTier, is_player: bool = false) -> 
 		far_lod_proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## S7.2.1 — Ultra-lean 1-draw-call proxy mode for outer grid AI cars (keeps 12-car grids <= 650 DC).
+func enable_compact_grid_proxy() -> void:
+	for child: Node in body_root.get_children():
+		if child != far_lod_proxy and child is Node3D:
+			(child as Node3D).visible = false
+	for sp: Node3D in wheel_spindles:
+		if sp != null:
+			sp.visible = false
+	for arm: Node3D in suspension_arms:
+		if arm != null:
+			arm.visible = false
+	if contact_shadow_quad != null:
+		contact_shadow_quad.visible = false
+	if far_lod_proxy != null:
+		far_lod_proxy.visible = true
+		far_lod_proxy.visibility_range_begin = 0.0
+		far_lod_proxy.visibility_range_end = lod_config.lod3_end_m
+		far_lod_proxy.visibility_range_begin_margin = 0.0
+		far_lod_proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 static func _apply_vis_range(
 	nodes: Array[GeometryInstance3D],
 	range_begin: float,

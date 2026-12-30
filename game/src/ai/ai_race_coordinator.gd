@@ -1,9 +1,17 @@
 class_name AiRaceCoordinator
 extends Node
 
+const MAX_GRID_CARS_DESKTOP: int = 12
+const MAX_GRID_CARS_MOBILE: int = 8
 const GRID_LONGITUDINAL_SPACING_M: float = 7.5
 const GRID_LATERAL_SEPARATION_M: float = 3.8
 const GRID_EDGE_MARGIN_M: float = 1.35
+
+
+static func get_max_grid_cars(tier: RallyEnums.QualityTier) -> int:
+	if tier == RallyEnums.QualityTier.LOW or tier == RallyEnums.QualityTier.MEDIUM:
+		return MAX_GRID_CARS_MOBILE
+	return MAX_GRID_CARS_DESKTOP
 
 var spline: RoadSplineGenerator
 var agents: Array[Dictionary] = [] # [{id, driver, planner, pos, forward, right, speed_mps, spline_dist}]
@@ -56,8 +64,8 @@ func get_start_grid_slot(slot_index: int) -> Dictionary:
 	return start_grid_slots[slot_index]
 
 
-func register_ai(agent_id: StringName, skill: AiDifficultyProfile.SkillTier, start_dist_m: float = 0.0, start_lat_m: float = 0.0) -> void:
-	var profile: AiDifficultyProfile = AiDifficultyProfile.create_for_tier(skill)
+func register_ai(agent_id: StringName, skill: AiDifficultyProfile.SkillTier, start_dist_m: float = 0.0, start_lat_m: float = 0.0, slot_idx: int = -1) -> void:
+	var profile: AiDifficultyProfile = AiDifficultyProfile.create_driver_persona(slot_idx if slot_idx >= 0 else agents.size(), skill)
 	var driver: AiDriverController = AiDriverController.new(profile)
 	driver.current_spline_distance_m = start_dist_m
 	var planner: AiTacticalPlanner = AiTacticalPlanner.new()
@@ -113,7 +121,7 @@ func step_agent_input(
 	)
 
 	driver.difficulty.update_adaptive_pace(driver.current_spline_distance_m - player_dist_m, delta)
-	var base_in: InputState = driver.compute_input(pos, forward, right, speed_mps, spline, wetness, lat_offset)
+	var base_in: InputState = driver.compute_input(pos, forward, right, speed_mps, spline, wetness, lat_offset, _opponents_buf)
 	entry["spline_dist"] = driver.current_spline_distance_m
 
 	var s: SplineSample = spline.sample_at_distance(driver.current_spline_distance_m)

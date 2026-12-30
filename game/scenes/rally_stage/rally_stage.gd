@@ -171,7 +171,8 @@ func _ready() -> void:
 	ai_coordinator = AiRaceCoordinator.new()
 	add_child(ai_coordinator)
 	ai_coordinator.setup(streamer.spline)
-	var grid_ai_count: int = clampi(StageLaunchConfig.ai_opponent_count, 0, 3) if race_mode != RaceModeController.RaceMode.TIME_TRIAL else 0
+	var max_ai_for_tier: int = AiRaceCoordinator.get_max_grid_cars(quality_mgr.active_profile.tier) - 1
+	var grid_ai_count: int = clampi(StageLaunchConfig.ai_opponent_count, 0, max_ai_for_tier) if race_mode != RaceModeController.RaceMode.TIME_TRIAL else 0
 	var player_spawn_pos: Vector3 = spawn_s.position + Vector3(0.0, spawn_y, 0.0)
 	var player_spawn_fwd: Vector3 = spawn_s.forward
 	if grid_ai_count > 0:
@@ -372,8 +373,9 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		used_plates.append(player_rig.applied_plate_text)
 	var player_base_tq: float = player_vehicle.config.peak_torque_nm if player_vehicle != null and player_vehicle.config != null else 480.0
 	var player_dt: VehicleConfig.DrivetrainType = player_vehicle.config.drivetrain if player_vehicle != null and player_vehicle.config != null else VehicleConfig.DrivetrainType.FWD
-	var ai_tq_mults: Array[float] = [0.86, 0.92, 0.97]
-	var spawn_count: int = clampi(count, 0, 3)
+	var ai_tq_mults: Array[float] = [0.85, 0.90, 0.95, 0.92, 0.88, 0.94, 0.96, 0.89, 0.91, 0.93, 0.87]
+	var max_ai_for_tier: int = AiRaceCoordinator.get_max_grid_cars(quality_mgr.active_profile.tier) - 1
+	var spawn_count: int = clampi(count, 0, max_ai_for_tier)
 	if ai_coordinator.start_grid_slots.size() < 1 + spawn_count:
 		ai_coordinator.build_start_grid(1 + spawn_count, 10.0)
 	for i: int in range(spawn_count):
@@ -381,11 +383,12 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		var start_d: float = float(slot.get("spline_dist", 10.0 + float(i + 1) * AiRaceCoordinator.GRID_LONGITUDINAL_SPACING_M))
 		var lat_off: float = float(slot.get("lateral_offset", 0.0))
 		var s: SplineSample = slot.get("sample", streamer.spline.sample_at_distance(start_d)) as SplineSample
-		var entry: Dictionary = roster[ai_indices[i] % roster.size()]
+		var r_idx: int = ai_indices[i] if i < ai_indices.size() else (i * 2 + 1)
+		var entry: Dictionary = roster[r_idx % roster.size()]
 		var base_ai_cfg: VehicleConfig = entry["config"] as VehicleConfig
 		var cfg: VehicleConfig = base_ai_cfg.duplicate(true) as VehicleConfig
 		# Keep AI performance fairly matched to the player's car while preserving unique body designs
-		cfg.peak_torque_nm = player_base_tq * ai_tq_mults[i]
+		cfg.peak_torque_nm = player_base_tq * ai_tq_mults[i % ai_tq_mults.size()]
 		cfg.drivetrain = player_dt
 		var spawn_pos: Vector3 = (slot.get("position", s.position + s.right * lat_off) as Vector3) + Vector3(0.0, _compute_spawn_height(cfg), 0.0)
 		var ai_car: RallyVehicleBody = _create_rally_vehicle(cfg, false, spawn_pos, s.forward)
@@ -395,10 +398,13 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		ai_build_specs.append(ai_spec)
 		var rig: RallyVehicleRig = RallyVehicleRig.new(cfg)
 		rig.apply_build_spec(ai_spec)
-		rig.apply_lod_policy(quality_mgr.active_profile.tier, false)
+		var ai_lod_tier: RallyEnums.QualityTier = quality_mgr.active_profile.tier if i < 2 else RallyEnums.QualityTier.LOW
+		rig.apply_lod_policy(ai_lod_tier, false)
+		if i >= 2:
+			rig.enable_compact_grid_proxy()
 		ai_car.add_child(rig)
 		var glb_ad: GlbVehicleAdapter = null
-		if entry.has("external_glb_path"):
+		if i < 2 and entry.has("external_glb_path"):
 			glb_ad = GlbVehicleAdapter.new()
 			glb_ad.position = Vector3(0.0, -0.32, 0.0)
 			if glb_ad.load_glb_vehicle(
@@ -407,7 +413,7 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 				float(entry.get("glb_yaw_offset_deg", 180.0))
 			):
 				glb_ad.apply_build_spec(ai_spec)
-				glb_ad.apply_lod_policy(quality_mgr.active_profile.tier, false)
+				glb_ad.apply_lod_policy(ai_lod_tier, false)
 				ai_car.add_child(glb_ad)
 				rig.visible = false
 			else:
@@ -417,7 +423,7 @@ func _spawn_ai_opponents(count: int, skill: AiDifficultyProfile.SkillTier) -> vo
 		ai_vehicles.append(ai_car)
 		ai_rigs.append(rig)
 		ai_glb_adapters.append(glb_ad)
-		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d, lat_off)
+		ai_coordinator.register_ai(StringName("ai_%d" % i), skill, start_d, lat_off, i)
 
 
 func _spawn_ghost_car(cfg: VehicleConfig) -> void:
