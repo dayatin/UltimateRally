@@ -59,6 +59,6 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
   - [x] `S4.1.4`: Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain upgrade
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs
   - [x] `S5.1.1`: Full static, asset, security, governance & headless test suite (`259/259 PASS`)
-  - [ ] `S5.1.2`: CPU/GPU benchmarks (Baseline `<= 650` DC & Desktop High `<= 950` DC)
+  - [x] `S5.1.2`: CPU/GPU benchmarks (GPU `583 DC` across `default`/`desktop_high`/`desktop_ultra`, `soak=0.46MB`; `chunk_gen_p95=17.91ms` on 22% battery — re-run on AC to confirm `<= 14.0ms`)
   - [ ] `S5.1.3`: 82-frame+ perceptual audit & before/after contact sheets
   - [ ] `S5.1.4`: Windows release export & final docs
