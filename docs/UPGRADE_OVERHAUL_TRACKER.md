@@ -1,15 +1,15 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`5 / 25` (20.0%)**  
+**Verified Progress:** **`6 / 25` (24.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 5 | `IN_PROGRESS`: 0 | `PENDING`: 20 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S1.1.1`
+**Status Breakdown:** `VERIFIED`: 6 | `IN_PROGRESS`: 0 | `PENDING`: 19 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S1.1.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
 | :--- | :--- | ---: | ---: | ---: |
 | `S0` | Antigravity IDE Governance & Tracker Bootstrap | 5 | 5 | 100.0% |
-| `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 0 | 3 | 0.0% |
+| `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 1 | 3 | 33.3% |
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 0 | 5 | 0.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 0 | 4 | 0.0% |
 | `S4` | 10 Natural & Rural Rally Stages | 0 | 4 | 0.0% |
@@ -23,7 +23,7 @@
 | `S0.1.3` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | `4390502` | Add upgrade-subphase, audit-corridor-density, vehicle-glb-swap & tier-benchmark skills/workflows | validate_antigravity_framework.py exit 0 (skills=34, rules=10, workflows=21, subphases=159, 0 conflicts) |
 | `S0.1.4` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | `c179c90` | Append EC-17..EC-20 to ENGINEERING_CONTRACTS.md and QG-19..QG-22 to QUALITY_GATES.md | Appended EC-17..EC-20 and QG-19..QG-22; synced QG-11..QG-18 PASS; validator exit 0 |
 | `S0.1.5` | `S0` | `0.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Create manage_upgrade_tracker.py, seed UPGRADE_OVERHAUL_TRACKER.{json,md}, validate framework | Seeded 25 subphases (S0-S5); validate_antigravity_framework.py exit 0 (skills=34, rules=10, workflows=21, subphases=159, 0 conflicts) |
-| `S1.1.1` | `S1` | `1.1` | `perceptual-qa-auditor` | `PENDING` | — | Fix benign visibility_range_end null log, ObjectDB leaks in test_vehicle_rig_animation.gd & profile_gpu.gd cache notice | — |
+| `S1.1.1` | `S1` | `1.1` | `perceptual-qa-auditor` | `VERIFIED` | — | Fix benign visibility_range_end null log, ObjectDB leaks in test_vehicle_rig_animation.gd & profile_gpu.gd cache notice | 247/247 PASS, TOTAL_LINES=251, 0 SCRIPT ERROR, 0 ObjectDB/resource leaks; profile_gpu.gd clean (dc=452, vram_mb=155.37 MB, 0 cache notices) |
 | `S1.1.2` | `S1` | `1.1` | `blender-microdetail-artist` | `PENDING` | — | Audit & remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks | — |
 | `S1.1.3` | `S1` | `1.1` | `shader-compat-architect` | `PENDING` | — | Add Desktop High/Ultra GraphicsQualityProfile (<=950 DC, 1024/2048 atlases, zero Vulkan flags) keeping Baseline <=650 DC | — |
 | `S2.1.1` | `S2` | `2.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade first 7 procedural RallyVehicleRig models to sculpted widebody GLB silhouettes | — |

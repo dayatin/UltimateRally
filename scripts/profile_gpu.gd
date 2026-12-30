@@ -71,5 +71,6 @@ func _run_gpu_profile() -> void:
 	}))
 
 	stage.queue_free()
-	await physics_frame
+	for _end_f: int in range(3):
+		await process_frame
 	quit(0)

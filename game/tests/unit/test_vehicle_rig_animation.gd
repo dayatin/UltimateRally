@@ -124,7 +124,13 @@ func test_vehicle_lod_policy_and_mesh_cache() -> String:
 	var hi_verts: int = p_chassis.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
 	var lo_verts: int = ai_rig.far_lod_proxy.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
 
-	var micro_sample: GeometryInstance3D = ai_rig.wheel_spindles[0].get_node("RimSpoke_0") as GeometryInstance3D
+	var micro_sample: GeometryInstance3D = ai_rig.wheel_spindles[0].get_node_or_null("RimSpoke_Batch_0") as GeometryInstance3D
+	if micro_sample == null:
+		micro_sample = ai_rig.wheel_spindles[0].get_node_or_null("RimSpoke_0_0") as GeometryInstance3D
+	if micro_sample == null:
+		player_rig.free()
+		ai_rig.free()
+		return "Missing batched rim spoke micro-LOD node on wheel_spindles[0]"
 	var micro_end: float = micro_sample.visibility_range_end
 	var micro_shadow: int = micro_sample.cast_shadow
 
@@ -146,7 +152,8 @@ func test_vehicle_lod_policy_and_mesh_cache() -> String:
 		return "FarLodProxy not simplified enough (lo=%d verts vs hi=%d verts)" % [lo_verts, hi_verts]
 	if micro_end <= 0.0 or micro_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		return "AI micro-detail LOD culling/shadow disable failed (end=%.1f, shadow=%d)" % [micro_end, micro_shadow]
-	if int(p_stats["micro_nodes"]) < 40 or int(a_stats["mid_nodes"]) < 20:
+	# Post-S1.1.1 static batching merges individual spokes/lugnuts/rivets/louvers into batched nodes (31 micro, 39 mid).
+	if int(p_stats["micro_nodes"]) < 24 or int(a_stats["mid_nodes"]) < 20:
 		return "LOD groups under-populated (micro=%d, mid=%d)" % [int(p_stats["micro_nodes"]), int(a_stats["mid_nodes"])]
 	if int(a_stats["mesh_cache"]["cached_meshes"]) < 6:
 		return "Expected >=6 cached vehicle meshes, got %d" % int(a_stats["mesh_cache"]["cached_meshes"])

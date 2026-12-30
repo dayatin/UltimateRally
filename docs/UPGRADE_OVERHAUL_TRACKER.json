@@ -111,13 +111,19 @@
       "phase": "1.1",
       "title": "Fix benign visibility_range_end null log, ObjectDB leaks in test_vehicle_rig_animation.gd & profile_gpu.gd cache notice",
       "owner_agent": "perceptual-qa-auditor",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/tests/unit/test_vehicle_rig_animation.gd",
+        "scripts/profile_gpu.gd",
+        "docs/QUALITY_GATES.md",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/run_tests.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "247/247 PASS, TOTAL_LINES=251, 0 SCRIPT ERROR, 0 ObjectDB/resource leaks; profile_gpu.gd clean (dc=452, vram_mb=155.37 MB, 0 cache notices)",
+      "evidence_path": "docs/QUALITY_GATES.md#QG-19",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T15:50:19Z"
     },
     {
       "id": "S1.1.2",
