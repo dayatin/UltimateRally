@@ -11,6 +11,8 @@ uniform float cloud_speed = 0.012;
 uniform float day_factor : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 sun_direction = vec3(0.35, 0.55, -0.75);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.96, 0.89);
+uniform vec3 moon_direction = vec3(-0.34, 0.44, -0.83);
+uniform vec3 moon_color : source_color = vec3(0.76, 0.84, 1.0);
 uniform vec3 horizon_haze_color : source_color = vec3(0.74, 0.81, 0.90);
 uniform vec3 zenith_tint_color : source_color = vec3(0.34, 0.52, 0.78);
 uniform float haze_strength : hint_range(0.0, 1.0) = 0.42;
@@ -47,8 +49,11 @@ float fbm(vec2 p) {
 void sky() {
 	vec3 d = normalize(EYEDIR);
 	vec3 sun_dir = normalize(sun_direction);
+	vec3 moon_dir = normalize(moon_direction);
 	float up = clamp(d.y, 0.0, 1.0);
 	float sun_dot = max(dot(d, sun_dir), 0.0);
+	float moon_dot = max(dot(d, moon_dir), 0.0);
+	float night_factor = 1.0 - smoothstep(0.04, 0.48, day_factor);
 
 	// Base sky from equirectangular HDRI panorama (right-side up: v=0 at zenith)
 	vec3 base_sky;
@@ -69,13 +74,61 @@ void sky() {
 		base_sky = mix(horizon_haze_color, zenith_tint_color, pow(up, 0.58)) * mix(0.32, 1.15, day_factor);
 	}
 
+	// S6.1.1: Replace pitch-black night void with deep luminous indigo sky dome
+	vec3 indigo_horizon = vec3(0.115, 0.168, 0.315);
+	vec3 indigo_zenith = vec3(0.042, 0.072, 0.188);
+	vec3 night_dome = mix(indigo_horizon, indigo_zenith, pow(up, 0.56));
+	base_sky = mix(base_sky, night_dome, night_factor * 0.88);
+
+	// Subtle procedural Milky Way dust veil + crisp twinkling starfield at night
+	if (night_factor > 0.01 && d.y > 0.02) {
+		float clear_night = night_factor * smoothstep(0.78, 0.12, cloud_cover) * smoothstep(0.02, 0.24, d.y);
+		if (clear_night > 0.01) {
+			// Tilted Milky Way band across zenith
+			float mw_plane = abs(dot(d, normalize(vec3(0.58, 0.42, -0.70))));
+			float mw_band = exp(-mw_plane * mw_plane * 14.0) * fbm(d.xz / (d.y + 0.35) * 3.8 + vec2(4.2, 9.1));
+			base_sky += vec3(0.10, 0.14, 0.24) * mw_band * clear_night * 0.85;
+
+			// Multi-scale crisp starfield on spherical coordinates
+			vec2 s_uv = vec2(atan(d.x, d.z) * 48.0, asin(clamp(d.y, -1.0, 1.0)) * 48.0);
+			vec2 cell = floor(s_uv);
+			vec2 f = fract(s_uv) - 0.5;
+			float rnd = hash21(cell);
+			if (rnd > 0.968) {
+				vec2 offset = vec2(hash21(cell + 17.3), hash21(cell + 31.7)) - 0.5;
+				float dist = length(f - offset * 0.65);
+				float twinkle = 0.72 + 0.28 * sin(TIME * (1.5 + rnd * 3.0) + rnd * 91.0);
+				float star = smoothstep(0.16, 0.015, dist) * smoothstep(0.968, 0.999, rnd) * twinkle;
+				vec3 star_tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.94, 0.80), hash21(cell + 5.1));
+				base_sky += star_tint * star * clear_night * 1.45;
+			}
+			vec2 s_uv2 = s_uv * 1.9 + vec2(19.4, 7.8);
+			vec2 cell2 = floor(s_uv2);
+			vec2 f2 = fract(s_uv2) - 0.5;
+			float rnd2 = hash21(cell2 + 101.2);
+			if (rnd2 > 0.978) {
+				float dist2 = length(f2);
+				float faint_star = smoothstep(0.14, 0.02, dist2) * smoothstep(0.978, 1.0, rnd2);
+				base_sky += vec3(0.80, 0.88, 1.0) * faint_star * clear_night * 0.65;
+			}
+		}
+
+		// Crisp moon disc + soft atmospheric lunar halo aligned to moon_direction
+		float moon_vis = night_factor * smoothstep(0.88, 0.16, cloud_cover) * smoothstep(-0.02, 0.10, moon_dir.y);
+		float lunar_halo = pow(moon_dot, 16.0) * 0.28 + pow(moon_dot, 80.0) * 0.42;
+		float moon_disc = smoothstep(0.9982, 0.9989, moon_dot);
+		float mare = 0.76 + 0.24 * value_noise(d.xy * 110.0 + d.zz * 75.0);
+		base_sky += moon_color * (lunar_halo + moon_disc * mare * 2.15) * moon_vis;
+	}
+
 	// Atmospheric Rayleigh horizon air-mass glow + twilight Belt of Venus
 	float horizon_band = pow(1.0 - up, 3.6);
 	float low_sun_t = 1.0 - smoothstep(0.18, 0.72, sun_dir.y);
 	vec3 dusk_band = mix(vec3(0.46, 0.36, 0.50), sun_color * 1.15, pow(sun_dot, 2.5));
 	vec3 haze_col = mix(horizon_haze_color, dusk_band, low_sun_t * 0.45 * day_factor);
 	haze_col = mix(haze_col, sun_color, pow(sun_dot, 5.0) * 0.38 * day_factor);
-	vec3 sky_col = mix(base_sky, haze_col * mix(0.52, 1.10, day_factor), horizon_band * haze_strength);
+	haze_col = mix(haze_col, indigo_horizon * 1.12, night_factor * 0.65);
+	vec3 sky_col = mix(base_sky, haze_col * mix(0.78, 1.10, day_factor), horizon_band * haze_strength);
 
 	// Physically inspired Henyey-Greenstein Mie forward scattering aureole + crisp soft sun disc
 	float clear_sun = smoothstep(0.68, 0.08, cloud_cover) * smoothstep(0.05, 0.35, day_factor);
@@ -119,8 +172,8 @@ void sky() {
 		float valley_mist = pow(1.0 - clamp(d.y / 0.14, 0.0, 1.0), 2.2) * mix(0.20, 0.48, haze_strength);
 		sky_col = mix(sky_col, haze_col * mix(0.52, 1.06, day_factor), valley_mist);
 	} else {
-		// Soft ground hemisphere bounce for realistic lower-panel car reflections
-		vec3 ground_col = horizon_haze_color * mix(0.18, 0.36, day_factor);
+		// Soft ground hemisphere bounce for realistic lower-panel car reflections (deep indigo at night)
+		vec3 ground_col = mix(vec3(0.068, 0.095, 0.165), horizon_haze_color * 0.36, day_factor);
 		sky_col = mix(sky_col, ground_col, smoothstep(0.015, -0.25, d.y));
 	}
 

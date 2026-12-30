@@ -18,6 +18,8 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [x] `S5.3.2`: Expand Garage UI with full paint/finish/livery/plate/rim/tyre/aero/caliper/nitrous/performance customization & lit motorsport service bay showroom
 
 ## Upcoming Stages
-- [ ] **Stage 6 (`S6.1.1`–`S6.3.1`):** Night Driving, Visibility, Lighting & Weather FX
+## Stage 6 — Night Driving, Visibility, Lighting & Weather FX
+- [x] `S6.1.1`: Deep indigo night sky, starfield, Milky Way, moon disc + moonlight `DirectionalLight3D` rim light & `0.22–0.32` ambient floor
+- [ ] `S6.1.2`–`S6.3.1`: Adaptive exposure, dual-beam headlights/cones/brake bounce, retroreflectors (`>= 120 m`), dynamic weather FX
 - [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation

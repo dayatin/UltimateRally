@@ -15,6 +15,8 @@ signal headlights_state_changed(recommended: bool)
 @export var dynamic_weather_enabled: bool = false
 @export var weather_change_interval_s: float = 95.0
 
+const NIGHT_AMBIENT_FLOOR_MIN: float = 0.22
+const NIGHT_AMBIENT_FLOOR_MAX: float = 0.32
 const HDRI_DAY_PATH: String = "res://assets/hdri/day_clear.hdr"
 const HDRI_DUSK_PATH: String = "res://assets/hdri/dusk_mountain.hdr"
 const HDRI_RAIN_PATH: String = "res://assets/hdri/overcast_rain.hdr"
@@ -123,9 +125,24 @@ func compute_sun_energy() -> float:
 	var cloud_atten: float = lerpf(1.0, 0.34, current_weather.cloud_cover)
 	if sun_elevation_deg <= -2.0:
 		# Soft moonlight at night keeps terrain & horizon silhouettes readable
-		return 0.20 * cloud_atten
+		return 0.28 * cloud_atten
 	var elev_t: float = clampf((sun_elevation_deg + 2.0) / 45.0, 0.0, 1.0)
-	return lerpf(0.24, 1.92, elev_t) * cloud_atten
+	return lerpf(0.30, 1.92, elev_t) * cloud_atten
+
+
+func compute_moon_direction() -> Vector3:
+	# Position moon high in front-left/side arc during night hours so it reads cleanly in chase view
+	var night_phase: float = ((time_of_day_hours + 12.0 - 6.0) / 24.0) * TAU
+	var elev_rad: float = deg_to_rad(clampf(22.0 + sin(night_phase) * 24.0, 14.0, 48.0))
+	var az_rad: float = deg_to_rad(-22.0 + cos(night_phase) * 18.0)
+	return Vector3(sin(az_rad) * cos(elev_rad), sin(elev_rad), -cos(az_rad) * cos(elev_rad)).normalized()
+
+
+func compute_moon_rim_energy() -> float:
+	var day_factor: float = clampf((sun_elevation_deg + 8.0) / 34.0, 0.0, 1.0)
+	var night_factor: float = 1.0 - smoothstep(0.0, 0.55, day_factor)
+	var cloud_atten: float = lerpf(1.0, 0.42, current_weather.cloud_cover)
+	return 0.42 * night_factor * cloud_atten
 
 
 func compute_shadow_opacity() -> float:
@@ -137,8 +154,21 @@ func compute_shadow_opacity() -> float:
 func apply_to_scene(
 	sun_light: DirectionalLight3D,
 	world_env: WorldEnvironment,
-	terrain_materials: Array[ShaderMaterial] = []
+	terrain_materials: Array[ShaderMaterial] = [],
+	moon_light: DirectionalLight3D = null
 ) -> void:
+	var moon_dir: Vector3 = compute_moon_direction()
+	var moon_col: Color = Color(0.68, 0.80, 1.0)
+	if moon_light != null:
+		var rim_energy: float = compute_moon_rim_energy()
+		moon_light.visible = rim_energy > 0.01
+		moon_light.light_color = moon_col
+		moon_light.light_energy = rim_energy
+		moon_light.shadow_enabled = false
+		moon_light.light_specular = 0.55
+		# Aim rim light from the moon direction toward origin (forward = -Z in Godot)
+		var look_target: Vector3 = Vector3.ZERO
+		moon_light.look_at_from_position(moon_dir * 10.0, look_target, Vector3.UP)
 	if sun_light != null:
 		var day_t: float = clampf((sun_elevation_deg + 6.0) / 26.0, 0.0, 1.0)
 		var pitch_deg: float = -maxf(sun_elevation_deg, 12.0) if sun_elevation_deg > -2.0 else -35.0
@@ -156,7 +186,7 @@ func apply_to_scene(
 		var base_fog: float = 0.00058 * current_weather.fog_density_mult
 		var day_fog_col: Color = Color(0.62, 0.74, 0.90)
 		var dusk_fog_col: Color = Color(0.50, 0.38, 0.36)
-		var night_fog_col: Color = Color(0.11, 0.16, 0.25)
+		var night_fog_col: Color = Color(0.14, 0.20, 0.34)
 		var sky_fog_col: Color = night_fog_col.lerp(dusk_fog_col, clampf(day_factor * 2.0, 0.0, 1.0)) if day_factor < 0.5 else dusk_fog_col.lerp(day_fog_col, (day_factor - 0.5) * 2.0)
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -212,13 +242,15 @@ func apply_to_scene(
 			if sun_light != null:
 				sun_dir = sun_light.transform.basis.z.normalized()
 			var sun_yaw_rad: float = atan2(sun_dir.x, sun_dir.z)
-			var zenith_col: Color = Color(0.06, 0.11, 0.24).lerp(Color(0.36, 0.56, 0.84), day_factor)
+			var zenith_col: Color = Color(0.05, 0.09, 0.22).lerp(Color(0.36, 0.56, 0.84), day_factor)
 			sky_mat.set_shader_parameter("panorama_yaw_offset", -sun_yaw_rad)
-			sky_mat.set_shader_parameter("energy_multiplier", lerpf(0.62, 1.24, day_factor) * cloud_dim)
+			sky_mat.set_shader_parameter("energy_multiplier", lerpf(0.68, 1.24, day_factor) * cloud_dim)
 			sky_mat.set_shader_parameter("cloud_cover", clampf(current_weather.cloud_cover, 0.0, 1.0))
 			sky_mat.set_shader_parameter("day_factor", day_factor)
 			sky_mat.set_shader_parameter("sun_direction", sun_dir)
 			sky_mat.set_shader_parameter("sun_color", compute_sun_color())
+			sky_mat.set_shader_parameter("moon_direction", moon_dir)
+			sky_mat.set_shader_parameter("moon_color", moon_col)
 			sky_mat.set_shader_parameter("horizon_haze_color", env.fog_light_color)
 			sky_mat.set_shader_parameter("zenith_tint_color", zenith_col)
 			sky_mat.set_shader_parameter("haze_strength", lerpf(0.24, 0.58, clampf(current_weather.cloud_cover, 0.0, 1.0)))
@@ -248,10 +280,11 @@ func apply_to_scene(
 			sky_mat.sky_top_color = clear_top.lerp(overcast_gray, current_weather.cloud_cover * 0.85)
 			sky_mat.sky_horizon_color = clear_hor.lerp(overcast_gray, current_weather.cloud_cover * 0.8)
 
-		# Maintain crisp sky-matched ambient floor so dusk/night silhouettes remain readable (not crushed black)
-		env.ambient_light_color = Color(0.46, 0.56, 0.76).lerp(Color(0.92, 0.95, 1.0), day_factor)
+		# Maintain luminous indigo sky-matched ambient floor at night:
+		# effective non-sky ambient = 0.68 * (1.0 - 0.60) = 0.272 (within [0.22, 0.32])
+		env.ambient_light_color = Color(0.34, 0.46, 0.72).lerp(Color(0.92, 0.95, 1.0), day_factor)
 		env.ambient_light_energy = lerpf(0.68, 1.08, day_factor)
-		env.ambient_light_sky_contribution = lerpf(0.54, 0.90, day_factor)
+		env.ambient_light_sky_contribution = lerpf(0.60, 0.90, day_factor)
 
 		# Dynamic ACES auto-exposure & cinematic color-temperature grading (S1.2.1: prevents snow/sky white-clip)
 		var cloud_exp_boost: float = lerpf(0.0, 0.12, current_weather.cloud_cover)

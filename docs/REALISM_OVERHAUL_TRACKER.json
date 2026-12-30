@@ -537,10 +537,10 @@
       "phase": "6.1",
       "agent": "shader-compat-architect",
       "title": "Replace pitch-black night void with deep indigo sky, starfield, moon rim light & ambient floor 0.22-0.32",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Upgraded dynamic_rally_sky.gdshader with deep indigo night sky dome, tilted Milky Way veil, twinkling multi-scale starfield, and lunar halo + cratered moon disc (0 extra samplers). Added shadow-free MoonRimLight DirectionalLight3D and 0.272 effective ambient floor ([0.22, 0.32]) in DayNightWeatherController + rally_stage.gd. Tests: 237 passed, 0 failed. OpenGL3 night_mountain_rally audit: 3/3 PASS (bc=8.97%/0.00%/8.39%, wc=0.12%, dc=577/581, 0 shader errors).",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:23:20Z"
     },
     {
       "id": "S6.1.2",

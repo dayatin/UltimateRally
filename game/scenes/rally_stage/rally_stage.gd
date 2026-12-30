@@ -9,6 +9,7 @@ var weather_ctrl: DayNightWeatherController
 var quality_mgr: LightingAndQualityManager
 var adaptive_res: AdaptiveResolutionController
 var sun_light: DirectionalLight3D
+var moon_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var horizon_mountains: MeshInstance3D
 var landmark_root: Node3D = null
@@ -56,6 +57,11 @@ func _ready() -> void:
 
 	sun_light = DirectionalLight3D.new()
 	add_child(sun_light)
+	moon_light = DirectionalLight3D.new()
+	moon_light.name = "MoonRimLight"
+	moon_light.shadow_enabled = false
+	moon_light.visible = false
+	add_child(moon_light)
 	world_env = WorldEnvironment.new()
 	world_env.environment = Environment.new()
 	add_child(world_env)
@@ -99,7 +105,7 @@ func _ready() -> void:
 	# eliminating main-thread terrain/prop generation stutter during driving.
 	streamer.use_background_threads = true
 	weather_ctrl.step_simulation(0.016)
-	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
+	weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials(), moon_light)
 
 	# 360-degree distant mountain range skyline ring (hidden in flat urban cities — replaced by skyline)
 	var is_urban_biome: bool = StageLaunchConfig.lock_single_biome and (
@@ -506,7 +512,7 @@ func _physics_process(delta: float) -> void:
 	_weather_apply_accum += delta
 	if _weather_apply_accum >= 0.05:
 		_weather_apply_accum = 0.0
-		weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials())
+		weather_ctrl.apply_to_scene(sun_light, world_env, streamer.get_active_terrain_materials(), moon_light)
 	EnvironmentPropMeshBuilder.update_foliage_interactions(
 		weather_ctrl.current_weather.wind_vector,
 		player_vehicle.global_position,

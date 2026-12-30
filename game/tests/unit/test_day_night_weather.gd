@@ -261,3 +261,54 @@ func test_dynamic_weather_dust_blend_and_auto_cycle() -> String:
 	if next_type == start_type:
 		return "Dynamic weather cycle failed to advance after interval elapsed"
 	return ""
+
+
+func test_night_indigo_sky_starfield_moon_and_ambient_floor() -> String:
+	var shader_src: String = FileAccess.get_file_as_string("res://src/rendering/shaders/dynamic_rally_sky.gdshader")
+	if shader_src.is_empty():
+		return "Failed to read dynamic_rally_sky.gdshader"
+	for token: String in ["indigo_zenith", "indigo_horizon", "moon_direction", "moon_disc", "lunar_halo", "twinkle", "mw_band"]:
+		if not shader_src.contains(token):
+			return "dynamic_rally_sky.gdshader missing S6.1.1 night sky feature: %s" % token
+
+	var w_env: WorldEnvironment = WorldEnvironment.new()
+	w_env.environment = Environment.new()
+	LightingAndQualityManager.configure_environment(w_env.environment, GraphicsQualityProfile.create_for_tier(RallyEnums.QualityTier.HIGH))
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	var moon: DirectionalLight3D = DirectionalLight3D.new()
+	var ctrl: DayNightWeatherController = DayNightWeatherController.new()
+	ctrl.time_scale_hours_per_sec = 0.0
+
+	# Midnight clear
+	ctrl.time_of_day_hours = 23.0
+	ctrl.current_weather = WeatherState.create_preset(WeatherState.WeatherType.CLEAR)
+	ctrl.target_weather = WeatherState.create_preset(WeatherState.WeatherType.CLEAR)
+	ctrl.step_simulation(0.016)
+	ctrl.apply_to_scene(sun, w_env, [], moon)
+
+	var night_moon_vis: bool = moon.visible
+	var night_moon_energy: float = moon.light_energy
+	var eff_ambient_floor: float = w_env.environment.ambient_light_energy * (1.0 - w_env.environment.ambient_light_sky_contribution)
+	var sky_mat: ShaderMaterial = w_env.environment.sky.sky_material as ShaderMaterial
+	var md: Vector3 = sky_mat.get_shader_parameter("moon_direction") as Vector3 if sky_mat != null else Vector3.ZERO
+
+	# Noon clear — moon rim light should disable
+	ctrl.time_of_day_hours = 12.0
+	ctrl.step_simulation(0.016)
+	ctrl.apply_to_scene(sun, w_env, [], moon)
+	var noon_moon_vis: bool = moon.visible
+
+	sun.free()
+	moon.free()
+	w_env.free()
+	ctrl.free()
+
+	if not night_moon_vis or night_moon_energy < 0.25:
+		return "Expected visible moonlight rim DirectionalLight3D at night (vis=%s energy=%.2f)" % [str(night_moon_vis), night_moon_energy]
+	if noon_moon_vis:
+		return "Expected moonlight rim DirectionalLight3D disabled at noon"
+	if eff_ambient_floor < 0.22 or eff_ambient_floor > 0.32:
+		return "Effective night ambient floor %.3f outside [0.22, 0.32]" % eff_ambient_floor
+	if absf(md.length() - 1.0) > 0.02 or md.y <= 0.1:
+		return "Invalid moon_direction uniform: %s" % str(md)
+	return ""
