@@ -269,7 +269,7 @@ Following the Realism Overhaul (`SG`–`S8`, `56 / 56 VERIFIED`), the repository
 | Security Audit (`security_audit.py`) | **`380` files, `0` secrets, `100%` licenses valid** |
 | Governance Framework (`validate_antigravity_framework.py`) | **`skills=34, rules=10, workflows=21, subphases=159, 0 conflicts`** |
 | OpenGL 3.3 GPU Profiles (`profile_gpu.gd`) | `default` **`583/650`**, `desktop_high` **`583/850`**, `desktop_ultra` **`583/950`** (`150.57–170.73 MB` VRAM) |
-| CPU / 25 km Soak (`run_benchmark.py`) | `soak_25km=0.46 MB <= 1.0 MB`; `chunk_gen_p95=17.91 ms` *(22% battery caveat — see `BLK-BENCH-AC-001`)* |
+| CPU / 25 km Soak (`run_benchmark.py`, AC power) | `soak_25km=0.46 MB <= 1.0 MB`; **`chunk_gen_mean=7.12 ms`**, **`chunk_gen_p95=8.96 ms <= 14.0 ms`**, `physics_mean=113.6 us` (`p95=145.0 us`, `p99=296.0 us`) |
 | Full-Lap OpenGL 3.3 Audit (`s513_verified_82`) | **`82 / 82 PASS` (`0` violations, `max_dc=627 <= 650`, `18/18` urban `hud=TARMAC`)** + 4 before/after contact sheets |
 | Windows Release Export (`python scripts/build_windows.py`) | **`BOOT_OK \| ShadersPrewarmed: 12`** ([UltimateRally.exe](file:///h:/rally/builds/windows/UltimateRally.exe)) |
 

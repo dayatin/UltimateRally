@@ -484,14 +484,16 @@
         "docs/benchmarks/08_1_1_performance_benchmark.md",
         "docs/UPGRADE_OVERHAUL_TRACKER.json",
         "docs/UPGRADE_OVERHAUL_TRACKER.md",
+        "docs/BLOCKERS.md",
+        "docs/PROJECT_WALKTHROUGH.md",
         "CHANGELOG.md",
         "TODO.md"
       ],
       "verification_command": "python scripts/run_benchmark.py && scripts/profile_gpu.gd",
-      "measured_metrics": "GPU OpenGL 3.3 spotless: default=583/650dc(150.57MB), desktop_high=583/850dc(150.57MB), desktop_ultra=583/950dc(170.73MB); soak_25km=0.46MB<=1.0MB; run_benchmark exit 0 (physics_p95=338us, chunk_gen_p95=17.91ms<25ms on 22% battery ~2.2x throttle; AC baseline 11.73ms)",
+      "measured_metrics": "GPU OpenGL 3.3 spotless: default=583/650dc(150.57MB), desktop_high=583/850dc(150.57MB), desktop_ultra=583/950dc(170.73MB); AC-power soak_25km=0.46MB<=1.0MB, chunk_gen_mean=7.12ms, chunk_gen_p95=8.96ms<=14.0ms, physics_mean=113.6us (p95=145.0us, p99=296.0us)",
       "evidence_path": "docs/benchmarks/08_1_1_performance_benchmark.md",
       "commit_sha": "",
-      "updated_at": "2026-12-30T17:34:35Z"
+      "updated_at": "2026-12-30T17:49:46Z"
     },
     {
       "id": "S5.1.3",
