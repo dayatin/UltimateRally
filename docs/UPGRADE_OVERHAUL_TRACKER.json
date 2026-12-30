@@ -393,13 +393,20 @@
       "phase": "4.1",
       "title": "Upgrade Tropical Rainforest & Coastal Cliff (layered palms/banana/ferns/grass, mossy rocks, wet laterite mud puddles roughness<=0.12)",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/biome_visual_profile.gd",
+        "game/src/world/prop_scatter_generator.gd",
+        "game/src/world/track_landmark_library.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd --tracks=tropical_rainforest_rally,coastal_cliff_rally",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=257/257_PASS,TOTAL_LINES=261,errors=0,leaks=0,audit=4/4_PASS,violations=0,trop_props150m=1325..1343,trop_dc=596/300,coast_props150m=717..796,coast_dc=609/275,puddle_roughness=0.08,wc=0.12%",
+      "evidence_path": "docs/visual_checks/s412_trop_coast_after/tropical_rainforest_rally_cp50.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:10:09Z"
     },
     {
       "id": "S4.1.3",

@@ -71,25 +71,25 @@ static func create_for_biome(b_type: RallyEnums.BiomeType) -> BiomeVisualProfile
 			p.tree_density_per_100m = 0
 			p.rock_density_per_100m = 52
 		RallyEnums.BiomeType.TROPICAL_RAINFOREST:
-			p.road_color = Color(0.32, 0.22, 0.14)
-			p.verge_color = Color(0.18, 0.26, 0.12)
-			p.terrain_color = Color(0.10, 0.24, 0.10)
-			p.tree_foliage_color = Color(0.08, 0.26, 0.09)
-			p.rock_color = Color(0.28, 0.30, 0.26)
+			p.road_color = Color(0.42, 0.22, 0.13)
+			p.verge_color = Color(0.18, 0.28, 0.12)
+			p.terrain_color = Color(0.11, 0.27, 0.10)
+			p.tree_foliage_color = Color(0.08, 0.30, 0.09)
+			p.rock_color = Color(0.26, 0.31, 0.24)
 			p.fog_color = Color(0.56, 0.66, 0.62)
-			p.fog_density = 0.0042
-			p.tree_density_per_100m = 104
-			p.rock_density_per_100m = 16
+			p.fog_density = 0.0040
+			p.tree_density_per_100m = 136
+			p.rock_density_per_100m = 26
 		RallyEnums.BiomeType.COASTAL_CLIFF:
 			p.road_color = Color(0.24, 0.25, 0.27)
-			p.verge_color = Color(0.54, 0.50, 0.42)
-			p.terrain_color = Color(0.32, 0.40, 0.28)
-			p.tree_foliage_color = Color(0.16, 0.28, 0.18)
-			p.rock_color = Color(0.52, 0.50, 0.46)
+			p.verge_color = Color(0.50, 0.48, 0.38)
+			p.terrain_color = Color(0.28, 0.39, 0.24)
+			p.tree_foliage_color = Color(0.14, 0.28, 0.16)
+			p.rock_color = Color(0.50, 0.48, 0.44)
 			p.fog_color = Color(0.70, 0.80, 0.88)
 			p.fog_density = 0.0028
-			p.tree_density_per_100m = 14
-			p.rock_density_per_100m = 38
+			p.tree_density_per_100m = 48
+			p.rock_density_per_100m = 52
 		RallyEnums.BiomeType.AUTUMN_HIGHLAND:
 			p.road_color = Color(0.42, 0.34, 0.25)
 			p.verge_color = Color(0.46, 0.30, 0.18)

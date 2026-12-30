@@ -72,8 +72,10 @@ static func generate_for_chunk(
 		var gd: float = rng.randf_range(chunk_data.start_dist_m + 6.0, chunk_data.end_dist_m - 6.0)
 		var gs: SplineSample = spline.sample_at_distance(gd)
 		var g_side: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var g_min_lat: float = gs.road_half_width + MIN_OBSTACLE_CLEARANCE_EXTRA_M + 5.0
-		var g_lat: float = g_side * rng.randf_range(g_min_lat, MAX_FOREST_LATERAL_M - 16.0)
+		var g_min_extra: float = 1.6 if chunk_data.biome_id == RallyEnums.BiomeType.TROPICAL_RAINFOREST else 5.0
+		var g_min_lat: float = gs.road_half_width + MIN_OBSTACLE_CLEARANCE_EXTRA_M + g_min_extra
+		var g_max_lat: float = 48.0 if chunk_data.biome_id == RallyEnums.BiomeType.TROPICAL_RAINFOREST else (MAX_FOREST_LATERAL_M - 16.0)
+		var g_lat: float = g_side * rng.randf_range(g_min_lat, g_max_lat)
 		grove_centers.append(Vector2(gd, g_lat))
 
 	# Track spatial positions for minimum-distance overlap rejection across trees, rocks, and cliffs

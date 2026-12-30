@@ -619,3 +619,36 @@ func test_s411_shared_rural_service_park_apron() -> String:
 	if not ok_sp:
 		return "Shared rural start-line service park missing tents/props/barricades/animated spectators"
 	return ""
+
+
+func test_s412_tropical_understory_puddles_and_coastal_scrub() -> String:
+	var tc_tr: TrackConfig = TrackConfig.get_track_by_event_id(&"tropical_rainforest_rally")
+	var sp_tr: RoadSplineGenerator = RoadSplineGenerator.new(tc_tr.world_seed, [BiomeDefinition.create_default(tc_tr.biome)])
+	sp_tr.ensure_generated_to(900.0)
+	var h1: Node3D = Node3D.new()
+	_get_tree().root.add_child(h1)
+	var tr_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(h1, sp_tr, tc_tr.biome, tc_tr.world_seed, 900.0, 420.0)
+	var veg: MultiMeshInstance3D = tr_root.get_node_or_null("TropicalLushUnderstoryMMI") as MultiMeshInstance3D
+	var pud: MultiMeshInstance3D = tr_root.get_node_or_null("TropicalLateritePuddlesMMI") as MultiMeshInstance3D
+	var pud_mat: StandardMaterial3D = pud.material_override as StandardMaterial3D if pud != null else null
+	var tr_ok: bool = (
+		veg != null and veg.multimesh != null and veg.multimesh.instance_count >= 80
+		and pud != null and pud.multimesh != null and pud.multimesh.instance_count >= 16
+		and pud_mat != null and pud_mat.roughness <= 0.12
+	)
+	h1.queue_free()
+	if not tr_ok:
+		return "Tropical Rainforest missing dense understory clusters or glossy laterite puddles (roughness <= 0.12)"
+
+	var tc_cc: TrackConfig = TrackConfig.get_track_by_event_id(&"coastal_cliff_rally")
+	var sp_cc: RoadSplineGenerator = RoadSplineGenerator.new(tc_cc.world_seed, [BiomeDefinition.create_default(tc_cc.biome)])
+	sp_cc.ensure_generated_to(900.0)
+	var h2: Node3D = Node3D.new()
+	_get_tree().root.add_child(h2)
+	var cc_root: Node3D = TrackLandmarkLibrary.spawn_landmarks_for_stage(h2, sp_cc, tc_cc.biome, tc_cc.world_seed, 900.0, 420.0)
+	var scr: MultiMeshInstance3D = cc_root.get_node_or_null("CoastalCliffScrubMMI") as MultiMeshInstance3D
+	var cc_ok: bool = scr != null and scr.multimesh != null and scr.multimesh.instance_count >= 60
+	h2.queue_free()
+	if not cc_ok:
+		return "Coastal Cliff missing layered roadside scrub/limestone outcrops"
+	return ""

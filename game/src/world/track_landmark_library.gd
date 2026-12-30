@@ -696,6 +696,8 @@ static func spawn_landmarks_for_stage(
 		_spawn_urban_avenue_details(root, spline, biome, stage_length_m, vis_range_end)
 	else:
 		_spawn_rural_service_park_apron(root, spline, biome, half_w_ref)
+	if biome == RallyEnums.BiomeType.TROPICAL_RAINFOREST or biome == RallyEnums.BiomeType.COASTAL_CLIFF:
+		_spawn_tropical_coastal_corridor(root, spline, biome, stage_length_m, half_w_ref)
 	_spawn_regional_street_furniture_and_zones(root, spline, biome, stage_length_m)
 	_spawn_multi_level_flyovers(root, spline, biome, stage_length_m)
 	_spawn_drift_zone_clip_markers(root, spline, stage_length_m)
@@ -1001,6 +1003,111 @@ static func _build_service_barricade_tape_mesh() -> ArrayMesh:
 	_append_vcol_box(st, Vector3(0.03, 0.88,  0.72), Vector3(0.02, 0.11, 1.42), Color(0.90, 0.90, 0.88))
 	st.generate_normals()
 	return st.commit()
+
+
+## S4.1.2: Lush layered rainforest understory (banana trees, ferns, elephant grass) & wet laterite
+## puddles (roughness <= 0.12) on TROPICAL_RAINFOREST; coastal scrub & limestone outcrops on COASTAL_CLIFF.
+static func _spawn_tropical_coastal_corridor(
+	parent: Node3D,
+	spline: RoadSplineGenerator,
+	biome: RallyEnums.BiomeType,
+	stage_length_m: float,
+	half_w: float
+) -> void:
+	var max_d: float = maxf(stage_length_m, 600.0)
+	var vcol_mat: StandardMaterial3D = StandardMaterial3D.new()
+	vcol_mat.vertex_color_use_as_albedo = true
+	vcol_mat.roughness = 0.84
+	vcol_mat.metallic = 0.04
+
+	if biome == RallyEnums.BiomeType.TROPICAL_RAINFOREST:
+		# 1. Real alpha-scissor banana/fern/elephant-grass understory (reuses botanical card meshes — zero boxy umbrellas!)
+		var t_prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(biome)
+		var fern_mesh: Mesh = EnvironmentPropMeshBuilder.get_shrub_mesh(t_prof)
+		var palm_sap_mesh: Mesh = EnvironmentPropMeshBuilder.get_tree_mesh(t_prof)
+		var veg_xfs: Array[Transform3D] = []
+		var sap_xfs: Array[Transform3D] = []
+		var d_v: float = 56.0
+		var vi: int = 0
+		while d_v < max_d:
+			var sv: SplineSample = spline.sample_at_distance(fposmod(d_v, max_d))
+			var fwdv: Vector3 = Vector3(sv.forward.x, 0.0, sv.forward.z).normalized()
+			var rightv: Vector3 = fwdv.cross(Vector3.UP).normalized()
+			for side_v: float in [-1.0, 1.0]:
+				var lat_off: float = half_w + 1.65 + float((vi + int(side_v > 0.0)) % 3) * 1.45
+				var sc: float = 1.15 + float((vi * 7 + int(side_v > 0.0) * 3) % 5) * 0.22
+				var bv: Basis = Basis.looking_at(fwdv, Vector3.UP).rotated(Vector3.UP, float(vi * 1.7 + side_v)).scaled(Vector3.ONE * sc)
+				var bank_y: float = (lat_off - half_w) * 0.16 - 0.18
+				veg_xfs.append(Transform3D(bv, sv.position + rightv * (side_v * lat_off) + Vector3(0.0, bank_y, 0.0)))
+				if vi % 2 == 0:
+					var lat_s: float = half_w + 4.4 + float((vi + int(side_v > 0.0)) % 4) * 1.55
+					var sc_s: float = 0.36 + float(vi % 3) * 0.12
+					var bs: Basis = Basis.looking_at(fwdv, Vector3.UP).rotated(Vector3.UP, float(vi * 2.3)).scaled(Vector3.ONE * sc_s)
+					sap_xfs.append(Transform3D(bs, sv.position + rightv * (side_v * lat_s) + Vector3(0.0, (lat_s - half_w) * 0.18 - 0.28, 0.0)))
+			d_v += 12.0
+			vi += 1
+		if not veg_xfs.is_empty():
+			_add_multimesh(parent, "TropicalLushUnderstoryMMI", fern_mesh, null, veg_xfs, 0.0, false)
+		if not sap_xfs.is_empty():
+			_add_multimesh(parent, "TropicalYoungPalmsMMI", palm_sap_mesh, null, sap_xfs, 0.0, false)
+
+		# 2. Wet sky-reflecting reddish-brown laterite mud puddles (roughness <= 0.12!)
+		var pud_mesh: BoxMesh = BoxMesh.new()
+		pud_mesh.size = Vector3(2.4, 0.025, 4.8)
+		var pud_mat: StandardMaterial3D = StandardMaterial3D.new()
+		pud_mat.albedo_color = Color(0.28, 0.15, 0.10, 0.82)
+		pud_mat.roughness = 0.08
+		pud_mat.metallic = 0.14
+		pud_mat.metallic_specular = 0.92
+		pud_mat.clearcoat_enabled = true
+		pud_mat.clearcoat = 1.0
+		pud_mat.clearcoat_roughness = 0.04
+		pud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var pud_xfs: Array[Transform3D] = []
+		var d_p: float = 68.0
+		var pi_p: int = 0
+		while d_p < max_d:
+			var sp_p: SplineSample = spline.sample_at_distance(fposmod(d_p, max_d))
+			var fwdp: Vector3 = Vector3(sp_p.forward.x, 0.0, sp_p.forward.z).normalized()
+			var rightp: Vector3 = fwdp.cross(Vector3.UP).normalized()
+			var lat_p: float = (-2.05 if (pi_p % 2 == 0) else 2.05) + float((pi_p % 3) - 1) * 0.45
+			var sc_x: float = 0.85 + float(pi_p % 3) * 0.28
+			var sc_z: float = 0.90 + float((pi_p + 1) % 3) * 0.35
+			var bp: Basis = Basis.looking_at(fwdp, Vector3.UP).scaled(Vector3(sc_x, 1.0, sc_z))
+			pud_xfs.append(Transform3D(bp, sp_p.position + rightp * lat_p + Vector3(0.0, 0.025, 0.0)))
+			d_p += 38.0
+			pi_p += 1
+		if not pud_xfs.is_empty():
+			_add_multimesh(parent, "TropicalLateritePuddlesMMI", pud_mesh, pud_mat, pud_xfs, 0.0, false)
+	elif biome == RallyEnums.BiomeType.COASTAL_CLIFF:
+		var c_prof: BiomeVisualProfile = BiomeVisualProfile.create_for_biome(biome)
+		var scrub_mesh: Mesh = EnvironmentPropMeshBuilder.get_shrub_mesh(c_prof)
+		var rock_mesh: Mesh = EnvironmentPropMeshBuilder.get_rock_mesh(c_prof)
+		var scrub_xfs: Array[Transform3D] = []
+		var rock_xfs: Array[Transform3D] = []
+		var d_c: float = 58.0
+		var ci_c: int = 0
+		while d_c < max_d:
+			var sc_s: SplineSample = spline.sample_at_distance(fposmod(d_c, max_d))
+			var fwdc: Vector3 = Vector3(sc_s.forward.x, 0.0, sc_s.forward.z).normalized()
+			var rightc: Vector3 = fwdc.cross(Vector3.UP).normalized()
+			for side_c: float in [-1.0, 1.0]:
+				var lat_c: float = half_w + 1.85 + float((ci_c + int(side_c > 0.0)) % 3) * 1.15
+				var sc_f: float = 0.95 + float((ci_c * 5) % 4) * 0.24
+				var bc: Basis = Basis.looking_at(fwdc, Vector3.UP).rotated(Vector3.UP, float(ci_c * 1.9)).scaled(Vector3.ONE * sc_f)
+				var bank_cy: float = (lat_c - half_w) * 0.26 - 0.14
+				scrub_xfs.append(Transform3D(bc, sc_s.position + rightc * (side_c * lat_c) + Vector3(0.0, bank_cy, 0.0)))
+				if ci_c % 2 == 1:
+					var lat_rk: float = half_w + 2.8 + float(ci_c % 3) * 1.25
+					var sc_rk: float = 0.85 + float(ci_c % 3) * 0.35
+					var brk: Basis = Basis.looking_at(fwdc, Vector3.UP).rotated(Vector3.UP, float(ci_c * 2.1)).scaled(Vector3.ONE * sc_rk)
+					rock_xfs.append(Transform3D(brk, sc_s.position + rightc * (side_c * lat_rk) + Vector3(0.0, (lat_rk - half_w) * 0.26 - 0.45, 0.0)))
+			d_c += 14.0
+			ci_c += 1
+		if not scrub_xfs.is_empty():
+			_add_multimesh(parent, "CoastalCliffScrubMMI", scrub_mesh, null, scrub_xfs, 0.0, false)
+		if not rock_xfs.is_empty():
+			_add_multimesh(parent, "CoastalCliffRocksMMI", rock_mesh, null, rock_xfs, 0.0, false)
 
 
 ## S4.3.1: Populates 0%-100% of urban & rural laps with hydrants + street signs, bus shelters /

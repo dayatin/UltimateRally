@@ -1,9 +1,9 @@
 # Ultimate Rally — Upgrade Overhaul Master Status Tracker (`S0`–`S5`)
 
-**Verified Progress:** **`18 / 25` (72.0%)**  
+**Verified Progress:** **`19 / 25` (76.0%)**  
 **Baseline SHA:** `1f2215b`  
-**Status Breakdown:** `VERIFIED`: 18 | `IN_PROGRESS`: 0 | `PENDING`: 7 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
-**Active Subphase:** `NONE` | **Next Queued:** `S4.1.2`
+**Status Breakdown:** `VERIFIED`: 19 | `IN_PROGRESS`: 0 | `PENDING`: 6 | `BLOCKED`: 0 | `FAILED`: 0 | `UNVERIFIED`: 0  
+**Active Subphase:** `NONE` | **Next Queued:** `S4.1.3`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -12,7 +12,7 @@
 | `S1` | Baseline Hygiene, Log Cleanup & Desktop High/Ultra Tier | 3 | 3 | 100.0% |
 | `S2` | All 23 Vehicles Overhaul (Exterior, Interior, Shaders & LODs) | 5 | 5 | 100.0% |
 | `S3` | 3 Urban Grand Prix Circuits (NYC, Desert, Russian) | 4 | 4 | 100.0% |
-| `S4` | 10 Natural & Rural Rally Stages | 1 | 4 | 25.0% |
+| `S4` | 10 Natural & Rural Rally Stages | 2 | 4 | 50.0% |
 | `S5` | Full Verification, Benchmarking, Release & Docs | 0 | 4 | 0.0% |
 
 ## All Subphases (25 Total)
@@ -36,7 +36,7 @@
 | `S3.1.3` | `S3` | `3.1` | `blender-microdetail-artist` | `VERIFIED` | — | russian_city_winter_gp (5.4 km) corridor set-dressing (girder bridges, trolley wires, Cyrillic signs, balconies, shelters, birches, snow<=0.78) | tests=254/254_PASS,TOTAL_LINES=258,errors=0,leaks=0,audit=5/5_PASS,violations=0,props150m=216..230,dc_start=612/650,dc_lap=340..358,wc=0.12%,bc=2.75..4.56% |
 | `S3.1.4` | `S3` | `3.1` | `blender-microdetail-artist` | `VERIFIED` | — | desert_city_mirage (5.2 km) corridor set-dressing (sandstone normals, market canopies, lamps, oasis reeds, SUVs, dune-to-curb blends) | tests=255/255_PASS,TOTAL_LINES=259,errors=0,leaks=0,audit=4/4_PASS,violations=0,props150m=175..191,dc_start=612/650,dc_lap=344..356,wc=0.12%,bc=3.00..4.99% |
 | `S4.1.1` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade shared start-line service-park apron (weathered garages, tents, tire stacks, tool chests, generators, banners, poles, crowds) | tests=256/256_PASS,TOTAL_LINES=260,errors=0,leaks=0,forest_dc=619/650,tropical_dc=588/650,tropical_props150m=1052,wc=0.12%,bc=2.74..4.40%,violations=0 |
-| `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Upgrade Tropical Rainforest & Coastal Cliff (layered palms/banana/ferns/grass, mossy rocks, wet laterite mud puddles roughness<=0.12) | — |
+| `S4.1.2` | `S4` | `4.1` | `blender-microdetail-artist` | `VERIFIED` | — | Upgrade Tropical Rainforest & Coastal Cliff (layered palms/banana/ferns/grass, mossy rocks, wet laterite mud puddles roughness<=0.12) | tests=257/257_PASS,TOTAL_LINES=261,errors=0,leaks=0,audit=4/4_PASS,violations=0,trop_props150m=1325..1343,trop_dc=596/300,coast_props150m=717..796,coast_dc=609/275,puddle_roughness=0.08,wc=0.12% |
 | `S4.1.3` | `S4` | `4.1` | `blender-microdetail-artist` | `PENDING` | — | Deepen Forest Gravel, Autumn Highland, Alpine Tarmac & Savannah shoulder foliage, ruts, culverts, puddles & horizon ridges | — |
 | `S4.1.4` | `S4` | `4.1` | `shader-compat-architect` | `PENDING` | — | Refine Desert Canyon, Nordic Snow, Volcanic Ash & Night Mountain splatmaps, 165-175m retroreflectors & 0.272 ambient floor | — |
 | `S5.1.1` | `S5` | `5.1` | `perceptual-qa-auditor` | `PENDING` | — | Run full static, GLB, asset license, security, framework & >=247 headless test suite with spotless logs | — |
