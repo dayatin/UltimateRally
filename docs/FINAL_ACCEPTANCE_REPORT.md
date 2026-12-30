@@ -6,7 +6,7 @@
 **Date:** `2026-12-30`  
 **Build:** `H:\rally\builds\windows\UltimateRally.exe` (`BOOT_OK | Ultimate Rally: Infinite Horizons v0.1.0-alpha | Physics: 120Hz | OriginController: true | ShadersPrewarmed: 11`)  
 **Renderer:** `gl_compatibility` (OpenGL 3.3 Desktop / OpenGL ES 3.0 Mobile)  
-**Commit Baseline:** `d45160d` (`S8.3.1`) + post-audit `82/82` fix pass
+**Commit Baseline:** `91678b7` (`S8.3.1` follow-up) + placement polish pass
 
 ### Master Validation Matrix (`S8.3.1`)
 
@@ -43,9 +43,9 @@
 1. **Perceptual Audit Fix Applied (`80/82` → `82/82 PASS`, `0` violations):**
    - Root cause of `new_york_city_gp@cp90%` (`bc=17.20%`) and misplaced `cp15..cp90` screenshots was **`capture_full_lap_audit.gd`**: wrong `WorldOrigin` property (`origin_offset` → `accumulated_world_offset`), unreset `streamer.current_distance_m` on `> 160 m` jumps, missing `RallyCameraRig.snap_to_target()`, and double-added origin offset in `_sample_surface_truth()`. Fixing these restored true on-road `cp00..cp90` captures (`18/18` urban checkpoints `hud=TARMAC`, `new_york_city_gp@cp90% bc=1.33%`).
    - Root cause of `volcanic_ash_rally@cp00%` (`bc=34.13%`) / `cp90%` (`bc=17.33%`) was backlit `time_of_day_hour = 17.6` + dark `0.22–0.26` ash albedo with zero biome exposure bias. Calibrated `VOLCANIC_ASH` to `time_of_day_hour = 15.6`, weathered grey-charcoal pumice albedo (`0.42–0.50`), and `biome_exposure_bias = +0.22` (`cp00% bc=2.88%`, `cp15–75% bc=0.00%`, `cp90% bc=5.40%`, `wc=0.12%`).
-2. **Minor Non-Blocking Visual Polish Observations (From Full-Res Frame Inspection):**
-   - `volcanic_ash_rally@cp00%`: rural start-line `bldg_service_garage_01` and `bldg_grandstand_01` partially recess into the steep `VOLCANIC_ASH` valley slopes at `lat_m = ±15 m`.
-   - `desert_city_mirage@cp55%`: one parked car on the far right sidewalk edge clips slightly into the curb.
+2. **Placement Polish Pass Completed (Start-Line & Sidewalk Clearance):**
+   - `TerrainChunkBuilder`: Added a level graded gravel service-park apron (`abs_lat <= 44 m`, `dist_from_start <= 72 m`, feathered smoothly) for rural start/finish precincts + flush seating of rural start buildings (`TrackLandmarkLibrary`) so `bldg_service_garage_01` and `bldg_grandstand_01` sit cleanly on `volcanic_ash_rally@cp00%` without clipping steep valley slopes.
+   - `TrackLandmarkLibrary` + `UrbanTrafficController`: Seated street props flush without 30 cm burial, moved static `prop_parked_*` offsets to `15.2–15.4 m`, moved `VariedParkedCarsMMI` outside the `4.86 m` raised sidewalk (`road_half_width_m + 6.15..6.60 m`, `y = -0.02`), and pushed `CROSS_STOP_LAT_OFFSET_M` from `5.6 m` → `7.35 m` (`y = -0.02`) so cross-street bumpers stop strictly outside the sidewalk across NYC, Desert City, and Russian City.
 3. **Outer-Grid AI Proxy Optimization:** On 12-car GP grids, AI vehicles at slot `i >= 2` use 1-draw-call `far_lod_proxy` silhouettes (`RallyVehicleRig.enable_compact_grid_proxy()`) to keep active scene draw calls strictly `<= 650` (`new_york_city_gp@cp00% dc=616`).
 4. **Physical Android `iQOO 10R` Telemetry (`UNVERIFIED`):** `ADB_NOT_FOUND` on host (`BLK-ANDROID-001`). Physical OpenGL ES 3.0 FPS, thermals, and battery draw remain unverified until tested on device.
 5. **macOS/iOS Code-Signing & Runtime (`UNVERIFIED`):** Requires macOS/Xcode via `.github/workflows/ci-release.yml` (`BLK-MULTI-OS-001`).

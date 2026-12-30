@@ -17,7 +17,7 @@ const INTERSECTION_FIRST_M: float = 34.0
 const INTERSECTION_STEP_M: float = 140.0
 const SIGNAL_CYCLE_S: float = 9.0
 const LANE_OFFSET_M: float = 2.65
-const CROSS_STOP_LAT_OFFSET_M: float = 5.6
+const CROSS_STOP_LAT_OFFSET_M: float = 7.35
 const CROSS_MAX_LAT_M: float = 42.0
 const MIN_HEADWAY_M: float = 11.5
 
@@ -169,12 +169,13 @@ func setup(
 			var fwd_p: Vector3 = Vector3(s_pk.forward.x, 0.0, s_pk.forward.z).normalized()
 			var right_p: Vector3 = fwd_p.cross(Vector3.UP).normalized()
 			var pk_side: float = -1.0 if (pi % 2 == 0) else 1.0
-			var pk_lat: float = pk_side * (road_half_width_m + 3.05 + rng.randf_range(0.0, 0.35))
+			# Seat parked cars flush on the urban apron just outside the 4.8m raised sidewalk (never clipping curbs).
+			var pk_lat: float = pk_side * (road_half_width_m + 6.15 + rng.randf_range(0.0, 0.45))
 			var is_suv_p: bool = (rng.randi() % 3 == 0)
 			var b_pk: Basis = Basis.looking_at(fwd_p if pk_side > 0.0 else -fwd_p, Vector3.UP)
 			b_pk = b_pk.scaled(Vector3(1.06, 1.22, 1.06) if is_suv_p else Vector3(0.98, 0.95, 1.0))
 			_parked_entries.append({
-				"xf": Transform3D(b_pk, s_pk.position + right_p * pk_lat + Vector3(0.0, 0.16, 0.0)),
+				"xf": Transform3D(b_pk, s_pk.position + right_p * pk_lat + Vector3(0.0, -0.02, 0.0)),
 				"color": palette[rng.randi() % palette.size()],
 			})
 		d_pk += rng.randf_range(34.0, 52.0)
@@ -324,7 +325,7 @@ func step(delta: float, world_time_s: float) -> void:
 		var fwdc: Vector3 = Vector3(sc.forward.x, 0.0, sc.forward.z).normalized()
 		var rightc: Vector3 = fwdc.cross(Vector3.UP).normalized()
 		var bc: Basis = Basis.looking_at(rightc * dir_sign, Vector3.UP).scaled(cg["scale"] as Vector3)
-		var pos_c: Vector3 = sc.position + rightc * lat_m + fwdc * (2.6 * dir_sign)
+		var pos_c: Vector3 = sc.position + rightc * lat_m + fwdc * (2.6 * dir_sign) + Vector3(0.0, -0.02, 0.0)
 		_cars_mm.set_instance_transform(mm_idx, Transform3D(bc, pos_c))
 		_cars_mm.set_instance_color(mm_idx, cg["color"] as Color)
 		mm_idx += 1

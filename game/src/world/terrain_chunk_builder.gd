@@ -346,6 +346,22 @@ func build_chunk(chunk_index: int, spline: RoadSplineGenerator) -> TerrainChunkD
 					for bi_j: int in range(lookahead_weights.size()):
 						rh_sum += sample_terrain_height(base_pos, lat, half_w, row_b_defs[bi_j], blended_scale_m) * lookahead_weights[bi_j]
 					y_offset = rh_sum
+				# Level graded gravel service-park apron for rural start/finish precincts so
+				# timing tower, service garage & grandstand sit cleanly without clipping valley cliffs.
+				var is_city_b: bool = (
+					s.biome_id == RallyEnums.BiomeType.NEW_YORK_CITY
+					or s.biome_id == RallyEnums.BiomeType.DESERT_CITY
+					or s.biome_id == RallyEnums.BiomeType.RUSSIAN_CITY
+				)
+				if not is_city_b and abs_lat <= 44.0:
+					var dist_from_start: float = s.distance_m
+					if spline.closed_loop and spline.loop_length_m > 0.0:
+						var wd: float = fposmod(s.distance_m, spline.loop_length_m)
+						dist_from_start = minf(wd, spline.loop_length_m - wd)
+					if dist_from_start <= 72.0:
+						var lon_pad: float = 1.0 - smoothstep(42.0, 72.0, dist_from_start)
+						var lat_pad: float = 1.0 - smoothstep(24.0, 44.0, abs_lat)
+						y_offset = lerpf(y_offset, -0.18, lon_pad * lat_pad)
 				terrain_w = smooth_t
 				verge_w = 1.0 - smooth_t
 

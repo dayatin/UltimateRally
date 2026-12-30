@@ -302,7 +302,7 @@ static func build_stage_landmark_plan(
 			if b_idx % 3 == 0:
 				var pk_id: String = "prop_parked_sedan_01" if (ch & 1) == 0 else "prop_parked_suv_01"
 				var pk_side: float = -1.0 if ((ch >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 13.8, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_id, "dist_m": city_d + 22.0, "lat_m": pk_side * 15.4, "yaw_off": 0.0 if pk_side > 0.0 else PI, "y_off": -0.02})
 			city_d += 40.0 + float((ch >> 16) % 12)
 			b_idx += 1
 		return plan
@@ -361,7 +361,7 @@ static func build_stage_landmark_plan(
 			if dc_idx % 3 == 0:
 				var pk_dc: String = "prop_parked_suv_01" if (dh & 1) == 0 else "prop_parked_sedan_01"
 				var pk_dc_side: float = -1.0 if ((dh >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 13.6, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_dc, "dist_m": dc_d + 24.0, "lat_m": pk_dc_side * 15.2, "yaw_off": 0.0 if pk_dc_side > 0.0 else PI, "y_off": -0.02})
 			dc_d += 46.0 + float((dh >> 16) % 14)
 			dc_idx += 1
 		return plan
@@ -418,7 +418,7 @@ static func build_stage_landmark_plan(
 			if ru_idx % 3 == 0:
 				var pk_ru: String = "prop_parked_sedan_01" if (rh & 1) == 0 else "prop_parked_suv_01"
 				var pk_ru_side: float = -1.0 if ((rh >> 2) & 1) == 0 else 1.0
-				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 13.8, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": -0.02})
+				plan.append({"id": pk_ru, "dist_m": ru_d + 22.0, "lat_m": pk_ru_side * 15.4, "yaw_off": 0.0 if pk_ru_side > 0.0 else PI, "y_off": -0.02})
 			ru_d += 44.0 + float((rh >> 16) % 14)
 			ru_idx += 1
 		return plan
@@ -544,13 +544,30 @@ static func spawn_landmarks_for_stage(
 		# ADR-002: 5-point footprint seating (minimum terrain height across center + 4 corners)
 		# so NO building can ever float on curved/sloped road transitions.
 		if absf(lat_m) > 8.0 and not aid.begins_with("util_catenary"):
-			var min_y: float = builder.sample_blended_terrain_height(target_pos, lat_m, s.road_half_width, spline, d_m)
-			var half_fp: float = 8.0 if aid.begins_with("bldg_") else 1.5
-			for dx: float in [-half_fp, half_fp]:
-				for dz: float in [-half_fp, half_fp]:
-					var fp_p: Vector3 = target_pos + flat_right * dx + flat_fwd * dz
-					min_y = minf(min_y, builder.sample_blended_terrain_height(fp_p, lat_m + dx, s.road_half_width, spline, d_m + dz))
-			target_pos.y = min_y - 0.30
+			var is_rural_start_bldg: bool = (
+				aid.begins_with("bldg_")
+				and d_m <= 36.0
+				and s.biome_id != RallyEnums.BiomeType.NEW_YORK_CITY
+				and s.biome_id != RallyEnums.BiomeType.DESERT_CITY
+				and s.biome_id != RallyEnums.BiomeType.RUSSIAN_CITY
+			)
+			if is_rural_start_bldg:
+				target_pos.y = s.position.y - 0.16
+			else:
+				var min_y: float = builder.sample_blended_terrain_height(target_pos, lat_m, s.road_half_width, spline, d_m)
+				var half_fp: float = 8.0 if aid.begins_with("bldg_") else 1.5
+				for dx: float in [-half_fp, half_fp]:
+					for dz: float in [-half_fp, half_fp]:
+						var fp_p: Vector3 = target_pos + flat_right * dx + flat_fwd * dz
+						min_y = minf(min_y, builder.sample_blended_terrain_height(fp_p, lat_m + dx, s.road_half_width, spline, d_m + dz))
+				# Only heavy multi-story buildings need deep anti-float burial; small street props &
+				# ground-validated parked vehicles seat flush without sinking 30cm into sidewalks.
+				if aid.begins_with("bldg_"):
+					target_pos.y = min_y - 0.30
+				elif aid.begins_with("prop_tree_"):
+					target_pos.y = min_y - 0.06
+				else:
+					target_pos.y = min_y
 		var world_basis: Basis = Basis.looking_at(flat_fwd, Vector3.UP) * Basis(Vector3.UP, yaw_off)
 		if aid.begins_with("prop_parked_"):
 			world_basis = world_basis.scaled(Vector3.ONE * 1.35)
