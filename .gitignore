@@ -22,6 +22,11 @@ desktop.ini
 *.swp
 *.tmp
 *.log
+*.blend1
+
+# Local perceptual audit capture dumps (keep final baseline locally, exclude from git)
+docs/visual_checks/full_lap_audit*/
+docs/visual_checks/s[0-9]*_*/
 
 # Python / Node tooling artifacts
 __pycache__/
