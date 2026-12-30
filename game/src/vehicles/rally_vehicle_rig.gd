@@ -23,6 +23,13 @@ var wheel_pivots: Array[Node3D] = []
 var wheel_spindles: Array[Node3D] = []
 var suspension_arms: Array[Node3D] = []
 var headlights: Array[SpotLight3D] = []
+var rally_pod_spot: SpotLight3D
+var brake_bounce_light: OmniLight3D
+var _low_beam_cones: Array[MeshInstance3D] = []
+var _rally_pod_cone: MeshInstance3D
+var _headlight_cone_mat: ShaderMaterial
+var _rally_pod_cone_mat: ShaderMaterial
+var high_beam_enabled: bool = true
 var steering_wheel: Node3D
 var driver_head: Node3D
 var codriver_head: Node3D
@@ -334,21 +341,71 @@ func _build_rig() -> void:
 		_add_box(body_root, "IndicatorFrontL", Vector3(0.12, 0.035, 0.035), Vector3(-0.70, 0.24, -2.165), indicator_left_material)
 		_add_box(body_root, "IndicatorFrontR", Vector3(0.12, 0.035, 0.035), Vector3(0.70, 0.24, -2.165), indicator_right_material)
 
-	# 5. Headlights + SpotLight3D beams (seated flush on front bumper curve)
+	# 5. Dual-beam headlights (Low Beam 62 m + High Beam / Rally Pod 132 m) + Compat volumetric cones + brake bounce (S6.2.1)
+	var cone_shader: Shader = load("res://src/rendering/shaders/headlight_cone.gdshader") as Shader
+	if cone_shader != null:
+		_headlight_cone_mat = ShaderMaterial.new()
+		_headlight_cone_mat.shader = cone_shader
+		_headlight_cone_mat.set_shader_parameter("beam_color", Color(1.0, 0.96, 0.88, 1.0))
+		_headlight_cone_mat.set_shader_parameter("intensity", 0.20)
+		_rally_pod_cone_mat = ShaderMaterial.new()
+		_rally_pod_cone_mat.shader = cone_shader
+		_rally_pod_cone_mat.set_shader_parameter("beam_color", Color(0.94, 0.97, 1.0, 1.0))
+		_rally_pod_cone_mat.set_shader_parameter("intensity", 0.16)
+
 	for side: float in [-1.0, 1.0]:
+		var s_tag: String = "L" if side < 0.0 else "R"
 		if b_style == &"wrc_hatch":
-			_add_box(body_root, "HeadlightLens_%s" % ("L" if side < 0.0 else "R"), Vector3(0.28, 0.08, 0.045), Vector3(side * 0.52, 0.24, -2.16), headlight_lens_material)
+			_add_box(body_root, "HeadlightLens_%s" % s_tag, Vector3(0.28, 0.08, 0.045), Vector3(side * 0.52, 0.24, -2.16), headlight_lens_material)
 		var spot: SpotLight3D = SpotLight3D.new()
-		spot.name = "HeadlightSpot_%s" % ("L" if side < 0.0 else "R")
+		spot.name = "HeadlightSpot_%s" % s_tag
 		spot.position = Vector3(side * 0.64, 0.42, -2.14)
-		spot.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
-		spot.spot_range = 85.0
-		spot.spot_angle = 38.0
-		spot.spot_attenuation = 1.15
+		spot.rotation_degrees = Vector3(-7.0, 0.0, 0.0)
+		spot.spot_range = 62.0
+		spot.spot_angle = 48.0
+		spot.spot_attenuation = 1.0
 		spot.light_energy = 0.0
-		spot.light_color = Color(1.0, 0.95, 0.85)
+		spot.light_color = Color(1.0, 0.96, 0.88)
 		body_root.add_child(spot)
 		headlights.append(spot)
+
+		if _headlight_cone_mat != null:
+			var cone: MeshInstance3D = _build_headlight_cone("HeadlightCone_%s" % s_tag, 0.14, 3.1, 24.0, _headlight_cone_mat)
+			cone.position = Vector3(side * 0.64, 0.40, -2.18)
+			cone.rotation_degrees = Vector3(-97.0, 0.0, 0.0)
+			cone.visible = false
+			body_root.add_child(cone)
+			_low_beam_cones.append(cone)
+
+	# High-beam / Rally Pod long-throw spotlight (132 m reach, focused 26 deg beam)
+	rally_pod_spot = SpotLight3D.new()
+	rally_pod_spot.name = "RallyPodSpot"
+	rally_pod_spot.position = Vector3(0.0, 0.58, -1.96)
+	rally_pod_spot.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
+	rally_pod_spot.spot_range = 132.0
+	rally_pod_spot.spot_angle = 26.0
+	rally_pod_spot.spot_attenuation = 0.95
+	rally_pod_spot.light_energy = 0.0
+	rally_pod_spot.light_color = Color(0.95, 0.97, 1.0)
+	body_root.add_child(rally_pod_spot)
+
+	if _rally_pod_cone_mat != null:
+		_rally_pod_cone = _build_headlight_cone("RallyPodCone", 0.22, 3.4, 38.0, _rally_pod_cone_mat)
+		_rally_pod_cone.position = Vector3(0.0, 0.56, -2.02)
+		_rally_pod_cone.rotation_degrees = Vector3(-92.5, 0.0, 0.0)
+		_rally_pod_cone.visible = false
+		body_root.add_child(_rally_pod_cone)
+
+	# Dynamic crimson brake-light asphalt bounce (shadow-free, player-only LOD)
+	brake_bounce_light = OmniLight3D.new()
+	brake_bounce_light.name = "BrakeBounceLight"
+	brake_bounce_light.position = Vector3(0.0, 0.42, 2.28)
+	brake_bounce_light.light_color = Color(1.0, 0.08, 0.05)
+	brake_bounce_light.omni_range = 7.5
+	brake_bounce_light.omni_attenuation = 1.6
+	brake_bounce_light.light_energy = 0.0
+	brake_bounce_light.shadow_enabled = false
+	body_root.add_child(brake_bounce_light)
 
 	# 6. Interior cockpit (dash, FIA roll cage, bucket seats, animated driver/hands, co-driver, shifter & handbrake — resolves ISS-002)
 	var dash_mat: StandardMaterial3D = PbrMaterialFactory.create_matte_plastic_material(Color(0.08, 0.09, 0.10))
@@ -706,14 +763,41 @@ func update_from_telemetry(
 
 	_headlights_enabled = headlights_on
 	var hl_health: float = damage.headlights if damage != null else 1.0
-	var hl_energy: float = (12.0 * hl_health) if (_headlights_enabled and hl_health > 0.15) else 0.0
+	var hl_energy: float = (11.5 * hl_health) if (_headlights_enabled and hl_health > 0.15) else 0.0
 	if _headlights_enabled and hl_health > 0.15 and hl_health < 0.65:
 		_flicker_phase = fposmod(_flicker_phase + dt * 19.0 * TAU, TAU)
 		if sin(_flicker_phase) * cos(_flicker_phase * 2.3) > 0.45:
 			hl_energy *= 0.25
-	headlight_lens_material.emission_energy_multiplier = 2.6 if hl_energy > 0.1 else 0.45
+	var pod_energy: float = (16.0 * hl_health) if (_is_player_rig and high_beam_enabled and _headlights_enabled and hl_health > 0.15) else 0.0
+	headlight_lens_material.emission_energy_multiplier = 3.2 if pod_energy > 0.1 else (2.4 if hl_energy > 0.1 else 0.45)
 	for spot: SpotLight3D in headlights:
 		spot.light_energy = hl_energy
+	if rally_pod_spot != null:
+		rally_pod_spot.light_energy = pod_energy
+
+	var mist_val: float = 0.30
+	if weather != null:
+		mist_val = clampf(0.28 + weather.rain_intensity * 0.55 + weather.snow_intensity * 0.65 + weather.dust_intensity * 0.55 + maxf(weather.fog_density_mult - 1.0, 0.0) * 0.28, 0.22, 1.5)
+	var show_cones: bool = _is_player_rig and hl_energy > 0.1
+	if _headlight_cone_mat != null:
+		_headlight_cone_mat.set_shader_parameter("mist_strength", mist_val)
+	for cone: MeshInstance3D in _low_beam_cones:
+		cone.visible = show_cones
+	if _rally_pod_cone_mat != null:
+		_rally_pod_cone_mat.set_shader_parameter("mist_strength", mist_val)
+	if _rally_pod_cone != null:
+		_rally_pod_cone.visible = show_cones and pod_energy > 0.1
+
+	# Dynamic crimson brake-light asphalt bounce (visible behind car at night/dusk or hard braking)
+	if brake_bounce_light != null:
+		var brk_active: bool = input.brake > 0.08
+		if _is_player_rig and brk_active:
+			var b_scale: float = (1.35 if (emergency_brake and blink_on) else 1.0) * (1.0 if _headlights_enabled else 0.42)
+			brake_bounce_light.light_energy = 2.4 * b_scale
+			brake_bounce_light.visible = true
+		else:
+			brake_bounce_light.light_energy = 0.0
+			brake_bounce_light.visible = false
 
 	# Dynamic brake-disc thermal glow under hard braking at speed
 	if input.brake > 0.30 and telemetry.speed_mps > 7.5:
@@ -735,6 +819,38 @@ func update_from_telemetry(
 		var ant_target_z: float = clampf(-telemetry.slip_angle_rad * 0.45, -0.28, 0.28)
 		_roof_antenna.rotation.x = lerpf(_roof_antenna.rotation.x, ant_target_x, clampf(dt * 10.0, 0.0, 1.0))
 		_roof_antenna.rotation.z = lerpf(_roof_antenna.rotation.z, ant_target_z, clampf(dt * 10.0, 0.0, 1.0))
+
+
+func set_high_beams(enabled: bool) -> void:
+	high_beam_enabled = enabled
+
+
+func is_high_beam_enabled() -> bool:
+	return high_beam_enabled
+
+
+func _build_headlight_cone(cone_name: String, near_r: float, far_r: float, length_m: float, mat: ShaderMaterial) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = cone_name
+	var cm: CylinderMesh = CylinderMesh.new()
+	cm.top_radius = far_r
+	cm.bottom_radius = near_r
+	cm.height = length_m
+	cm.radial_segments = 16
+	cm.rings = 1
+	cm.cap_top = false
+	cm.cap_bottom = false
+	cm.material = mat
+	# Shift local origin so narrow tip (bottom_radius) starts at lens (y=0) and extends forward along +Y
+	# (rotated -97 deg X => +Y aims forward along -Z, pitched 7 deg downward onto the road)
+	var child_mesh: MeshInstance3D = MeshInstance3D.new()
+	child_mesh.name = cone_name + "_Mesh"
+	child_mesh.mesh = cm
+	child_mesh.position = Vector3(0.0, length_m * 0.5, 0.0)
+	child_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_child(child_mesh)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 func apply_livery_colors(primary: Color, secondary: Color, metallic: float = 0.58, roughness: float = 0.20) -> void:
@@ -833,6 +949,8 @@ func _batch_static_rig_meshes() -> void:
 		"Mudflap_0", "Mudflap_1", "Mudflap_2", "Mudflap_3",
 		"ExhaustFlame_L", "ExhaustFlame_R", "DiffuserFin_0", "RoofAntenna",
 		"RearPlate", "ArchRearPlate", "RollCageTopBar",
+		"HeadlightCone_L", "HeadlightCone_R", "RallyPodCone",
+		"HeadlightCone_L_Mesh", "HeadlightCone_R_Mesh", "RallyPodCone_Mesh",
 	]
 	_merge_static_children_by_material(body_root, keep_root_body, "BodyTrim_Batch")
 

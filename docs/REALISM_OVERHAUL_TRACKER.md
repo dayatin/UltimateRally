@@ -1,8 +1,8 @@
 # Ultimate Rally — Realism Overhaul Master Status Tracker
 
-**Verified Progress:** **`46 / 56` (82.1%)**  
-**Status Breakdown:** `VERIFIED`: 46 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 10  
-**Active Subphase:** `NONE` | **Next Queued:** `S6.2.1`
+**Verified Progress:** **`47 / 56` (83.9%)**  
+**Status Breakdown:** `VERIFIED`: 47 | `IN_PROGRESS`: 0 | `BLOCKED`: 0 | `TODO`: 9  
+**Active Subphase:** `NONE` | **Next Queued:** `S6.2.2`
 
 ## Stage Summary
 | Stage | Name | Verified | Total | Progress |
@@ -14,7 +14,7 @@
 | `S3` | Terrain, Mountains, Water/Coasts & Microdetail Shaders | 5 | 5 | 100.0% |
 | `S4` | Urban City Reconstruction, Foliage, Traffic & Full-Lap Population | 7 | 7 | 100.0% |
 | `S5` | Vehicle Model Overhaul, Interiors, Damage & Customization | 5 | 5 | 100.0% |
-| `S6` | Night Driving, Visibility, Lighting & Weather FX | 2 | 5 | 40.0% |
+| `S6` | Night Driving, Visibility, Lighting & Weather FX | 3 | 5 | 60.0% |
 | `S7` | Tracks, Competitive AI & Complete Racing Gameplay | 0 | 4 | 0.0% |
 | `S8` | 10-View Camera Rig, Audio Polish & Final Release Validation | 0 | 3 | 0.0% |
 
@@ -67,7 +67,7 @@
 | `S5.3.2` | `S5` | `5.3` | `racing-ai-gameplay-engineer` | `VERIFIED` | Expand Garage UI customization and replace dark turntable void with a lit motorsport service bay showroom | ServiceBayShowroomBuilder replaces dark turntable void on Garage & Main Menu; expanded Garage UI with primary paint, paint finish, sanitized plate editor, rim style, caliper color, aero kit, window tint slider, and NITROUS/DIFF upgrades. RallyVehicleRig.apply_build_spec parity + CareerManager upgrade parity. Tests: 236 passed, 0 failed. OpenGL3 garage audit: wc=0.20%, bc=1.56%, dc=416, 0 violations, 0 SCRIPT ERRORs. |
 | `S6.1.1` | `S6` | `6.1` | `shader-compat-architect` | `VERIFIED` | Replace pitch-black night void with deep indigo sky, starfield, moon rim light & ambient floor 0.22-0.32 | Upgraded dynamic_rally_sky.gdshader with deep indigo night sky dome, tilted Milky Way veil, twinkling multi-scale starfield, and lunar halo + cratered moon disc (0 extra samplers). Added shadow-free MoonRimLight DirectionalLight3D and 0.272 effective ambient floor ([0.22, 0.32]) in DayNightWeatherController + rally_stage.gd. Tests: 237 passed, 0 failed. OpenGL3 night_mountain_rally audit: 3/3 PASS (bc=8.97%/0.00%/8.39%, wc=0.12%, dc=577/581, 0 shader errors). |
 | `S6.1.2` | `S6` | `6.1` | `shader-compat-architect` | `VERIFIED` | Add smooth zone-aware exposure adaptation for tunnels, streetlamps & twilight transitions | Added smooth asymmetric zone-aware exposure adaptation (tunnel portal dilation +0.16..+0.34, streetlamp glare pull-down -0.14 at night, twilight bell-curve boost +0.12) in DayNightWeatherController, wrap-safe extract_exposure_zones/evaluate_exposure_zone_at in TrackLandmarkLibrary, and live wiring in rally_stage.gd (fixed closed_loop property name). Tests: 238 passed, 0 failed. Security audit & framework validator: exit 0. |
-| `S6.2.1` | `S6` | `6.2` | `shader-compat-architect` | `TODO` | Implement dual-beam headlights (Low 55-65m, High/Rally Pod 115-145m), compat light cones & brake bounce | — |
+| `S6.2.1` | `S6` | `6.2` | `shader-compat-architect` | `VERIFIED` | Implement dual-beam headlights (Low 55-65m, High/Rally Pod 115-145m), compat light cones & brake bounce | Dual-beam headlights (Low Beam 62m/48deg pair + High Beam/Rally Pod 132m/26deg spot, KEY_H toggle), gl_compatibility volumetric cones (headlight_cone.gdshader, 0 samplers, Fresnel edge roll-off + weather mist boost, ShadersPrewarmed: 9), and crimson BrakeBounceLight OmniLight3D asphalt bounce (player-only LOD). Tests: 239 passed, 0 failed. OpenGL3 night_mountain_rally audit: 2/2 PASS (wc=0.12%, bc=8.01%, dc=585, 0 shader errors). |
 | `S6.2.2` | `S6` | `6.2` | `shader-compat-architect` | `TODO` | Add retroreflective spatial shader (>=120m legibility) on markings/chevrons/guardrails + lit service garages | — |
 | `S6.3.1` | `S6` | `6.3` | `shader-compat-architect` | `TODO` | Add rain streaks + working cockpit wipers, blowing snow/sand drift, puddle ripples, mist & heat shimmer | — |
 | `S7.1.1` | `S7` | `7.1` | `racing-ai-gameplay-engineer` | `TODO` | Upgrade tracks with hairpins, 10-16% grades, blind crests, flyovers (>=6.5m), lit tunnels, fords & GP chicanes | — |

@@ -663,3 +663,55 @@ func test_shared_class_matched_cockpit_interiors_all_vehicles() -> String:
 	if not g_ok:
 		return "CC0 GLB vehicle missing shared S5.2.1 class-matched cockpit shell"
 	return ""
+
+
+func test_dual_beam_headlights_cones_and_brake_bounce() -> String:
+	var cone_src: String = FileAccess.get_file_as_string("res://src/rendering/shaders/headlight_cone.gdshader")
+	if cone_src.is_empty() or cone_src.contains("sampler2D") or cone_src.contains("hint_depth_texture"):
+		return "headlight_cone.gdshader must exist with 0 texture samplers and no depth texture"
+
+	var rig: RallyVehicleRig = RallyVehicleRig.new()
+	rig.apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
+	var tel: VehicleTelemetry = VehicleTelemetry.new()
+	tel.speed_mps = 24.0
+	var inp: InputState = InputState.new()
+	inp.brake = 0.85
+
+	# Headlights ON + High Beam ON + Braking
+	rig.set_high_beams(true)
+	rig.update_from_telemetry(tel, inp, WeatherState.create_preset(WeatherState.WeatherType.HEAVY_RAIN), null, true, 0.05)
+	var low_range: float = rig.headlights[0].spot_range if not rig.headlights.is_empty() else 0.0
+	var low_energy: float = rig.headlights[0].light_energy if not rig.headlights.is_empty() else 0.0
+	var pod_range: float = rig.rally_pod_spot.spot_range if rig.rally_pod_spot != null else 0.0
+	var pod_energy_on: float = rig.rally_pod_spot.light_energy if rig.rally_pod_spot != null else 0.0
+	var cone_vis_on: bool = rig._rally_pod_cone != null and rig._rally_pod_cone.visible
+	var brk_energy_on: float = rig.brake_bounce_light.light_energy if rig.brake_bounce_light != null else 0.0
+
+	# Toggle High Beam OFF (Low beam remains active)
+	rig.set_high_beams(false)
+	inp.brake = 0.0
+	rig.update_from_telemetry(tel, inp, null, null, true, 0.05)
+	var pod_energy_off: float = rig.rally_pod_spot.light_energy if rig.rally_pod_spot != null else -1.0
+	var pod_cone_off: bool = rig._rally_pod_cone != null and not rig._rally_pod_cone.visible
+	var brk_energy_off: float = rig.brake_bounce_light.light_energy if rig.brake_bounce_light != null else -1.0
+
+	# AI LOD disables pod beam, cones & brake bounce
+	rig.set_high_beams(true)
+	inp.brake = 0.9
+	rig.apply_lod_policy(RallyEnums.QualityTier.HIGH, false)
+	rig.update_from_telemetry(tel, inp, null, null, true, 0.05)
+	var ai_pod_off: bool = rig.rally_pod_spot != null and rig.rally_pod_spot.light_energy == 0.0
+	var ai_brk_off: bool = rig.brake_bounce_light != null and rig.brake_bounce_light.light_energy == 0.0
+	rig.free()
+
+	if low_range < 55.0 or low_range > 65.0 or low_energy <= 5.0:
+		return "Low beam range/energy invalid (range=%.1f energy=%.1f)" % [low_range, low_energy]
+	if pod_range < 115.0 or pod_range > 145.0 or pod_energy_on <= 10.0 or not cone_vis_on:
+		return "High beam / rally pod invalid (range=%.1f energy=%.1f cone=%s)" % [pod_range, pod_energy_on, str(cone_vis_on)]
+	if pod_energy_off != 0.0 or not pod_cone_off:
+		return "High beam toggle off failed (energy=%.1f cone_off=%s)" % [pod_energy_off, str(pod_cone_off)]
+	if brk_energy_on <= 1.0 or brk_energy_off != 0.0:
+		return "Crimson brake bounce light invalid (on=%.2f off=%.2f)" % [brk_energy_on, brk_energy_off]
+	if not ai_pod_off or not ai_brk_off:
+		return "AI LOD must disable rally pod & brake bounce lights"
+	return ""

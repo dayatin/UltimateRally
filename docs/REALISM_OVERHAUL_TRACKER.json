@@ -561,10 +561,10 @@
       "phase": "6.2",
       "agent": "shader-compat-architect",
       "title": "Implement dual-beam headlights (Low 55-65m, High/Rally Pod 115-145m), compat light cones & brake bounce",
-      "status": "TODO",
-      "evidence": "",
+      "status": "VERIFIED",
+      "evidence": "Dual-beam headlights (Low Beam 62m/48deg pair + High Beam/Rally Pod 132m/26deg spot, KEY_H toggle), gl_compatibility volumetric cones (headlight_cone.gdshader, 0 samplers, Fresnel edge roll-off + weather mist boost, ShadersPrewarmed: 9), and crimson BrakeBounceLight OmniLight3D asphalt bounce (player-only LOD). Tests: 239 passed, 0 failed. OpenGL3 night_mountain_rally audit: 2/2 PASS (wc=0.12%, bc=8.01%, dc=585, 0 shader errors).",
       "blocker_reason": "",
-      "updated_at": "2026-12-29T14:22:17Z"
+      "updated_at": "2026-12-30T00:31:42Z"
     },
     {
       "id": "S6.2.2",

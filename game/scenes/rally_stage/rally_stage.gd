@@ -494,6 +494,10 @@ func _notification(what: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _finish_handled:
 		_set_paused(not get_tree().paused)
+	elif event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_H and player_rig != null:
+			player_rig.set_high_beams(not player_rig.is_high_beam_enabled())
 
 
 func _physics_process(delta: float) -> void:

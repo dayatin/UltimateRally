@@ -21,6 +21,7 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 ## Stage 6 — Night Driving, Visibility, Lighting & Weather FX
 - [x] `S6.1.1`: Deep indigo night sky, starfield, Milky Way, moon disc + moonlight `DirectionalLight3D` rim light & `0.22–0.32` ambient floor
 - [x] `S6.1.2`: Smooth zone-aware exposure adaptation for tunnels, streetlamps & twilight transitions
-- [ ] `S6.2.1`–`S6.3.1`: Dual-beam headlights/cones/brake bounce, retroreflectors (`>= 120 m`), dynamic weather FX
+- [x] `S6.2.1`: Wide Low Beam (`62 m`), High Beam / Rally Pod (`132 m`), Compat volumetric cones & crimson brake-light bounce
+- [ ] `S6.2.2`–`S6.3.1`: Retroreflectors (`>= 120 m`), lit rural garages & dynamic weather FX
 - [ ] **Stage 7 (`S7.1.1`–`S7.3.2`):** Tracks, Competitive AI & Complete Racing Gameplay
 - [ ] **Stage 8 (`S8.1.1`–`S8.3.1`):** 10-View Camera Rig, Audio Polish & Final Release Validation
