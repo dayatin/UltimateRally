@@ -1247,9 +1247,21 @@ static func _build_continuous_curb_and_sidewalk_ribbon(
 		Color(0.56, 0.57, 0.58) if biome == RallyEnums.BiomeType.NEW_YORK_CITY
 		else (Color(0.72, 0.65, 0.54) if biome == RallyEnums.BiomeType.DESERT_CITY else Color(0.62, 0.65, 0.70))
 	)
-	mat.albedo_texture = PbrMaterialFactory.get_urban_facade_atlas()
-	mat.uv1_scale = Vector3(0.48, 0.48, 1.0)
-	mat.uv1_offset = Vector3(0.50, 0.50, 0.0)
+	if biome == RallyEnums.BiomeType.RUSSIAN_CITY:
+		mat.albedo_texture = PbrMaterialFactory.get_urban_surface_detail_texture(&"salt_curb_slush")
+		mat.uv1_scale = Vector3(0.32, 0.32, 1.0)
+		mat.uv1_offset = Vector3.ZERO
+	elif biome == RallyEnums.BiomeType.DESERT_CITY:
+		mat.albedo_texture = PbrMaterialFactory.get_urban_surface_detail_texture(&"sandstone_block")
+		mat.uv1_scale = Vector3(0.36, 0.36, 1.0)
+		mat.uv1_offset = Vector3.ZERO
+	else:
+		mat.albedo_texture = PbrMaterialFactory.get_urban_facade_atlas()
+		mat.normal_enabled = true
+		mat.normal_texture = PbrMaterialFactory.get_urban_facade_normal_atlas()
+		mat.normal_scale = 0.52
+		mat.uv1_scale = Vector3(0.48, 0.48, 1.0)
+		mat.uv1_offset = Vector3(0.50, 0.50, 0.0)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.86

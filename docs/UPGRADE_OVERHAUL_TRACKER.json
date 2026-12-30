@@ -288,13 +288,19 @@
       "phase": "3.1",
       "title": "Upgrade urban texture atlases (1024x1024 Desktop / 512x512 Mobile: brick, mortar normal, pavers, cracks, salt curbs)",
       "owner_agent": "shader-compat-architect",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/rendering/pbr_material_factory.gd",
+        "game/src/world/track_landmark_library.gd",
+        "game/tests/unit/test_track_landmarks.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/run_tests.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "tests=252/252_PASS,TOTAL_LINES=256,errors=0,leaks=0,nyc_default_dc=576/650,nyc_desktop_high_dc=576/850,atlas_dsk=1024,atlas_mob=512,salt_snow_lin<=0.78,textures=5/5_OK",
+      "evidence_path": "docs/visual_checks/s311_urban_atlases/urban_facade_atlas_1024.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:46:00Z"
     },
     {
       "id": "S3.1.2",

@@ -781,58 +781,236 @@ static func get_preferred_atlas_resolution() -> int:
 	return _preferred_atlas_res
 
 
-## Consolidated 512x512 mipmapped urban facade & prop atlas (S1.1.2):
-## Quadrants: [0,0] curtain-wall glass, [1,0] ashlar masonry, [0,1] brushed steel trim, [1,1] architectural concrete.
-static func get_urban_facade_atlas() -> ImageTexture:
-	var cache_key: String = "__urban_facade_atlas_512"
+## Consolidated mipmapped urban facade & prop atlas (S3.1.1: 1024x1024 Desktop High/Ultra, 512x512 Mobile/Baseline):
+## Quadrants: [0,0] curtain-wall glass w/ blinds, [1,0] weathered brick/ashlar masonry,
+##            [0,1] brushed riveted steel trim, [1,1] concrete sidewalk pavers & limestone joints.
+static func get_urban_facade_atlas(resolution_px: int = -1) -> ImageTexture:
+	var target_res: int = resolution_px if resolution_px > 0 else _preferred_atlas_res
+	var sz: int = 1024 if target_res >= 1024 else 512
+	var cache_key: String = "__urban_facade_atlas_%d" % sz
 	if _tex_cache.has(cache_key):
 		return _tex_cache[cache_key] as ImageTexture
-	var sz: int = 512
-	var half: int = 256
+	var half: int = sz / 2
+	var sc: int = sz / 512
 	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
 	for y: int in range(sz):
+		var qy: int = 0 if y < half else 1
+		var ly: int = y % half
 		for x: int in range(sz):
 			var qx: int = 0 if x < half else 1
-			var qy: int = 0 if y < half else 1
 			var lx: int = x % half
-			var ly: int = y % half
 			var col: Color
 			if qx == 0 and qy == 0:
-				# Quadrant 0,0: Curtain-wall glass panes with crisp mullions
-				var cw: int = 32
-				var ch: int = 44
+				# Quadrant 0,0: Curtain-wall glass panes with mullions, recessed sills & subtle blind bands
+				var cw: int = 32 * sc
+				var ch: int = 44 * sc
 				var rx: int = lx % cw
 				var ry: int = ly % ch
-				if rx < 3 or ry < 4:
-					col = Color(0.24, 0.27, 0.32)
+				if rx < 3 * sc or ry < 4 * sc:
+					var frame_v: float = 0.22 + (0.04 if ry == 3 * sc else 0.0)
+					col = Color(frame_v, frame_v + 0.025, frame_v + 0.065)
 				else:
 					var grad: float = clampf(float(ry) / float(ch), 0.0, 1.0)
-					var cell_v: float = float(((lx / cw) * 7 + (ly / ch) * 13) % 5) * 0.025
-					col = Color(0.56 + cell_v, 0.66 + cell_v, 0.78 + cell_v).lerp(Color(0.36, 0.44, 0.56), grad * 0.45)
+					var cell_h: int = (lx / cw) * 17 + (ly / ch) * 31
+					var cell_v: float = float(cell_h % 5) * 0.022
+					var sill_ao: float = 0.86 if ry > ch - 5 * sc else 1.0
+					var blind_h: float = 0.25 + float(cell_h % 3) * 0.14
+					col = Color(0.54 + cell_v, 0.65 + cell_v, 0.77 + cell_v).lerp(Color(0.32, 0.40, 0.52), grad * 0.48)
+					if grad < blind_h and (cell_h % 2 == 0):
+						var slat: float = 0.94 if (ry % (3 * sc) == 0) else 1.0
+						col = col.lerp(Color(0.68, 0.69, 0.66), 0.32) * slat
+					col *= sill_ao
 			elif qx == 1 and qy == 0:
-				# Quadrant 1,0: Architectural masonry / ashlar cladding courses
-				var bw: int = 48
-				var bh: int = 24
+				# Quadrant 1,0: Weathered running-bond brick / ashlar masonry with mortar & rain streaks
+				var bw: int = 32 * sc
+				var bh: int = 16 * sc
 				var row_i: int = ly / bh
 				var rx2: int = (lx + (row_i % 2) * (bw / 2)) % bw
 				var ry2: int = ly % bh
-				if ry2 < 2 or rx2 < 2:
-					col = Color(0.58, 0.58, 0.58)
+				var col_i: int = (lx + (row_i % 2) * (bw / 2)) / bw
+				if ry2 < 2 * sc or rx2 < 2 * sc:
+					var mg: float = 0.54 + float((lx * 7 + ly * 13) % 5) * 0.015
+					col = Color(mg, mg * 0.99, mg * 0.96)
 				else:
-					var tone: float = 0.84 + float(((lx / bw) * 11 + row_i * 5) % 4) * 0.03
-					col = Color(tone, tone, tone)
+					var brick_h: int = (col_i * 19 + row_i * 37) % 11
+					var tone: float = 0.79 + float(brick_h) * 0.016
+					var streak: float = 1.0 - 0.06 * float((lx / (4 * sc)) % 3 == 0 and ly > half / 2)
+					var grit: float = 0.97 + float((lx * 11 + ly * 23) % 5) * 0.012
+					var v_final: float = clampf(tone * streak * grit, 0.56, 0.94)
+					col = Color(v_final, v_final * 0.985, v_final * 0.965)
 			elif qx == 0 and qy == 1:
-				# Quadrant 0,1: Brushed dark architectural metal & mullions
-				var streak: float = 0.72 + float((ly * 17 + (lx / 8) * 3) % 7) * 0.02
-				col = Color(streak, streak * 1.01, streak * 1.03)
-			else:
-				# Quadrant 1,1: Precast architectural concrete / limestone trim
-				var seam: bool = (lx % 64 < 2) or (ly % 64 < 2)
-				if seam:
-					col = Color(0.62, 0.62, 0.61)
+				# Quadrant 0,1: Brushed dark architectural metal panels with seams & rivets
+				var panel_seam: bool = (lx % (64 * sc) < 2 * sc) or (ly % (64 * sc) < 2 * sc)
+				if panel_seam:
+					col = Color(0.46, 0.48, 0.51)
 				else:
-					var grain: float = 0.86 + float((lx * 13 + ly * 29) % 5) * 0.015
-					col = Color(grain, grain, grain * 0.99)
+					var streak2: float = 0.70 + float((ly * 17 + (lx / (8 * sc)) * 3) % 7) * 0.022
+					var rvx: int = lx % (64 * sc)
+					var rvy: int = ly % (64 * sc)
+					var rivet: bool = (rvx > 4 * sc and rvx < 7 * sc) and ((rvy > 4 * sc and rvy < 7 * sc) or (rvy > 56 * sc and rvy < 59 * sc))
+					if rivet:
+						streak2 *= 1.12
+					col = Color(streak2, streak2 * 1.01, streak2 * 1.03)
+			else:
+				# Quadrant 1,1: Precast concrete sidewalk pavers with expansion joints & fine aggregate
+				var pw: int = 64 * sc
+				var px_p: int = lx % pw
+				var py_p: int = ly % pw
+				if px_p < 2 * sc or py_p < 2 * sc:
+					col = Color(0.50, 0.50, 0.49)
+				else:
+					var slab_v: float = float(((lx / pw) * 13 + (ly / pw) * 7) % 4) * 0.02
+					var bevel: float = 0.91 if (px_p < 4 * sc or py_p < 4 * sc or px_p > pw - 3 * sc or py_p > pw - 3 * sc) else 1.0
+					var grain: float = 0.84 + slab_v + float((lx * 13 + ly * 29) % 7) * 0.012
+					var gv: float = grain * bevel
+					col = Color(gv, gv, gv * 0.985)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+## S3.1.1 — Matching tangent-space normal atlas for brick mortar, window mullions, steel seams & paver joints.
+static func get_urban_facade_normal_atlas(resolution_px: int = -1) -> ImageTexture:
+	var target_res: int = resolution_px if resolution_px > 0 else _preferred_atlas_res
+	var sz: int = 1024 if target_res >= 1024 else 512
+	var cache_key: String = "__urban_facade_nrm_atlas_%d" % sz
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var half: int = sz / 2
+	var sc: int = sz / 512
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
+	for y: int in range(sz):
+		var qy: int = 0 if y < half else 1
+		var ly: int = y % half
+		for x: int in range(sz):
+			var qx: int = 0 if x < half else 1
+			var lx: int = x % half
+			var nx: float = 0.0
+			var ny: float = 0.0
+			if qx == 0 and qy == 0:
+				var cw: int = 32 * sc
+				var ch: int = 44 * sc
+				var rx: int = lx % cw
+				var ry: int = ly % ch
+				if rx == 3 * sc:
+					nx = 0.48
+				elif rx == cw - 1:
+					nx = -0.48
+				if ry == 4 * sc:
+					ny = 0.48
+				elif ry == ch - 1:
+					ny = -0.48
+			elif qx == 1 and qy == 0:
+				var bw: int = 32 * sc
+				var bh: int = 16 * sc
+				var row_i: int = ly / bh
+				var rx2: int = (lx + (row_i % 2) * (bw / 2)) % bw
+				var ry2: int = ly % bh
+				if rx2 == 2 * sc:
+					nx = 0.56
+				elif rx2 == bw - 1:
+					nx = -0.56
+				if ry2 == 2 * sc:
+					ny = 0.56
+				elif ry2 == bh - 1:
+					ny = -0.56
+			elif qx == 0 and qy == 1:
+				var sp: int = 64 * sc
+				if lx % sp == 2 * sc:
+					nx = 0.36
+				elif lx % sp == sp - 1:
+					nx = -0.36
+				if ly % sp == 2 * sc:
+					ny = 0.36
+				elif ly % sp == sp - 1:
+					ny = -0.36
+			else:
+				var pw: int = 64 * sc
+				var px_p: int = lx % pw
+				var py_p: int = ly % pw
+				if px_p == 2 * sc:
+					nx = 0.52
+				elif px_p == pw - 1:
+					nx = -0.52
+				if py_p == 2 * sc:
+					ny = 0.52
+				elif py_p == pw - 1:
+					ny = -0.52
+			img.set_pixel(x, y, Color(clampf(0.5 + nx * 0.5, 0.0, 1.0), clampf(0.5 + ny * 0.5, 0.0, 1.0), 1.0))
+	img.generate_mipmaps()
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[cache_key] = tex
+	return tex
+
+
+static func _u_hash2(ix: int, iy: int) -> float:
+	var n: int = (ix * 374761393 + iy * 668265263) & 0x7fffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
+	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
+
+
+static func _u_vnoise(x: float, y: float) -> float:
+	var ix: int = int(floor(x))
+	var iy: int = int(floor(y))
+	var fx: float = x - float(ix)
+	var fy: float = y - float(iy)
+	var ux: float = fx * fx * (3.0 - 2.0 * fx)
+	var uy: float = fy * fy * (3.0 - 2.0 * fy)
+	var a: float = _u_hash2(ix, iy)
+	var b: float = _u_hash2(ix + 1, iy)
+	var c: float = _u_hash2(ix, iy + 1)
+	var d: float = _u_hash2(ix + 1, iy + 1)
+	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uy)
+
+
+## S3.1.1 — Dedicated procedural detail maps for urban asphalt cracks, winter salt curbs & desert sandstone.
+static func get_urban_surface_detail_texture(variant: StringName, resolution_px: int = -1) -> ImageTexture:
+	var target_res: int = resolution_px if resolution_px > 0 else _preferred_atlas_res
+	var sz: int = 1024 if target_res >= 1024 else 512
+	var cache_key: String = "__urban_detail_%s_%d" % [String(variant), sz]
+	if _tex_cache.has(cache_key):
+		return _tex_cache[cache_key] as ImageTexture
+	var img: Image = Image.create(sz, sz, true, Image.FORMAT_RGB8)
+	var sc: float = float(sz) / 512.0
+	for y: int in range(sz):
+		var fy: float = float(y) / sc
+		for x: int in range(sz):
+			var fx: float = float(x) / sc
+			var col: Color
+			if variant == &"salt_curb_slush":
+				var joint: bool = (int(fx) % 128 < 3)
+				var salt_band: float = clampf(1.0 - (float(y) / float(sz)) * 2.2, 0.0, 1.0)
+				var mott: float = _u_vnoise(fx * 0.045, fy * 0.045) * 0.65 + _u_vnoise(fx * 0.14, fy * 0.14) * 0.35
+				var grit: float = _u_hash2(x, y) * 0.06 - 0.03
+				var base_v: float = clampf((0.52 if not joint else 0.34) + grit, 0.25, 0.65)
+				var base_c: Color = Color(base_v, base_v + 0.02, base_v + 0.05)
+				var salt_c: Color = clamp_snow_albedo(Color(0.75, 0.78, 0.84))
+				col = base_c.lerp(salt_c, clampf(salt_band * smoothstep(0.28, 0.78, mott), 0.0, 0.88))
+			elif variant == &"tar_asphalt_cracks":
+				var agg: float = 0.20 + _u_hash2(x, y) * 0.09 + _u_vnoise(fx * 0.06, fy * 0.06) * 0.06
+				var w: float = _u_vnoise(fx * 0.018, fy * 0.018) * 18.0 + _u_vnoise(fx * 0.05, fy * 0.05) * 6.0
+				var c1: float = absf(_u_vnoise((fx + w) * 0.014, (fy - w) * 0.014) - 0.50)
+				var c2: float = absf(_u_vnoise((fx - w * 0.6) * 0.021 + 11.3, (fy + w * 0.4) * 0.021) - 0.50)
+				var is_tar: bool = (c1 < 0.0085 or c2 < 0.0075)
+				var v_t: float = 0.09 if is_tar else agg
+				col = Color(v_t, v_t * 1.01, v_t * 1.03)
+			else: # &"sandstone_block"
+				var bw: int = int(64.0 * sc)
+				var bh: int = int(32.0 * sc)
+				var ri: int = y / maxi(bh, 1)
+				var ci: int = (x + (ri % 2) * (bw / 2)) / maxi(bw, 1)
+				var rx: int = (x + (ri % 2) * (bw / 2)) % maxi(bw, 1)
+				var ry: int = y % maxi(bh, 1)
+				if rx < int(2.0 * sc) or ry < int(2.0 * sc):
+					var m: float = 0.48 + _u_hash2(x, y) * 0.06
+					col = Color(m * 1.02, m * 0.84, m * 0.60)
+				else:
+					var blk: float = 0.72 + _u_hash2(ci, ri) * 0.14
+					var grain: float = _u_vnoise(fx * 0.08, fy * 0.12) * 0.09 - 0.045 + _u_hash2(x, y) * 0.04
+					var pit: float = blk + grain
+					col = Color(clampf(pit * 1.02, 0.42, 0.84), clampf(pit * 0.85, 0.36, 0.76), clampf(pit * 0.63, 0.26, 0.60))
 			img.set_pixel(x, y, col)
 	img.generate_mipmaps()
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
@@ -1213,14 +1391,15 @@ static func upgrade_glb_materials(node: Node, asset_id: String = "") -> void:
 					up.uv1_scale = Vector3(0.08, 0.08, 0.08)
 					up.uv1_offset = Vector3(0.0, 0.5, 0.0)
 			elif is_urban_asset:
-				# ADR-004: NEVER apply noisy gravel/rock normal maps to tall city skyscrapers!
-				# Use consolidated mipmapped architectural masonry atlas with per-building tint.
+				# ADR-004 + S3.1.1: Clean geometric brick/mortar/paver atlas + matching normal map (zero noisy gravel stipple!).
 				up.roughness = clampf(up.roughness, 0.68, 0.88)
 				up.metallic = 0.04
 				up.metallic_specular = 0.36
-				up.normal_enabled = false
 				up.ao_enabled = false
 				up.albedo_texture = get_urban_facade_atlas()
+				up.normal_enabled = true
+				up.normal_texture = get_urban_facade_normal_atlas()
+				up.normal_scale = 0.58
 				up.uv1_triplanar = true
 				up.uv1_scale = Vector3(0.07, 0.07, 0.07)
 				up.uv1_offset = Vector3(0.5, 0.0, 0.0)

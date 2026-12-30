@@ -277,6 +277,30 @@ func test_urban_facade_atlas_mipmaps_and_anisotropic_filtering_tiers() -> String
 	return ""
 
 
+func test_s311_urban_atlases_1024_desktop_512_mobile_and_normals() -> String:
+	var a_mob: ImageTexture = PbrMaterialFactory.get_urban_facade_atlas(512)
+	var a_dsk: ImageTexture = PbrMaterialFactory.get_urban_facade_atlas(1024)
+	var n_dsk: ImageTexture = PbrMaterialFactory.get_urban_facade_normal_atlas(1024)
+	var tar_d: ImageTexture = PbrMaterialFactory.get_urban_surface_detail_texture(&"tar_asphalt_cracks", 1024)
+	var salt_d: ImageTexture = PbrMaterialFactory.get_urban_surface_detail_texture(&"salt_curb_slush", 512)
+	var sand_d: ImageTexture = PbrMaterialFactory.get_urban_surface_detail_texture(&"sandstone_block", 1024)
+	if a_mob.get_width() != 512 or a_dsk.get_width() != 1024 or n_dsk.get_width() != 1024:
+		return "Unexpected urban atlas dimensions (mob=%d, dsk=%d, nrm=%d)" % [a_mob.get_width(), a_dsk.get_width(), n_dsk.get_width()]
+	for tx: ImageTexture in [a_mob, a_dsk, n_dsk, tar_d, salt_d, sand_d]:
+		if tx == null or not tx.get_image().has_mipmaps():
+			return "One or more S3.1.1 urban detail textures missing mipmaps"
+	# Check Russian salt curb slush stays strictly <= 0.78 linear
+	var si: Image = salt_d.get_image()
+	var max_lin: float = 0.0
+	for py: int in range(0, si.get_height(), 32):
+		for px: int in range(0, si.get_width(), 32):
+			var lc: Color = si.get_pixel(px, py).srgb_to_linear()
+			max_lin = maxf(max_lin, maxf(lc.r, maxf(lc.g, lc.b)))
+	if max_lin > 0.785:
+		return "salt_curb_slush exceeded 0.78 linear snow ceiling (got %.3f)" % max_lin
+	return ""
+
+
 func test_pcf_shadows_and_compat_hdri_reflection_shader() -> String:
 	var refl_mat: ShaderMaterial = PbrMaterialFactory.create_hdri_reflection_material(Color(0.18, 0.24, 0.34), 0.55, 0.12, 0.70)
 	if refl_mat == null or refl_mat.shader == null:
