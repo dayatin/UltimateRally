@@ -248,10 +248,12 @@ static func _build_stone_portal_arch_mesh(profile: BiomeVisualProfile) -> ArrayM
 			base_tint = Color(0.44, 0.48, 0.42)
 		RallyEnums.BiomeType.SAVANNAH_DIRT:
 			base_tint = Color(0.68, 0.54, 0.40)
+		RallyEnums.BiomeType.AUTUMN_HIGHLAND:
+			base_tint = Color(0.96, 0.88, 0.78)
 		_:
-			base_tint = Color(0.54, 0.52, 0.49)
+			base_tint = Color(0.72, 0.70, 0.66)
 	mat.albedo_color = base_tint
-	mat.roughness = 0.88
+	mat.roughness = 0.82
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(0.28, 0.28, 0.28)
 	if ResourceLoader.exists(ROCK_ALBEDO):
@@ -259,12 +261,10 @@ static func _build_stone_portal_arch_mesh(profile: BiomeVisualProfile) -> ArrayM
 	if ResourceLoader.exists(ROCK_NORMAL):
 		mat.normal_enabled = true
 		mat.normal_texture = load(ROCK_NORMAL) as Texture2D
-		mat.normal_scale = 0.85
-	if ResourceLoader.exists(ROCK_ORM):
-		mat.orm_texture = load(ROCK_ORM) as Texture2D
+		mat.normal_scale = 0.65
 
 	var trim_mat: StandardMaterial3D = StandardMaterial3D.new()
-	trim_mat.albedo_color = base_tint.darkened(0.22)
+	trim_mat.albedo_color = base_tint
 	trim_mat.roughness = 0.82
 	trim_mat.uv1_triplanar = true
 	trim_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)

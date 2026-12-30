@@ -500,13 +500,19 @@
       "phase": "5.1",
       "title": "Run 82-frame+ OpenGL 3.3 perceptual audit (0 violations) & before/after contact sheets",
       "owner_agent": "perceptual-qa-auditor",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "game/src/world/environment_prop_mesh_builder.gd",
+        "docs/UPGRADE_OVERHAUL_TRACKER.json",
+        "docs/UPGRADE_OVERHAUL_TRACKER.md",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "scripts/capture_full_lap_audit.gd && python scripts/audit_frame_metrics.py",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "82/82 PASS (0 violations, max_dc=627<=650, 18/18 urban hud=TARMAC, wc<=0.21%); fixed autumn_highland cp90 stone arch bc 19.91%->6.40%; 4 before/after contact sheets saved & inspected",
+      "evidence_path": "docs/visual_checks/s513_verified_82/audit_report.md",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T17:42:36Z"
     },
     {
       "id": "S5.1.4",

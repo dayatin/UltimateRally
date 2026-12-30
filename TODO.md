@@ -60,5 +60,5 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs
   - [x] `S5.1.1`: Full static, asset, security, governance & headless test suite (`259/259 PASS`)
   - [x] `S5.1.2`: CPU/GPU benchmarks (GPU `583 DC` across `default`/`desktop_high`/`desktop_ultra`, `soak=0.46MB`; `chunk_gen_p95=17.91ms` on 22% battery — re-run on AC to confirm `<= 14.0ms`)
-  - [ ] `S5.1.3`: 82-frame+ perceptual audit & before/after contact sheets
+  - [x] `S5.1.3`: 82-frame perceptual audit (`82/82 PASS`, `0` violations, `max_dc=627`) & 4 before/after contact sheets
   - [ ] `S5.1.4`: Windows release export & final docs
