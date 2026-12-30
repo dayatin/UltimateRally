@@ -51,6 +51,24 @@ static func get_vehicle_by_id(vehicle_id: StringName) -> Dictionary:
 	return get_all_vehicles()[0]
 
 
+const WIDEBODY_GLB_IDS: Array[StringName] = [
+	&"rally_fwd_junior",
+	&"rally_rwd_classic",
+	&"rally_awd_group_a",
+	&"rally_awd_wrc",
+	&"rally_corsa_037",
+	&"rally_alpine_rgt",
+	&"rally_bavaria_m3",
+]
+
+
+## Returns the first-party sculpted Blender widebody GLB path for upgraded procedural rigs (S2.1.1 / S2.1.2).
+static func get_widebody_glb_path(vehicle_id: StringName) -> String:
+	if vehicle_id in WIDEBODY_GLB_IDS:
+		return "res://assets/models/vehicles_widebody/wb_%s/wb_%s.glb" % [String(vehicle_id), String(vehicle_id)]
+	return ""
+
+
 static func format_vehicle_title(entry: Dictionary) -> String:
 	var cfg: VehicleConfig = entry.get("config", null) as VehicleConfig
 	var raw_name: String = cfg.display_name if cfg != null else str(entry.get("id", "Rally Car"))

@@ -175,13 +175,22 @@
       "phase": "2.1",
       "title": "Upgrade first 7 procedural RallyVehicleRig models to sculpted widebody GLB silhouettes",
       "owner_agent": "blender-microdetail-artist",
-      "status": "PENDING",
-      "files_touched": [],
+      "status": "VERIFIED",
+      "files_touched": [
+        "tools/blender/build_widebody_rally_cars.py",
+        "game/assets/models/vehicles_widebody/",
+        "assets_src/blender/vehicles_widebody/",
+        "game/assets/LICENSES.json",
+        "game/src/vehicles/vehicle_roster.gd",
+        "game/src/vehicles/rally_vehicle_rig.gd",
+        "CHANGELOG.md",
+        "TODO.md"
+      ],
       "verification_command": "python scripts/validate_glb.py --check-ground",
-      "measured_metrics": "",
-      "evidence_path": "",
+      "measured_metrics": "7/7 widebody GLBs PASS (3 mats, baked AO, 34deg crease split, 1452-1488 tris); 132 assets/133 manifest entries; 365 files security PASS; 248/248 tests spotless (0 errors, 0 leaks); 3 OpenGL3 rear 3/4 renders visually verified",
+      "evidence_path": "docs/visual_checks/s211_widebody_check/wb_rally_awd_wrc.png",
       "commit_sha": "",
-      "updated_at": "2026-12-30T15:41:49Z"
+      "updated_at": "2026-12-30T16:18:04Z"
     },
     {
       "id": "S2.1.2",

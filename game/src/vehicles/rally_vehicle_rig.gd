@@ -153,9 +153,58 @@ func apply_plate_and_number(plate_text: String, race_number: String = "", accent
 func _init(vehicle_config: VehicleConfig = null) -> void:
 	config = vehicle_config if vehicle_config != null else VehicleConfig.new()
 	_build_rig()
+	_attach_widebody_glb_if_available()
 	_batch_static_rig_meshes()
 	_collect_lod_groups()
 	apply_lod_policy(RallyEnums.QualityTier.HIGH, true)
+
+
+## Mounts the sculpted, vertex-AO-baked Blender widebody GLB shell (S2.1.1 / S2.1.2) while preserving
+## VehicleBuildSpec paint/carbon/lights material overrides, wheel spacing, cockpit & LOD contracts.
+func _attach_widebody_glb_if_available() -> void:
+	if config == null or body_root == null:
+		return
+	var wb_path: String = VehicleRoster.get_widebody_glb_path(config.vehicle_id)
+	if wb_path.is_empty() or not ResourceLoader.exists(wb_path):
+		return
+	var packed: PackedScene = load(wb_path) as PackedScene
+	if packed == null:
+		return
+	var wb_inst: Node3D = packed.instantiate() as Node3D
+	if wb_inst == null:
+		return
+	wb_inst.name = "WidebodyGlbShell"
+	wb_inst.position = Vector3(0.0, -0.10, 0.0)
+	_bind_widebody_materials(wb_inst)
+	body_root.add_child(wb_inst)
+	# Keep SculptedChassis node alive for AABB checks, hide its flat shell when widebody GLB is active
+	var old_shell: MeshInstance3D = body_root.get_node_or_null("SculptedChassis") as MeshInstance3D
+	if old_shell != null:
+		old_shell.visible = false
+	# Disable duplicate procedural aero/trim so only the sculpted Blender widebody GLB aero kit renders
+	if rear_wing != null:
+		rear_wing.visible = false
+	for dup_name: String in ["FrontSplitter", "FrontGrille", "FrontTowHook", "SideSkirtL", "SideSkirtR", "RearDiffuser", "RoofAirScoop", "Mudflap_0", "Mudflap_1", "Mudflap_2", "Mudflap_3"]:
+		var dup_n: Node3D = body_root.find_child(dup_name, true, false) as Node3D
+		if dup_n != null:
+			dup_n.visible = false
+
+
+func _bind_widebody_materials(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		var nm: String = String(mi.name)
+		if nm.contains("WidebodyShell"):
+			mi.set_surface_override_material(0, paint_material)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		elif nm.contains("WidebodyCarbon"):
+			mi.set_surface_override_material(0, carbon_material)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif nm.contains("WidebodyLights"):
+			mi.set_surface_override_material(0, brake_light_material)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch: Node in node.get_children():
+		_bind_widebody_materials(ch)
 
 
 func _build_rig() -> void:
@@ -969,7 +1018,7 @@ func _merge_static_children_by_material(parent_node: Node3D, keep_names: Array[S
 	var to_merge: Array[MeshInstance3D] = []
 	for child: Node in parent_node.get_children():
 		var mi: MeshInstance3D = child as MeshInstance3D
-		if mi == null or mi.mesh == null or mi.get_child_count() > 0:
+		if mi == null or not mi.visible or mi.mesh == null or mi.get_child_count() > 0:
 			continue
 		var nm: String = String(mi.name)
 		if nm in keep_names or nm.begins_with("Tyre") or nm.begins_with("Tire"):

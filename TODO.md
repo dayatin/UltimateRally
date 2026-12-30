@@ -42,6 +42,11 @@ Canonical status source of truth: [REALISM_OVERHAUL_TRACKER.md](docs/REALISM_OVE
   - [x] `S1.1.2`: Remove any floating purple/green debug wedges or stray placeholder meshes across all 13 tracks
   - [x] `S1.1.3`: Add Desktop High/Ultra `GraphicsQualityProfile` (`<= 950` DC vs Baseline `<= 650` DC, zero Vulkan flags)
 - [ ] **Stage 2 (`S2.1.1`–`S2.1.5`)** — All 23 Vehicles Overhaul (Widebody GLBs, Wear Masks, LOD2 Proxies, Cockpit & Damage)
+  - [x] `S2.1.1`: Sculpted widebody GLB upgrade — Batch 1 (first 7 procedural rigs)
+  - [ ] `S2.1.2`: Sculpted widebody GLB upgrade — Batch 2 (remaining 7 procedural rigs + validate all 23)
+  - [ ] `S2.1.3`: Dynamic dirt/mud/snow wear & clearcoat materials (`compat_hdri_reflection.gdshader`)
+  - [ ] `S2.1.4`: Textured ground-hugging LOD2 outer-grid AI proxy (`<= 650` DC)
+  - [ ] `S2.1.5`: Cockpit material separation & damage polish
 - [ ] **Stage 3 (`S3.1.1`–`S3.1.4`)** — 3 Urban Grand Prix Circuits (`NYC`, `Desert`, `Russian`)
 - [ ] **Stage 4 (`S4.1.1`–`S4.1.4`)** — 10 Natural & Rural Rally Stages
 - [ ] **Stage 5 (`S5.1.1`–`S5.1.4`)** — Full Verification, Benchmarking, Release & Docs

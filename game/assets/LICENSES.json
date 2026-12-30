@@ -1011,6 +1011,69 @@
       "source_url": "tools/blender/build_city_microdetail_archetypes.py",
       "attribution_required": false,
       "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_fwd_junior/wb_rally_fwd_junior.glb",
+      "title": "Horizon R2 Junior widebody rally shell (wb_rally_fwd_junior)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_rwd_classic/wb_rally_rwd_classic.glb",
+      "title": "Stratos 78 Classic widebody rally shell (wb_rally_rwd_classic)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_awd_group_a/wb_rally_awd_group_a.glb",
+      "title": "Integrale Evo A widebody rally shell (wb_rally_awd_group_a)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_awd_wrc/wb_rally_awd_wrc.glb",
+      "title": "Apex RS-4 Rally1 widebody rally shell (wb_rally_awd_wrc)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_corsa_037/wb_rally_corsa_037.glb",
+      "title": "Corsa 037 Stradale widebody rally shell (wb_rally_corsa_037)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_alpine_rgt/wb_rally_alpine_rgt.glb",
+      "title": "A110 Alpine R-GT widebody rally shell (wb_rally_alpine_rgt)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
+    },
+    {
+      "path": "models/vehicles_widebody/wb_rally_bavaria_m3/wb_rally_bavaria_m3.glb",
+      "title": "Bavaria E30 M-Rally widebody rally shell (wb_rally_bavaria_m3)",
+      "author": "Ultimate Rally Project (First-Party Blender Pipeline)",
+      "license": "CC0-1.0",
+      "source_url": "tools/blender/build_widebody_rally_cars.py",
+      "attribution_required": false,
+      "commercial_use": true
     }
   ]
 }
